@@ -23,6 +23,7 @@ import { VersionsPanel } from './ui/VersionsPanel';
 import { livePromptStore, localPromptStore, type PromptState } from './prompts/promptStore';
 import { Actions, Hint, Notice, Panel, Segmented, Tabbed, Title } from './ui/kit';
 import { DepartmentList, Feed, SimpleOffice, StageStrip } from './ui/Panels';
+import { Logo } from './ui/Logo';
 import { WorkBar } from './ui/WorkBar';
 import { getLang, setLang, type Lang } from './i18n/lang';
 import { t } from './i18n/strings';
@@ -204,7 +205,7 @@ export function App() {
     <div className="group/app flex min-h-dvh flex-col gap-3 pb-[calc(76px+env(safe-area-inset-bottom))] lg:grid lg:h-dvh lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_clamp(360px,29.5vw,560px)] lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:gap-0 lg:pb-0" data-waiting={office.approval !== null && !(showChannels && overview)}>
       <div className="sticky top-0 z-40 grid gap-2 border-b bg-background px-3 pt-[calc(8px+env(safe-area-inset-top))] pb-2 lg:relative lg:col-span-full lg:border-0 lg:px-4 lg:pt-2.5">
         <header className="flex flex-wrap items-center gap-2">
-          <h1 className="flex items-center gap-2 text-lg font-bold tracking-tight"><span className="grid size-7 flex-none place-content-center rounded-md border bg-selected" aria-hidden="true"><Box className="size-4.5" /></span>{s.appName}</h1>
+          <h1 className="flex items-center gap-2 text-lg font-bold tracking-tight"><Logo className="size-7 flex-none" />{s.appName}</h1>
           {live
             ? <ToolBadge platform={liveAll.platform} connected={liveAll.clients.length > 0} />
             : <span className="rounded-sm border bg-card px-2 py-1 text-xs font-medium text-muted-foreground">{s.sampleData}</span>}

@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 
 const esc = (text) => String(text).replace(/[&<>"']/g, (sign) => `&#${sign.charCodeAt(0)};`);
-const page = (body) => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>FrameCrew</title>
+const page = (body) => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>FrameCrew</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ff4d3d' fill-rule='evenodd' d='M16 2a14 14 0 1 0 0 28 14 14 0 0 0 0-28m0 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8m-7 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8m14 0a4 4 0 1 1 0 8 4 4 0 0 1 0-8m-7 6a3 3 0 1 1 0 6 3 3 0 0 1 0-6'/%3E%3C/svg%3E">
 <style>body{font:17px/1.55 system-ui;margin:0;background:#e2efef;color:#10282f}main{max-width:560px;margin:8vh auto;padding:36px;background:#fff;border-radius:16px}h1{font-size:26px;line-height:1.2;margin:0 0 12px}label{display:block;font-weight:600;margin:20px 0 6px}input[type=password]{width:100%;box-sizing:border-box;font:inherit;padding:12px;border:1px solid #6b7f84;border-radius:8px}button{font:inherit;font-weight:600;margin-top:16px;padding:11px 20px;border:0;border-radius:8px;background:#c92f1f;color:#fff;cursor:pointer}.choice{display:block;width:100%;text-align:left;background:#e2efef;color:#10282f}.bad{padding:12px;border-radius:8px;background:#fde8e5}small{color:#4b6066}</style><main>${body}</main>`;
 
 /**

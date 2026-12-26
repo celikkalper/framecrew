@@ -4,7 +4,7 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 
 ## 1.26.0
 
-- **The name is now written FrameCrew**, on the screen, in the documents and on the website. Nothing moves: the repository, the address, your folders and the notes folder in Obsidian keep their names.
+- **The name is now written FrameCrew**, on the screen, in the documents and on the website. Nothing moves: the repository, the address, your folders and the notes folder in Obsidian keep their names. The office screen, the documents and the page for the Instagram connection now carry the FrameCrew logo, the red film reel.
 - **Statistics of one channel:** the channels stand at the top of the page. Choosing one brings its own page: its figures with how much of a video is watched on average, its daily line in its colour, its most viewed and its latest videos. A channel that is not connected yet says what to do.
 
 ## 1.25.0
