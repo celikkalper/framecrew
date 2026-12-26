@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, ChartLine } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { cn } from '@/lib/utils';
-import { calendarTab, generalTab, type Channel, type ChannelTab, type LiveJob } from '../live/liveJobs';
+import { calendarTab, generalTab, statisticsTab, type Channel, type ChannelTab, type LiveJob } from '../live/liveJobs';
 import { mediaUrl, type Platform } from '../live/liveConnection';
 import { t } from '../i18n/strings';
 import { channelColours } from './channelColours';
@@ -45,6 +45,10 @@ export function ChannelTabs({ tabs, selected, onSelect }: { tabs: ChannelTab[]; 
       <button ref={selected === calendarTab ? current : undefined} type="button" className={tabClass} aria-current={selected === calendarTab ? 'page' : undefined} onClick={() => onSelect(calendarTab)}>
         <span className={initial} aria-hidden="true"><CalendarDays className="size-4" /></span>
         <span><strong className="block truncate font-semibold">{s.calendar.title}</strong><small className="block text-xs whitespace-nowrap">{s.calendar.allChannels}</small></span>
+      </button>
+      <button ref={selected === statisticsTab ? current : undefined} type="button" className={tabClass} aria-current={selected === statisticsTab ? 'page' : undefined} onClick={() => onSelect(statisticsTab)}>
+        <span className={initial} aria-hidden="true"><ChartLine className="size-4" /></span>
+        <span><strong className="block truncate font-semibold">{s.statistics.title}</strong><small className="block text-xs whitespace-nowrap">{s.calendar.allChannels}</small></span>
       </button>
       {tabs.map((tab) => {
         const name = tab.channel?.name ?? s.generalTab;

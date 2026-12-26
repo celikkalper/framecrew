@@ -1,3 +1,4 @@
+import type { Statistics } from '../domain/statistics';
 import { t } from '../i18n/strings';
 import type { ApprovalDecision } from '../domain/types';
 import type { LiveMessage } from './liveJobs';
@@ -108,6 +109,19 @@ export async function markVideo(id: string, status: VideoMark | null, url: strin
 export async function refreshCalendar(): Promise<{ results: RefreshResult[]; calendar: CalendarData }> {
   const response = await fetch(`${serverUrl}/calendar/refresh`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
   if (!response.ok) throw new Error(`calendar ${response.status}`);
+  return response.json();
+}
+
+export async function loadStatistics(): Promise<Statistics> {
+  const response = await fetch(`${serverUrl}/statistics`);
+  if (!response.ok) throw new Error(`statistics ${response.status}`);
+  return response.json();
+}
+
+/** Asks YouTube for the numbers of every connected channel; only reads. */
+export async function refreshStatistics(): Promise<{ results: { channel: string; error?: string }[]; statistics: Statistics }> {
+  const response = await fetch(`${serverUrl}/statistics/refresh`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  if (!response.ok) throw new Error(`statistics ${response.status}`);
   return response.json();
 }
 

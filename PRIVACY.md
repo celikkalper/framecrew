@@ -7,9 +7,10 @@ Framecrew is a program that runs only on the user's own computer. It has no serv
 When the user connects a YouTube channel, Framecrew asks Google for permission to:
 
 - upload videos, thumbnails and captions to the channel (`youtube.upload`),
-- read and update the channel's own settings and videos (`youtube.force-ssl`): banner, description, keywords, watermark, video list and statistics.
+- read and update the channel's own settings and videos (`youtube.force-ssl`): banner, description, keywords, watermark, video list and statistics,
+- read the channel's numbers (`youtube.readonly`, `yt-analytics.readonly`): views, watch time and subscribers per day and per video, for the Statistics tab. They are kept on the user's computer.
 
-It only uses these permissions for actions the user approves.
+It changes or uploads something only after the user approves it. While the office is open it reads the state of the videos and the numbers of the connected channels by itself, a few times a day.
 
 ## What it stores
 
@@ -42,4 +43,4 @@ Open an issue at https://github.com/celikkalper/framecrew/issues
 
 # Gizlilik Politikası (Türkçe özet)
 
-Framecrew yalnızca kullanıcının kendi bilgisayarında çalışır; sunucusu yoktur ve geliştiriciye hiçbir veri gitmez. Google izin anahtarları kullanıcının bilgisayarında (`~/.channel-office/`) saklanır, hiçbir yere gönderilmez. Veriler yalnızca kullanıcının bilgisayarı ile Google'ın YouTube API'si arasında dolaşır. Ofis açıkken günde birkaç kez GitHub'a en yeni sürümü sorar; bu sırada kullanıcıya ait bilgi gönderilmez ve `workspace/office.config.json` içinde `"updateCheck": false` ile kapatılabilir. Kullanıcı telefon bildirimlerini açarsa kısa mesajlar (kanal adı, video başlığı, yayın zamanı) açık kaynaklı ntfy.sh servisi üzerinden telefonuna gider; bu özellik kapalı gelir. Kullanıcı bir Instagram hesabı bağlarsa onayladığı gönderiler kendi Meta uygulamasıyla paylaşılır; belirteç bilgisayarında kalır. Resimli gönderilerde, kullanıcı açtıysa, yalnızca o resimler paylaşım süresince Cloudflare tüneliyle rastgele bir adresten görünür. Erişim, https://myaccount.google.com/permissions adresinden istenildiği zaman kaldırılabilir.
+Framecrew yalnızca kullanıcının kendi bilgisayarında çalışır; sunucusu yoktur ve geliştiriciye hiçbir veri gitmez. Google izin anahtarları kullanıcının bilgisayarında (`~/.channel-office/`) saklanır, hiçbir yere gönderilmez. Veriler yalnızca kullanıcının bilgisayarı ile Google'ın YouTube API'si arasında dolaşır. İstatistik sekmesi için kanalın günlük ve video başına izlenme, izlenme süresi ve abone sayıları okunur (`yt-analytics.readonly`) ve kullanıcının bilgisayarında tutulur. Ofis açıkken günde birkaç kez GitHub'a en yeni sürümü sorar; bu sırada kullanıcıya ait bilgi gönderilmez ve `workspace/office.config.json` içinde `"updateCheck": false` ile kapatılabilir. Kullanıcı telefon bildirimlerini açarsa kısa mesajlar (kanal adı, video başlığı, yayın zamanı) açık kaynaklı ntfy.sh servisi üzerinden telefonuna gider; bu özellik kapalı gelir. Kullanıcı bir Instagram hesabı bağlarsa onayladığı gönderiler kendi Meta uygulamasıyla paylaşılır; belirteç bilgisayarında kalır. Resimli gönderilerde, kullanıcı açtıysa, yalnızca o resimler paylaşım süresince Cloudflare tüneliyle rastgele bir adresten görünür. Erişim, https://myaccount.google.com/permissions adresinden istenildiği zaman kaldırılabilir.

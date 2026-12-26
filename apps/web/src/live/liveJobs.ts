@@ -7,6 +7,7 @@ export const lobbyId = 'lobby';
 export const generalTab = '-';
 /** The calendar of all channels; a channel folder cannot have this name. */
 export const calendarTab = '~calendar';
+export const statisticsTab = '~statistics';
 
 /** What the server knows about running work, by agent id or `stage:<id>`. */
 export interface WorkProgress { endsAt?: number; unit?: 'visuals' | 'recordings'; done?: number; total?: number }

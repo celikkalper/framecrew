@@ -22,7 +22,11 @@ export function connectionSlug(value) {
 }
 export const tokenFileFor = (slug) => path.join(tokensDir(), `${connectionSlug(slug)}.json`);
 const tokenFile = (slug) => (slug ? tokenFileFor(slug) : legacyTokenFile());
-const scopes = ['https://www.googleapis.com/auth/youtube.upload', 'https://www.googleapis.com/auth/youtube.force-ssl'];
+const analyticsScope = 'https://www.googleapis.com/auth/yt-analytics.readonly';
+// The last two only read: they are for the Statistics tab.
+const scopes = ['https://www.googleapis.com/auth/youtube.upload', 'https://www.googleapis.com/auth/youtube.force-ssl', 'https://www.googleapis.com/auth/youtube.readonly', analyticsScope];
+/** Google lets the user untick single permissions; true when the one for statistics was given. */
+export const mayReadStatistics = (token) => String(token?.scope ?? '').split(' ').includes(analyticsScope);
 const chunkSize = 8 * 1024 * 1024;
 
 export function readClient(file = clientFile()) {

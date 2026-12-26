@@ -4,13 +4,15 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { TabsContent } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { applyEvent, createOfficeState } from './domain/officeState';
-import { applyLive, calendarTab, createLiveOffice, lobbyId, onScreen, type ChannelTab, type Choice, type LiveJob } from './live/liveJobs';
+import { applyLive, calendarTab, createLiveOffice, lobbyId, onScreen, statisticsTab, type ChannelTab, type Choice, type LiveJob } from './live/liveJobs';
 import { CalendarView } from './ui/CalendarView';
+import { StatisticsView } from './ui/StatisticsView';
 import { ChannelSummary, ChannelTabs, CloseJob, JobPicker, platformNames, ToolBadge } from './ui/ChannelTabs';
 import { canUseLive, closeJob, connectLive, loadConfig, saveLanguage, sendDecision, type LiveStatus } from './live/liveConnection';
 import type { OfficeState } from './domain/officeState';
 import { SampleRunner } from './domain/sampleRunner';
 import { sampleChannels, sampleJobChannel, sampleSource } from './domain/sampleChannels';
+import { sampleStatisticsSource } from './domain/sampleStatistics';
 import type { AgentId, ApprovalDecision, DepartmentId, TimedEvent } from './domain/types';
 import type { TimeOfDay } from './scene/theme';
 import { AgentDetail } from './ui/AgentDetail';
@@ -78,6 +80,8 @@ export function App() {
   const [choice, setChoice] = useState<Choice>(fromAddress);
   const screen = onScreen(liveAll, choice);
   const calendarOpen = choice.channel === calendarTab;
+  const statisticsOpen = choice.channel === statisticsTab;
+  const overview = calendarOpen || statisticsOpen;
   const { job: liveJob, office: liveOffice } = screen;
   const runner = useMemo(() => new SampleRunner(dispatchSample), []);
   const [liveStatus, setLiveStatus] = useState<LiveStatus>('off');
@@ -197,7 +201,7 @@ export function App() {
   );
 
   return (
-    <div className="group/app flex min-h-dvh flex-col gap-2.5 pb-[env(safe-area-inset-bottom)] lg:grid lg:h-dvh lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_clamp(370px,36vw,600px)] lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:gap-0 lg:pb-0" data-waiting={office.approval !== null && !(showChannels && calendarOpen)}>
+    <div className="group/app flex min-h-dvh flex-col gap-2.5 pb-[env(safe-area-inset-bottom)] lg:grid lg:h-dvh lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_clamp(370px,36vw,600px)] lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:gap-0 lg:pb-0" data-waiting={office.approval !== null && !(showChannels && overview)}>
       <div className="sticky top-0 z-40 grid gap-2 border-b bg-background px-3 pt-[calc(8px+env(safe-area-inset-top))] pb-2 lg:relative lg:col-span-full lg:border-0 lg:px-4 lg:pt-2.5">
         <header className="flex flex-wrap items-center gap-2">
           <h1 className="text-lg font-extrabold tracking-tight lg:text-xl">{s.appName}</h1>
@@ -217,10 +221,12 @@ export function App() {
             {live && liveAll.news.newVersion && <Button variant="default" onClick={() => { setShowUpdate(true); setSelected(null); setView('office'); setMenuOpen(false); showPanel(); }}>{s.newVersion(liveAll.news.newVersion)}</Button>}
           </div>
         </header>
-        {showChannels && <ChannelTabs tabs={tabs} selected={calendarOpen ? calendarTab : channelTab.key} onSelect={(key) => choose({ channel: key, job: null })} />}
+        {showChannels && <ChannelTabs tabs={tabs} selected={overview ? choice.channel! : channelTab.key} onSelect={(key) => choose({ channel: key, job: null })} />}
       </div>
 
-      {showChannels && calendarOpen ? (
+      {showChannels && statisticsOpen ? (
+        <StatisticsView version={demo ? demoChannels : liveAll.channels} source={demo ? sampleStatisticsSource : undefined} />
+      ) : showChannels && calendarOpen ? (
         <CalendarView version={demo ? demoChannels : liveAll.channels} jobs={demo ? noJobs : liveAll.jobs} source={demo ? sampleSource : undefined} onOpen={(channel, job) => choose({ channel, job })} />
       ) : (
       <>

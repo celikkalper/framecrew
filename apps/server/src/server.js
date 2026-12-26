@@ -10,6 +10,7 @@ import { normalizeRenderProgress, noteAlive, quietRenders } from './renderProgre
 import { jobTimings, timingsText } from './timings.js';
 import { agentSettingsFile as defaultAgentSettingsFile, readAgentSettings, updateAgentSettings } from './agentSettings.js';
 import { markVideo, readCalendar } from './calendar.js';
+import { collectAll, readStatistics } from './statistics.js';
 import { refreshAll } from './youtubeStatus.js';
 import { channelsDir, listChannels } from './channels.js';
 import { applyModelToAgentFile, platformIds as platforms, toPlatform } from './platforms.js';
@@ -52,7 +53,7 @@ const version = (() => { try { return JSON.parse(readFileSync(path.join(projectR
 const text = (value, limit) => (typeof value === 'string' ? value.slice(0, limit) : '');
 
 /** Office server reachable only from this computer. Requests from other sites through the browser are refused. */
-export function createOfficeServer(source, { configFile = defaultConfigFile, agentSettingsFile = defaultAgentSettingsFile, agentsRoot = projectRoot, channelsRoot = channelsDir, promptsDir, versions = createVersionStore(), news = () => ({}), refresh = refreshAll, phone = null } = {}) {
+export function createOfficeServer(source, { configFile = defaultConfigFile, agentSettingsFile = defaultAgentSettingsFile, agentsRoot = projectRoot, channelsRoot = channelsDir, promptsDir, versions = createVersionStore(), news = () => ({}), refresh = refreshAll, collect = collectAll, statisticsFolder, phone = null } = {}) {
   // A single store (tests) becomes the lobby of a hub that is not written to disk.
   const hub = source instanceof OfficeHub ? source : new OfficeHub({ lobby: source });
   const prompts = createPromptLibrary({ dir: promptsDir, configFile });
@@ -69,6 +70,8 @@ export function createOfficeServer(source, { configFile = defaultConfigFile, age
   const settingsPlatform = (asked) => toPlatform(platforms.includes(asked) ? asked : readConfig(configFile).platform);
   let screens = 0;
   let refreshing = null;
+  let collecting = null;
+  const statistics = () => readStatistics({ root: channelsRoot, dir: statisticsFolder });
   // The channels of this folder and the AI tool it is set up for, for the screen. Looked up again regularly and sent when changed.
   const place = () => ({ type: 'office', platform: toPlatform(readConfig(configFile).platform), channels: listChannels(channelsRoot), ...news() });
   let sentPlace = '';
@@ -127,6 +130,12 @@ export function createOfficeServer(source, { configFile = defaultConfigFile, age
         const { id, status, url: link } = await readJson(request);
         const done = markVideo(channelsRoot, String(id ?? ''), { status: status ?? null, url: typeof link === 'string' ? link.trim() : null });
         return done ? send(response, 200, withPhone(readCalendar(channelsRoot)), origin) : send(response, 400, { error: 'This video cannot be marked' }, origin);
+      }
+      if (request.method === 'GET' && url.pathname === '/statistics') return send(response, 200, statistics(), origin);
+      if (request.method === 'POST' && url.pathname === '/statistics/refresh') {
+        collecting ??= collect({ root: channelsRoot }).finally(() => { collecting = null; });
+        const results = await collecting;
+        return send(response, 200, { results, statistics: statistics() }, origin);
       }
       if (phone && url.pathname === '/phone' && request.method === 'GET') return send(response, 200, phone.details(), origin);
       if (phone && url.pathname === '/phone' && request.method === 'POST') {

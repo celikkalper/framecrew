@@ -2,6 +2,12 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.24.0
+
+- **Statistics tab:** next to the calendar, how the connected YouTube channels are doing, all together or one of them: subscribers, views, watch time and subscribers won in the last 7, 28 or 90 days, the change against the period before, a line for every day, and the most viewed videos with how many times the channel's usual they reached. The office only reads from YouTube; it uses no AI quota and no credits.
+- **For watch time and earlier days** enable "YouTube Analytics API" in the Google Cloud project you already have and connect each channel once more ("Connect YouTube"). Without that, the tab shows subscribers, views and videos, and the office collects the daily numbers from now on. Existing connections keep working.
+- `npm run youtube -- statistics` reads the same numbers in the chat, and the stats analyst uses them.
+
 ## 1.23.1
 
 - The name of a department at the lower or upper edge of the 3D office ("Social media") is no longer cut off, also when the bar above the stages grows.

@@ -9,7 +9,7 @@ Automatic upload and reading your own channel's numbers need a Google "OAuth cli
 ### 1. Make the client (once, about 10 minutes)
 
 1. Open https://console.cloud.google.com and sign in with any Google account. Create a project (name it "Framecrew").
-2. **APIs & Services → Library** → search "YouTube Data API v3" → **Enable**.
+2. **APIs & Services → Library** → search "YouTube Data API v3" → **Enable**. Do the same with "YouTube Analytics API"; the Statistics tab needs it for watch time.
 3. **APIs & Services → OAuth consent screen** (Google may call it "Google Auth platform") → **Get started**. App name "Framecrew", your email, audience **External**, your email again, accept the terms, **Create**.
 4. **Audience → Test users → Add users**: add **every Google account** that owns a channel you will connect (up to 100).
 5. **Clients → Create client**, type **Desktop app**, name "Framecrew", **Create**, then **Download JSON**.
@@ -33,6 +33,10 @@ Say "YouTube'u bağla" / "Connect YouTube" in Claude Code and name the channel, 
 
 Each channel folder has its own connection (`youtube.json` in the folder, token in `~/.channel-office/tokens/`), so channels on different Google accounts work side by side. Check with `npm run youtube -- status`.
 
+### Statistics
+
+The **Statistics** tab shows the numbers of all connected channels. Channels connected before version 1.24.0 show subscribers and views; for watch time, subscribers won and earlier days enable "YouTube Analytics API" in the **same** Google Cloud project (step 1.2) and connect each channel once more (step 3), with every box ticked. The office only reads these numbers and keeps them on your computer (`workspace/.office/statistics/`). YouTube delivers them two to three days late.
+
 ### Publish times
 
 `npm run schedule -- config "<channel folder>" --days tue,fri --time 18:00 --tz Europe/Istanbul` saves the channel's rhythm. After that every new video gets the next free slot as its `publishAt`: it is uploaded private and YouTube makes it public at that time. `npm run schedule -- calendar "<channel folder>"` shows all videos and times.
@@ -54,7 +58,7 @@ Otomatik yükleme ve kendi kanalının rakamlarını okumak için **senin** bir 
 ### 1. İstemciyi oluştur (bir kez, yaklaşık 10 dakika)
 
 1. https://console.cloud.google.com adresini aç, herhangi bir Google hesabıyla gir. Bir proje oluştur ("Framecrew").
-2. **API'ler ve Hizmetler → Kitaplık** → "YouTube Data API v3" ara → **Etkinleştir**.
+2. **API'ler ve Hizmetler → Kitaplık** → "YouTube Data API v3" ara → **Etkinleştir**. Aynısını "YouTube Analytics API" için de yap; İstatistik sekmesi izlenme süresi için onu kullanır.
 3. **API'ler ve Hizmetler → OAuth izin ekranı** ("Google Auth platform" da denebilir) → **Başlayın**. Uygulama adı "Framecrew", e-postan, kitle **Harici**, e-postan, şartları kabul et, **Oluştur**.
 4. **Kitle → Test kullanıcıları → Kullanıcı ekle**: bağlayacağın her kanalın sahibi olan **her Google hesabını** ekle (en fazla 100).
 5. **İstemciler → İstemci oluştur**, tür **Masaüstü uygulaması**, ad "Framecrew", **Oluştur**, sonra **JSON'u indir**.
@@ -77,6 +81,10 @@ Claude Code'da "YouTube'u bağla" de ve kanalı söyle, ya da `npm run youtube -
 - YouTube izinlerini ver. Komut kanal adını yazar; doğru kanal olduğunu onayla.
 
 Her kanal klasörünün kendi bağlantısı vardır (klasörde `youtube.json`, token `~/.channel-office/tokens/` içinde), bu yüzden farklı Google hesaplarındaki kanallar yan yana çalışır. Kontrol: `npm run youtube -- status`.
+
+### İstatistikler
+
+**İstatistik** sekmesi bağlı bütün kanalların sayılarını gösterir. 1.24.0 sürümünden önce bağlanan kanallarda abone ve izlenme görünür; izlenme süresi, kazanılan abone ve geçmiş günler için **aynı** Google Cloud projesinde "YouTube Analytics API"yi aç (adım 1.2) ve her kanalı bir kez yeniden bağla (adım 3), bütün kutular işaretli olsun. Ofis bu sayıları yalnızca okur ve bilgisayarında tutar (`workspace/.office/statistics/`). YouTube bunları iki üç gün gecikmeyle verir.
 
 ### Yayın zamanları
 

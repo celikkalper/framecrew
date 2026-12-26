@@ -13,6 +13,7 @@ import { openFiles } from './publicFiles.js';
 import { createOfficeServer } from './server.js';
 import { createUpdateCheck } from './updates.js';
 import { createVersionStore } from './versions.js';
+import { collectAll } from './statistics.js';
 import { refreshAll } from './youtubeStatus.js';
 
 const { version } = JSON.parse(readFileSync(path.join(projectRoot, 'package.json'), 'utf8'));
@@ -28,6 +29,7 @@ async function askYouTube() {
   if (since < 6 * 3_600_000 && !due) return;
   askedYouTube = Date.now();
   await refreshAll();
+  await collectAll();
 }
 /** The calendar and the reminders on the user's phone. Nothing here may stop the office. */
 async function keepCalendar() {

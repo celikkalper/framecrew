@@ -5,11 +5,13 @@
 //   npm run youtube -- upload "<video folder>"  uploads output/video.mp4 with publish.json, thumbnail and captions
 //   npm run youtube -- videos "<channel folder>" saves the connected channel's videos and stats to research/my-videos.json and .md
 //   npm run youtube -- refresh ["<channel folder>"]  asks YouTube which videos are scheduled or public (dates can be changed in Studio); for the calendar, changes nothing on YouTube
+//   npm run youtube -- statistics ["<channel folder>"]  subscribers, views and watch time of the connected channels, for the Statistics tab; changes nothing on YouTube
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { accessToken, addCaptions, adoptLegacyConnection, applyChannelBranding, authorize, hasLegacyConnection, listConnections, myVideos, readClient, rememberChannel, secretsDir, setThumbnail, uploadVideo, videoResource, whoAmI } from '../apps/server/src/youtube.js';
+import { accessToken, addCaptions, adoptLegacyConnection, applyChannelBranding, authorize, hasLegacyConnection, listConnections, mayReadStatistics, myVideos, readClient, rememberChannel, secretsDir, setThumbnail, uploadVideo, videoResource, whoAmI } from '../apps/server/src/youtube.js';
+import { collectAll, collectChannel, readStatistics } from '../apps/server/src/statistics.js';
 import { refreshAll, refreshChannel } from '../apps/server/src/youtubeStatus.js';
 import { msg } from './lang.mjs';
 import { activity as reportActivity } from './office-activity.mjs';
@@ -74,14 +76,14 @@ async function connectionFor(channelFolder) {
 const setupHelp = msg(
   `YouTube bağlantısı için önce kendi Google Cloud istemcini oluştur:
 1. https://console.cloud.google.com adresinde yeni bir proje aç.
-2. "APIs & Services > Library" bölümünden "YouTube Data API v3"ü etkinleştir.
+2. "APIs & Services > Library" bölümünden "YouTube Data API v3"ü ve istatistikler için "YouTube Analytics API"yi etkinleştir.
 3. "OAuth consent screen"de uygulamayı "External" olarak kur ve kendi Google hesabını "Test users" listesine ekle.
 4. "Credentials > Create credentials > OAuth client ID" ile türü "Desktop app" olan bir istemci oluştur ve JSON dosyasını indir.
 5. O dosyayı şu adla kaydet: ${path.join(secretsDir, 'google-client.json')}
 Sonra tekrar çalıştır: npm run youtube -- connect "workspace/channels/<kanal>"`,
   `To connect YouTube, first create your own Google Cloud client:
 1. Create a new project at https://console.cloud.google.com.
-2. Under "APIs & Services > Library", enable "YouTube Data API v3".
+2. Under "APIs & Services > Library", enable "YouTube Data API v3" and, for statistics, "YouTube Analytics API".
 3. Set up the "OAuth consent screen" as "External" and add your own Google account under "Test users".
 4. Under "Credentials > Create credentials > OAuth client ID", create a "Desktop app" client and download its JSON file.
 5. Save that file as: ${path.join(secretsDir, 'google-client.json')}
@@ -98,7 +100,9 @@ if (command === 'connect') {
     adoptLegacyConnection(slug);
   } else {
     console.log(msg(`Tarayıcıda Google açılıyor. "${slug}" kanalının YouTube hesabını seç ve izin ver:`, `Opening Google in your browser. Choose the YouTube account of the "${slug}" channel and allow access:`));
-    await authorize({ open: openBrowser, slug });
+    const token = await authorize({ open: openBrowser, slug });
+    if (!mayReadStatistics(token)) console.log(msg('Not: istatistik izni işaretlenmemiş. İzlenme süresi ve abone hareketi görünmez; istersen yeniden bağlanıp bütün kutuları işaretle.',
+      'Note: the permission for statistics was not ticked. Watch time and subscriber changes will not show; connect again and tick every box if you want them.'));
   }
   const found = await whoAmI({ token: await accessToken({ slug }) }).catch((error) => fail(error.message));
   if (!found.length) fail(msg('Bu Google hesabında YouTube kanalı bulunamadı. Doğru hesabı seçtiğinden emin ol ve tekrar dene.', 'No YouTube channel was found on this Google account. Make sure you chose the right account and try again.'));
@@ -124,6 +128,19 @@ if (command === 'connect') {
   const results = target ? [await refreshChannel(path.basename(needChannel(target)))] : await refreshAll();
   const reasons = { notConnected: msg('YouTube bağlı değil', 'YouTube is not connected'), otherChannel: msg('bağlantı başka bir kanala ait', 'the connection belongs to another channel') };
   for (const { channel, checked, error } of results) console.log(`${channel}: ${error ? reasons[error] ?? error : msg(`${checked} video kontrol edildi`, `${checked} videos checked`)}`);
+  if (results.some((item) => item.error)) process.exitCode = 1;
+} else if (command === 'statistics') {
+  const results = target ? [await collectChannel(path.basename(needChannel(target)))] : await collectAll();
+  const why = {
+    notConnected: msg('YouTube bağlı değil', 'YouTube is not connected'), otherChannel: msg('bağlantı başka bir kanala ait', 'the connection belongs to another channel'),
+    noPermission: msg('izlenme süresi için kanalı yeniden bağla', 'connect the channel again for watch time'), apiOff: msg('Google Cloud projende "YouTube Analytics API"yi aç', 'enable "YouTube Analytics API" in your Google Cloud project'),
+  };
+  if (!results.length) console.log(msg('Hiçbir kanal için YouTube bağlantısı yok.', 'No channel has a YouTube connection yet.'));
+  const { channels: all } = readStatistics();
+  for (const { channel, error, analytics } of results) {
+    const totals = all.find((item) => item.slug === channel)?.numbers?.totals;
+    console.log(`${channel}: ${error ? why[error] ?? error : `${totals?.subscribers ?? '?'} ${msg('abone', 'subscribers')}, ${totals?.views ?? '?'} ${msg('izlenme', 'views')}${analytics === 'ok' ? '' : `. ${why[analytics] ?? analytics}`}`}`);
+  }
   if (results.some((item) => item.error)) process.exitCode = 1;
 } else if (command === 'videos') {
   const folder = needChannel(target);
@@ -219,5 +236,5 @@ if (command === 'connect') {
       'Note: the video stayed private. If your Google project is not verified, YouTube keeps API uploads private; you can make it public in Studio.'));
   }
 } else {
-  fail(msg('Komutlar: connect "<kanal klasörü>", status ["<kanal klasörü>"], refresh ["<kanal klasörü>"], videos "<kanal klasörü>", brand "<kanal klasörü>", upload "<video klasörü>"', 'Commands: connect "<channel folder>", status ["<channel folder>"], refresh ["<channel folder>"], videos "<channel folder>", brand "<channel folder>", upload "<video folder>"'));
+  fail(msg('Komutlar: connect "<kanal klasörü>", status ["<kanal klasörü>"], refresh ["<kanal klasörü>"], statistics ["<kanal klasörü>"], videos "<kanal klasörü>", brand "<kanal klasörü>", upload "<video klasörü>"', 'Commands: connect "<channel folder>", status ["<channel folder>"], refresh ["<channel folder>"], statistics ["<channel folder>"], videos "<channel folder>", brand "<channel folder>", upload "<video folder>"'));
 }

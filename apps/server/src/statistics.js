@@ -1,0 +1,112 @@
+// The numbers of the connected YouTube channels, for the Statistics tab. Only reads from YouTube.
+// Two sources: the ordinary connection gives subscribers, views and videos (the office writes them down once a day, so a course builds up);
+// YouTube Analytics gives watch time, subscribers won and lost and the days before, when the connection has the permission for it.
+// Kept in workspace/.office/statistics/<channel>.json, outside the channel folder, so going back to a restore point does not lose days.
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { channelsDir, listChannels } from './channels.js';
+import { officeDataDir } from './config.js';
+import { accessToken, listConnections } from './youtube.js';
+
+export const statisticsDir = path.join(officeDataDir, 'statistics');
+export const periods = [7, 28, 90];
+const keepDays = 400;
+const dayLength = 86_400_000;
+const readJson = (file) => { try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return null; } };
+const localDay = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+const dayBefore = (day, count) => new Date(Date.parse(`${day}T00:00:00Z`) - count * dayLength).toISOString().slice(0, 10);
+const byDate = (before = [], next = []) => [...new Map([...before, ...next].map((entry) => [entry.date, entry])).values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-keepDays);
+const seconds = (duration) => { const part = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(duration ?? ''); return part ? [86400, 3600, 60, 1].reduce((sum, size, index) => sum + size * Number(part[index + 1] ?? 0), 0) : 0; };
+
+/** Why YouTube Analytics said no: the API is off in the Google project, or the connection was made without the permission. */
+export function refusal(status, data) {
+  const reasons = [...(data?.error?.errors ?? []), ...(data?.error?.details ?? [])].map((item) => item.reason);
+  if (reasons.some((reason) => ['SERVICE_DISABLED', 'accessNotConfigured'].includes(reason))) return 'apiOff';
+  if (reasons.some((reason) => ['ACCESS_TOKEN_SCOPE_INSUFFICIENT', 'insufficientPermissions', 'insufficientScopes'].includes(reason)) || (status === 403 && /scope/i.test(data?.error?.message ?? ''))) return 'noPermission';
+  return data?.error?.message ?? `YouTube returned ${status}`;
+}
+
+const video = (item) => ({
+  id: item.id, title: item.snippet?.title ?? '', publishedAt: item.snippet?.publishedAt ?? null, short: seconds(item.contentDetails?.duration) <= 180,
+  views: Number(item.statistics?.viewCount ?? 0), likes: Number(item.statistics?.likeCount ?? 0), comments: Number(item.statistics?.commentCount ?? 0),
+});
+
+/** Asks YouTube for one channel and writes what it answers. Returns { channel, error? }. */
+export async function collectChannel(slug, { dir = statisticsDir, fetchImpl = fetch, now = () => new Date(), connections = listConnections, tokenFor = (name) => accessToken({ slug: name, fetchImpl }) } = {}) {
+  const connection = connections().find((item) => item.slug === slug);
+  if (!connection) return { channel: slug, error: 'notConnected' };
+  const file = path.join(dir, `${slug}.json`);
+  const saved = readJson(file);
+  try {
+    const token = await tokenFor(slug);
+    const get = async (url) => {
+      const response = await fetchImpl(url, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(30_000) });
+      return { ok: response.ok, status: response.status, data: await response.json().catch(() => ({})) };
+    };
+    const ask = async (place) => {
+      const { ok, status, data } = await get(`https://www.googleapis.com/youtube/v3/${place}`);
+      if (!ok) throw new Error(data.error?.message ?? `YouTube returned ${status}`);
+      return data.items ?? [];
+    };
+    const mine = await ask('channels?part=snippet,statistics,contentDetails&mine=true');
+    const channel = connection.channelId ? mine.find((item) => item.id === connection.channelId) : mine[0];
+    if (!channel) return { channel: slug, error: 'otherChannel' };
+    // Another channel was connected to this folder: its numbers do not continue the old ones.
+    const before = saved?.channelId === channel.id ? saved : null;
+    const totals = { subscribers: channel.statistics?.hiddenSubscriberCount ? null : Number(channel.statistics?.subscriberCount ?? 0), views: Number(channel.statistics?.viewCount ?? 0), videos: Number(channel.statistics?.videoCount ?? 0) };
+
+    // Watch time and the days before
+    let analytics = 'ok';
+    let days = [];
+    const best = {};
+    const report = async (query) => {
+      const { ok, status, data } = await get(`https://youtubeanalytics.googleapis.com/v2/reports?${new URLSearchParams({ ids: `channel==${channel.id}`, ...query })}`);
+      if (!ok) throw Object.assign(new Error('analytics'), { refused: refusal(status, data) });
+      const names = (data.columnHeaders ?? []).map((column) => column.name);
+      return (data.rows ?? []).map((row) => Object.fromEntries(names.map((name, index) => [name, row[index]])));
+    };
+    try {
+      const today = now().toISOString().slice(0, 10);
+      const rows = await report({ startDate: dayBefore(today, 2 * periods.at(-1) + 5), endDate: today, dimensions: 'day', sort: 'day', metrics: 'views,estimatedMinutesWatched,averageViewPercentage,subscribersGained,subscribersLost' });
+      days = rows.map((row) => ({ date: row.day, views: row.views, minutes: row.estimatedMinutesWatched, percentage: Math.round(row.averageViewPercentage * 10) / 10, gained: row.subscribersGained, lost: row.subscribersLost }));
+      const end = days.at(-1)?.date;
+      if (end) for (const length of periods) {
+        const top = await report({ startDate: dayBefore(end, length - 1), endDate: end, dimensions: 'video', sort: '-views', maxResults: 25, metrics: 'views,estimatedMinutesWatched,averageViewPercentage,subscribersGained' });
+        best[length] = top.map((row) => ({ id: row.video, views: row.views, minutes: row.estimatedMinutesWatched, percentage: Math.round(row.averageViewPercentage * 10) / 10, gained: row.subscribersGained }));
+      }
+    } catch (error) {
+      if (!error.refused) throw error;
+      analytics = error.refused;
+    }
+
+    // The newest videos and the ones seen most
+    const uploads = channel.contentDetails?.relatedPlaylists?.uploads;
+    const newest = uploads ? await ask(`playlistItems?part=contentDetails&maxResults=50&playlistId=${encodeURIComponent(uploads)}`).catch(() => []) : [];
+    const ids = [...new Set([...newest.map((item) => item.contentDetails?.videoId), ...Object.values(best).flat().map((item) => item.id)])].filter((id) => /^[\w-]{5,20}$/.test(id ?? ''));
+    const videos = [];
+    for (let start = 0; start < ids.length; start += 50) videos.push(...(await ask(`videos?part=snippet,statistics,contentDetails,status&maxResults=50&id=${ids.slice(start, start + 50).join(',')}`)).filter((item) => item.status?.privacyStatus !== 'private').map(video));
+
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(file, `${JSON.stringify({
+      channelId: channel.id, checkedAt: now().toISOString(), analytics, totals,
+      snapshots: byDate(before?.snapshots, [{ date: localDay(now()), subscribers: totals.subscribers, views: totals.views }]),
+      days: byDate(before?.days, days), best: analytics === 'ok' ? best : before?.best ?? {}, videos,
+    })}\n`);
+    return { channel: slug, analytics };
+  } catch (error) {
+    return { channel: slug, error: error.message };
+  }
+}
+
+export const collectAll = ({ connections = listConnections, root = channelsDir, ...options } = {}) => {
+  const here = new Set(listChannels(root).map((channel) => channel.slug));
+  return Promise.all(connections().filter(({ slug }) => here.has(slug)).map(({ slug }) => collectChannel(slug, { connections, ...options })));
+};
+
+/** What the screen shows: every channel folder with the last answer. */
+export function readStatistics({ root = channelsDir, dir = statisticsDir } = {}) {
+  return { channels: listChannels(root).map(({ slug, name, logo, connected }) => {
+    const { channelId: _channelId, ...saved } = readJson(path.join(dir, `${slug}.json`)) ?? {};
+    return { slug, name, logo, connected, numbers: connected && saved.checkedAt ? saved : null };
+  }) };
+}
