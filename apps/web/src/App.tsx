@@ -140,7 +140,6 @@ export function App() {
   const [time, setTime] = useState<TimeOfDay>(initialTime);
   const has3d = useMemo(canRender3d, []);
   const [simple, setSimple] = useState(!has3d);
-  const [fast, setFast] = useState(false);
   const [tab, setTab] = useState<'departments' | 'feed'>('departments');
   const [focus, setFocus] = useState<DepartmentId | null>(null);
   const [selected, setSelected] = useState<AgentId | null>(null);
@@ -164,7 +163,6 @@ export function App() {
 
   useEffect(() => () => runner.stop(), [runner]);
   useEffect(() => { promptStore.load().then(setPrompts).catch(() => {}); }, [live]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { runner.speed = fast ? 4 : 1; }, [fast, runner]);
   useEffect(() => { document.documentElement.dataset.time = time; }, [time]);
   useEffect(() => { if (live && liveOffice.jobTitle && !liveOffice.jobFinished) setTab('feed'); }, [live, liveOffice.jobKind, liveOffice.jobFinished]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -189,7 +187,6 @@ export function App() {
     setChoice(next); setSelected(null); setFocus(null); setView('office'); setDecisionError(null);
     if (!narrow) panel.current?.scrollTo({ top: 0 });
   };
-  const running = office.jobTitle !== null && !office.jobFinished;
   const decide = (decision: ApprovalDecision) => {
     const approval = office.approval!;
     if (!live) return runner.decide(approval.id, decision);
@@ -237,7 +234,6 @@ export function App() {
         {live && <JobPicker jobs={channelTab.jobs} selected={liveJob?.info.id ?? null} onSelect={(id) => choose({ channel: channelTab.key, job: id })} />}
         <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
           <strong className="flex-[1_1_100%] text-[15px] leading-snug font-bold wrap-anywhere sm:flex-[1_1_200px] lg:flex-auto lg:truncate">{office.jobTitle ?? s.noJob}</strong>
-          {running && !live && <Button aria-pressed={fast} onClick={() => setFast(!fast)}>{fast ? s.normalSpeed : s.faster}</Button>}
           {office.jobTitle && !live && <Button onClick={() => start(lastJob)}>{s.restart}</Button>}
           {liveJob && live && (
             <>

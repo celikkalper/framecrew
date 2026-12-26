@@ -2,6 +2,14 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.25.0
+
+- **New look for the whole office screen:** calmer cards in three steps of depth, one style for buttons, switches and tabs, by day and by night. The coral accent now appears only where something waits for you: approvals and an upload that is due.
+- **The approval card stands on its own**, framed and marked "Waiting for you". On a computer its buttons stay in sight while you read a long script.
+- **On the phone** there is a bar at the lower edge for Office, Calendar and Statistics, a waiting approval comes first, and the channel statistics are cards instead of a wide table.
+- The simple view shows the state of every agent, the calendar outlines each entry in the colour of its state, and an agent is turned on and off with a switch.
+- The demo no longer has the "Speed up" button: the real office has none, because the agents take the time they take.
+
 ## 1.24.0
 
 - **Statistics tab:** next to the calendar, how the connected YouTube channels are doing, all together or one of them: subscribers, views, watch time, subscribers won and estimated revenue in the last 7, 28 or 90 days, the change against the period before, a line for every day, and the most viewed videos with how many times the channel's usual they reached. The office only reads from YouTube; it uses no AI quota and no credits.
