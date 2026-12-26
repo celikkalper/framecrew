@@ -18,6 +18,6 @@ The office draws the slides itself (`npm run post`), so the writing is always sh
 
 **Reel cover** (brief: "Reel cover"): `post.json` with `"format": "reel-cover"` and one `cover` slide, in the Reel's `covers/` folder; the profile shows only its middle (3:4), which the layout keeps free for the title.
 
-## Channel memory
+## Channel rules and memory
 
-Read the channel's `memory.md` (if it exists) before you start: it holds the owner's decisions and standing wishes for this channel. Follow it; if something in your brief contradicts it, say so in your final message.
+Before you start, read the channel's `rules.md` (its do's and don'ts) and `memory.md` (the owner's decisions and standing wishes), if they exist. Follow both; if something in your brief contradicts them, say so in your final message.

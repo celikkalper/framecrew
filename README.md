@@ -138,7 +138,7 @@ Step-by-step setup (English and Turkish): [docs/instagram-setup.md](docs/instagr
 
 ## Every video is its own
 
-The scriptwriter plans each video (`treatment.md`: hook type, structure, pacing, angle) so that it differs from the channel's last videos, and the quality checker says FIX on repetition. The render also gives each video its own look: scene motion, transitions, caption style and colour grade are picked from the video's folder name unless `scenes.json` sets them, and written to `output/treatment.json`.
+The scriptwriter plans each video (`treatment.md`: hook type, structure, pacing, angle) so that it differs from the channel's last videos, and the fact checker says FIX on repetition before you approve the script, while no credits are spent yet. The render also gives each video its own look: scene motion, transitions, caption style and colour grade are picked from the video's folder name unless `scenes.json` sets them, and written to `output/treatment.json`.
 
 ## Short videos, speed, memory
 

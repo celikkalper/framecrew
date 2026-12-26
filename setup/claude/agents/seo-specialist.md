@@ -22,3 +22,7 @@ If the brief names platforms besides YouTube (the channel's `profile.md` lists t
 - `instagram`: caption (hook in the first line, the rest after a line break), 3-5 hashtags (Instagram takes at most 5), a cover text idea (the post designer draws the cover), and `aiLabel`: true when a picture, clip or voice is AI-made and could be taken for real. Without that label Instagram does not recommend such posts, so say in `publish.md` that it has to be switched on when posting.
 - `tiktok`: caption (short, with the main search words, because TikTok search reads it), 3-5 hashtags.
 Write each in the video's language and for that platform's audience; do not paste the same text everywhere.
+
+## Channel rules and memory
+
+Before you start, read the channel's `rules.md` (its do's and don'ts) and `memory.md` (the owner's decisions and standing wishes), if they exist. Follow both; if something in your brief contradicts them, say so in your final message.

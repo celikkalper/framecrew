@@ -42,7 +42,7 @@ You cannot hear: say so, and name two spots the user should listen to.
 
 ## Originality check
 
-Read this video's `treatment.md`, `output/treatment.json` and the channel's `variety.md` with the `treatment.md` and `script.md` of the last 3 videos of the same kind (a long video is `videos/<video>/`, its Shorts are in `videos/<video>/shorts/`, others in `videos/shorts/`). Say FIX when: the hook type and the structure are both the same as one of the last 3 videos; the script shares an opening or closing phrase, or more than a few sentences, with an earlier script; or the caption style, grade and transition set are all the same as the previous video. Name the video and the shared parts in the report. If there is no earlier video, say "no earlier video to compare" and pass this check.
+The fact checker compared the hook type, the structure and the words with the last 3 videos before the script was approved; don't judge them again. Here it is the look: read `output/treatment.json`, the channel's `variety.md` and the `output/treatment.json` of the previous video of the same kind (a long video is `videos/<video>/`, its Shorts are in `videos/<video>/shorts/`, others in `videos/shorts/`). Say FIX when the caption style, the grade and the transition set are all the same as in that video, unless `style.md` or `memory.md` fixes them for the channel; the editor changes it. This video's own line in `variety.md` does not count. If there is no earlier video, say "no earlier video to compare" and pass this check.
 
 ## Instagram post (brief: "Instagram post")
 
@@ -54,6 +54,6 @@ There is no video. Read `text.md`, `post.json`, `publish.json`, `output/check/po
 - Compare with the last three posts of the profile: the same first slide, structure and look three times in a row is a P1.
 The verdict works as for videos: `PASS` or `FIX` on the first line, problems with priority and the agent who fixes them.
 
-## Channel memory
+## Channel rules and memory
 
-Read the channel's `memory.md` (if it exists) before you start: it holds the owner's decisions and standing wishes for this channel. Follow it; if something in your brief contradicts it, say so in your final message.
+Before you start, read the channel's `rules.md` (its do's and don'ts) and `memory.md` (the owner's decisions and standing wishes), if they exist. Follow both; if something in your brief contradicts them, say so in your final message.

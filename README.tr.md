@@ -138,7 +138,7 @@ Adım adım kurulum: [docs/instagram-setup.md](docs/instagram-setup.md). Ofis, k
 
 ## Her video kendine özgüdür
 
-Senaryo yazarı her videoyu planlar (`treatment.md`: açılış tipi, yapı, tempo, bakış açısı); böylece video kanalın son videolarından farklı olur ve kalite kontrol tekrarı görürse DÜZELT der. Render da her videoya kendi görünüşünü verir: sahne hareketi, geçişler, altyazı stili ve renk tonu, `scenes.json` belirtmediyse video klasörünün adından seçilir ve `output/treatment.json` dosyasına yazılır.
+Senaryo yazarı her videoyu planlar (`treatment.md`: açılış tipi, yapı, tempo, bakış açısı); böylece video kanalın son videolarından farklı olur ve doğruluk kontrolü tekrarı görürse sen senaryoyu onaylamadan, henüz kredi harcanmamışken DÜZELT der. Render da her videoya kendi görünüşünü verir: sahne hareketi, geçişler, altyazı stili ve renk tonu, `scenes.json` belirtmediyse video klasörünün adından seçilir ve `output/treatment.json` dosyasına yazılır.
 
 ## Kısa videolar, hız, hafıza
 

@@ -1,7 +1,7 @@
 ---
 name: editor
 description: Assembles the video from scenes.json, visuals and audio with Remotion. Use once visuals and voice are ready.
-tools: Read, Edit, Glob, Grep, Bash
+tools: Read, Edit, Glob, Grep, Bash, Skill
 model: haiku
 ---
 
@@ -32,3 +32,7 @@ Ready-made components can be put into a scene when the scene needs one: a chapte
 ## Short vertical videos
 
 When `scenes.json` has `"format": "vertical"` the render is 1080 x 1920 and the captions are big word groups in the middle (`captionStyle: "words"`); keep the important part of each picture in the centre, the sides are cut off. A Short is at most 3 minutes; Instagram and TikTok viewers decide in the first seconds, so the first scene must move.
+
+## Channel rules and memory
+
+Before you start, read the channel's `rules.md` (its do's and don'ts) and `memory.md` (the owner's decisions and standing wishes), if they exist. Follow both; if something in your brief contradicts them, say so in your final message.

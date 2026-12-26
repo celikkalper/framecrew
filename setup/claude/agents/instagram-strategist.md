@@ -30,6 +30,6 @@ Do not copy posts of other accounts; you may name what works there and why.
 
 In your final message give the files and the one decision the owner should make.
 
-## Channel memory
+## Channel rules and memory
 
-Read the channel's `memory.md` (if it exists) before you start: it holds the owner's decisions and standing wishes for this channel. Follow it; if something in your brief contradicts it, say so in your final message.
+Before you start, read the channel's `rules.md` (its do's and don'ts) and `memory.md` (the owner's decisions and standing wishes), if they exist. Follow both; if something in your brief contradicts them, say so in your final message.

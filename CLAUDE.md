@@ -24,7 +24,7 @@ Settings live in `workspace/office.config.json`:
 3. **No unsourced claims:** information without a source stays out of scripts and reports; if there is no data, say "no data".
 4. **Nobody approves their own work:** `fact-checker` and `quality-checker` only report; they don't change files.
 5. **Copyright:** no real brand logos, recognisable people, copyrighted characters or music. Videos of others are studied (`npm run reference`), never used: no frame, sound or sentence of them goes into ours.
-6. **Originality:** every video is its own. The script is built from that video's own research and a `treatment.md` (hook type, structure, pacing, angle) that differs from the last 3 videos; the look (motion, transitions, captions, grade) differs too. `variety.md` in the channel folder records what each video used. The quality checker says FIX on repetition.
+6. **Originality:** every video is its own. The script is built from that video's own research and a `treatment.md` (hook type, structure, pacing, angle) that differs from the last 3 videos; the look (motion, transitions, captions, grade) differs too. `variety.md` in the channel folder records what each video used. The fact checker says FIX on a repeated hook type, structure or wording before the script is approved, the quality checker on a repeated look.
 7. **Every visual once, time runs forward:** within a video no picture or clip is used twice, and no clip is looped, played backwards or stretched to fill a scene; long narration gets more, different shots. A clip in which a tool or a hand does something wrong is not used (`setup/guides/clip-prompts.md`). `npm run visuals` checks this, and the final render stops on it.
 
 ## Commands
@@ -93,10 +93,12 @@ After each provider choice, check that its tools are available in this session. 
 | ElevenLabs | Voice | Claude Desktop → Settings → Connectors → ElevenLabs (or a custom connector to `https://api.elevenlabs.io/v1/mcp`), sign in with ElevenLabs | names containing `elevenlabs` |
 | Flow | Images, clips | A local Google Flow MCP server | names containing `flow` |
 | Higgsfield | Images, clips | Custom connector to `https://mcp.higgsfield.ai/mcp`, sign in with Higgsfield (uses plan credits) | names containing `higgsfield` |
-| Canva | Images (and editable thumbnails, title cards) | Claude Desktop → Settings → Connectors → Canva, sign in with Canva | names starting with `mcp__Canva__` |
+| Canva | Images (and editable thumbnails, title cards) | Claude Desktop → Settings → Connectors → Canva, sign in with Canva | `generate-image`, `create-design`, `export-design` of the Canva server |
 | Topview | Images, clips | Custom connector to `https://mcp.topview.ai/mcp`, sign in with Topview | names containing `topview` |
 | YouTube Audio Library | Music, effects | Claude in Chrome (or the built-in browser) signed in to the YouTube account; downloads are taken in with `npm run take` | browser tools |
 | Own library | Music, effects | Files in `workspace/library/music/` and `workspace/library/sfx/` | none needed |
+
+The first part of a tool's name is not always the provider's: a connector may show up as `mcp__Canva__...`, `mcp__claude_ai_Canva__...` or with only an id (`mcp__<id>__generate-image`). Before you say that a provider is missing, search the tools for its name and look at their descriptions; then write the exact tool names into the brief. The permission list in `.claude/settings.json` knows only the usual names, so with an id Claude asks the user once.
 
 When a provider returns a download link instead of a file, save it with `npm run fetch -- "<url>" "<file under workspace/channels>"`.
 
@@ -168,7 +170,7 @@ The `office` MCP server keeps the screen up to date:
 | `schedule.json` | The channel's weekly publish rhythm: days, time, time zone | Publish planner, `npm run schedule` |
 | `memory.md` | "To remember": the owner's decisions and standing wishes for this channel, one dated line each (e.g. "2026-12-19: no Shorts on this channel"). Read at the start of every job | Everyone |
 | `lessons.md` | What was learned from published videos | Planner, scriptwriter, analyst |
-| `variety.md` | One line per video: hook type, structure, closing, caption style, grade, music mood. Keeps videos from repeating | Planner, scriptwriter, sound designer, quality checker |
+| `variety.md` | One line per video: hook type, structure, closing, caption style, grade, music mood. Keeps videos from repeating | Planner, scriptwriter, fact checker, sound designer, editor, quality checker |
 | `youtube.json` | Channel id and title this folder is connected to (no secrets) | Upload, office |
 | `brand/` | `logo.png`, `banner-art.png`, `banner.png`, `previews/`, `watermark.png`, `brand.json`, `brand.md`, `applied.json` (written once the identity is on YouTube) | Cover designer, upload |
 | `research/` | Competitors, keywords, trends, analysis reports | Strategy, SEO |
@@ -188,7 +190,7 @@ If it's unclear which channel is meant, ask. If there is only one, use it.
 
 ## Memory and Obsidian
 
-- **Start of every job:** once the channel is known, read its `memory.md` and follow it (rules above still win). Pass its path to every agent under "Files to read".
+- **Start of every job:** once the channel is known, read its `memory.md` and follow it (rules above still win). Pass its path and the path of the channel's `rules.md` to every agent under "Files to read".
 - **During the job:** when the user states a decision or a standing wish for the channel ("from now on…", "never…", "always…", a choice that should hold for later videos), add one dated line to `memory.md` and tell them in a few words that it is noted. One-off notes for this video go in that video's files, not here.
 - **Obsidian:** if `obsidian.vault` is set in `office.config.json`, run `npm run notes -- sync` at the start of every job (so notes the user edited in Obsidian are used) and after `office_finish_job`; in between, the open office syncs every two minutes by itself (`"autoSync": false` in `obsidian` turns that off), so read a channel note again right before changing it. It copies only Markdown both ways, never deletes (a note deleted on one side stays on the other), keeps both versions on a conflict and writes a `Videos.md` overview per channel. If it reports a conflict, tell the user which note. Without Obsidian everything works the same with the files in the project.
 
@@ -271,7 +273,7 @@ Stages: `idea` Idea / Fikir · `ideaApproval` Idea approval / Fikir onayı · `r
 2. **Idea approval:** kind `idea`, options from `ideas.json`. Once chosen, create the video folder and call `office_rename_job`.
 3. **Research, script, fact check, script approval:** as in "New script".
 4. **Production approval:** estimate the number of shots (narration seconds divided by 5 to 8, not the number of paragraphs), how many of them are pictures and how many clips (clips only where movement matters), the credits for them with the configured image/video provider plus a reserve of about a third for clips that have to be made again, characters for the voice provider, and the music and effects plan, and, if `workspace/packs/explainer.md` exists, ask whether to use Explainer clips in this video: the `plan` card gets two options, `explainer` "Use Explainer clips (free)" and `pictures` "Pictures only", and the body says which scenes you think suit it (diagrams, maps, cutaways, number reveals) and why. Skip the question when the channel's `memory.md` already decides it. Show them with kind `plan`. If not approved, tell the user which folders they can fill with their own visuals and audio.
-5. **Visuals:** `visual-director` (`scenes.json` and `assets/`; it checks its clips with `npm run visuals`, and once the voice exists you run the same command: a scene that turned out longer needs one more shot). **Voice:** `voice-artist` (`audio/`). **Music and effects:** `sound-designer` (`sound.json` and `sound/`), after the voice. Write "production approved" and the providers in the brief.
+5. **Visuals:** `visual-director` (`scenes.json` and `assets/`; it checks its clips with `npm run visuals`, and once the voice exists you run the same command: a scene that turned out longer needs one more shot). **Voice:** `voice-artist` (`audio/`), started only when the visual director has finished: both write `scenes.json`, so never run them (or a later correction by either) at the same time. **Music and effects:** `sound-designer` (`sound.json` and `sound/`), after the voice. Write "production approved" and the providers in the brief.
 6. **Edit and thumbnail:** `editor` (with `--draft`) and `cover-designer` can run in parallel. Title and thumbnail are planned as one pair (`setup/guides/packaging.md`); on the approval card show each option's title together with its own picture.
 7. **Quality:** every render measures itself (`output/check/`: report and pictures). `quality-checker` on the draft; it reads that report and looks at the pictures. On FIX, send it back to the agent named in the report. On PASS, the `editor` makes the final render (brief: "final render"). Drafts make the fix loop faster; the full-size render runs once.
 8. **Video approval:** kind `video`, `media`: `output/video.mp4` and `covers/cover-1.png` …; body: title and thumbnail options, and what could not be checked. If sent back, follow "Notes from the user".
@@ -283,7 +285,7 @@ Stages: `idea` Idea / Fikir · `ideaApproval` Idea approval / Fikir onayı · `r
 Stages: `research` Research / Araştırma · `script` Script / Senaryo · `factCheck` Fact check / Doğruluk · `scriptApproval` Script approval / Senaryo onayı (approval).
 
 1. Pin down the channel and the topic, create the video folder.
-2. `researcher` → `research.md`; `scriptwriter` → `script.md`; you run `npm run words -- "<video folder>"` (writes `output/check/words.md`; name it in the next briefs); `fact-checker` → PASS/FIX (on FIX back to the scriptwriter, then run it again).
+2. `researcher` → `research.md`; `scriptwriter` → `script.md`; you run `npm run words -- "<video folder>"` (writes `output/check/words.md`; name it in the next briefs); `fact-checker` → PASS/FIX for the sources and for repetition of the last 3 videos (on FIX back to the scriptwriter, then run it again). Repetition is settled here, before the production approval spends credits.
 3. Approval: kind `script`, body: the whole `script.md`. If sent back, give the note to `scriptwriter`.
 
 ### Channel plan
@@ -355,7 +357,7 @@ A carousel, single picture or story. Stages: `research` Research / Araştırma �
 
 1. Create `instagram/posts/<slug>/` (from a video: `videos/<video>/instagram/<slug>/`) and start the job with it. If the user did not name a format, take a carousel.
 2. `researcher` writes `research.md` in the post folder. For a post from a video the video's own `research.md` is used and this stage is left out.
-3. `copywriter` writes `text.md`, `publish.json`, `publish.md`; `fact-checker` checks them against the research (FIX goes back to the copywriter).
+3. `copywriter` writes `text.md`, `publish.json`, `publish.md`; `fact-checker` with "Instagram post" checks them against the research; name the `research.md` in its brief (FIX goes back to the copywriter).
 4. **Text approval:** kind `script`, body: `text.md` and the caption.
 5. `post-designer` draws it. The drawing is free; new pictures from a provider cost credits, so show the estimate and ask first (rule 1).
 6. `quality-checker` with "Instagram post".

@@ -2,6 +2,16 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.26.1
+
+- **Repetition is found before it costs credits:** the fact checker now compares the hook type, the structure and the wording with the last three videos before you approve the script. The quality checker at the end looks only at a repeated look. Writer and checker use the same measure.
+- **Every agent reads the channel's rules and memory** (`rules.md`, `memory.md`) before it starts, and the scriptwriter also the lessons of earlier videos.
+- **The voice is recorded after the visuals are finished**, so the two agents no longer overwrite each other's scene list. The production may take a little longer.
+- The stats analyst uses vidIQ and NexLev only after you approved the credits.
+- The sound designer notes the music of each video, the editor can use its editing skills, covers of vertical videos are vertical, and the fact checker has its own instructions for Instagram texts.
+- Canva is recognised by its tools, also when its connection has another name on your computer.
+- After the update write "Update office" / "Ofisi güncelle" in the chat of the office: this brings the new agent files into your office.
+
 ## 1.26.0
 
 - **The name is now written FrameCrew**, on the screen, in the documents and on the website. Nothing moves: the repository, the address, your folders and the notes folder in Obsidian keep their names. The office screen, the documents and the page for the Instagram connection now carry the FrameCrew logo, the red film reel.
