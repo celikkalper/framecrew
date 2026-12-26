@@ -15,7 +15,7 @@ const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 /** The git part. Returns { status: 'current' | 'updated' | 'conflict' | 'failed', files?, detail? }; before() runs only when there is something to apply. */
 export async function updateCode(root, { before = async () => true } = {}) {
   // A name is needed to put changes aside; the user's own git settings are not touched.
-  const run = (...args) => spawnSync('git', ['-c', 'user.name=Framecrew', '-c', 'user.email=framecrew@localhost', '-c', 'core.quotepath=off', ...args], { cwd: root, encoding: 'utf8', windowsHide: true });
+  const run = (...args) => spawnSync('git', ['-c', 'user.name=FrameCrew', '-c', 'user.email=framecrew@localhost', '-c', 'core.quotepath=off', ...args], { cwd: root, encoding: 'utf8', windowsHide: true });
   const git = (...args) => run(...args).stdout?.trim() ?? '';
   const failed = (result) => ({ status: 'failed', detail: `${result.stderr ?? ''}${result.stdout ?? ''}`.trim() || String(result.error?.message ?? '') });
   const fetched = run('fetch', '--quiet', 'origin');

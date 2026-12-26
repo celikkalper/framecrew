@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bestVideos, change, countable, daily, lastDay, lastRevenueDay, percentChange, shiftDay, standing, together, watched, type Numbers, type StatisticsChannel, type VideoNumbers } from './statistics';
+import { bestVideos, change, countable, daily, lastDay, lastRevenueDay, newestVideos, percentChange, shiftDay, standing, together, watched, type Numbers, type StatisticsChannel, type VideoNumbers } from './statistics';
 
 const end = '2026-12-23';
 const numbers = (more: Partial<Numbers>): Numbers => ({ checkedAt: '', analytics: 'ok', totals: { subscribers: 1, views: 1, videos: 1 }, snapshots: [], days: [], best: {}, videos: [], ...more });
@@ -57,6 +57,11 @@ describe('statistics', () => {
     expect(standing(videos[0]!, videos, now)).toBe(3);
     expect(standing(videos[5]!, videos, now)).toBe('new');
     expect(standing(videos[0]!, videos.slice(0, 3), now)).toBeNull();
+  });
+
+  it('lists the newest videos of one channel first', () => {
+    expect(newestVideos(channel('a', numbers({ videos: [video('old', 9, 40), video('new', 1, 2), { ...video('undated', 3), publishedAt: null }] })), Date.parse(end)).map((row) => row.video.id)).toEqual(['new', 'old']);
+    expect(newestVideos(channel('a', null))).toEqual([]);
   });
 
   it('lists the views of the period only when every channel has them', () => {

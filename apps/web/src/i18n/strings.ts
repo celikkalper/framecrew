@@ -1,7 +1,7 @@
 import { getLang } from './lang';
 
 const tr = {
-  appName: 'Framecrew',
+  appName: 'FrameCrew',
   versionHint: 'Çalışan sürüm. Yenilikleri görmek için tıkla.',
   newVersion: (version: string) => `Yeni sürüm: v${version}`,
   updateHelp: 'Windows\'ta ofis klasöründeki update-office.cmd dosyasına çift tıkla ya da o klasörde şu komutu çalıştır:',
@@ -60,7 +60,7 @@ const tr = {
     },
   },
   statistics: {
-    title: 'İstatistik', allChannels: 'Bütün kanallar', showAll: 'Hepsini göster', onlyThis: 'Yalnızca bu kanalı göster', period: 'Dönem', days: (n: number): string => `${n} gün`,
+    title: 'İstatistik', allChannels: 'Bütün kanallar', pickChannel: 'Kanal seç', allTime: (views: string): string => `toplam ${views} izlenme`, watchedHelp: 'videonun izlenen bölümü', newestVideos: 'Son yayınlananlar', newestHelp: 'Yayınlandığından beri toplam izlenme.', channelNotConnected: (name: string): string => `${name} YouTube\'a bağlı değil. Sohbete “YouTube\'u bağla” yaz ve bu kanalı söyle.`, onlyThis: 'Yalnızca bu kanalı göster', period: 'Dönem', days: (n: number): string => `${n} gün`,
     refresh: 'YouTube\'dan yenile', refreshHint: 'Bağlı kanalların sayılarını YouTube\'dan okur; hiçbir şeyi değiştirmez.', loadFailed: 'İstatistikler okunamadı. Ofis penceresi açık mı?',
     upTo: (day: string): string => `Sayılar ${day} gününe kadar.`, leftOut: (names: string): string => `Toplamlara henüz katılmadı, bu dönemin bütün günleri bilinmiyor: ${names}.`, before: 'önceki döneme göre', noComparison: 'karşılaştırma için veri yok',
     subscribersTotal: 'Abone', subscribersWon: 'Kazanılan abone', videosPublic: (n: number): string => `${n} video`, hours: (n: string): string => `${n} sa`,
@@ -271,7 +271,7 @@ const tr = {
 export type Strings = typeof tr;
 
 const en: Strings = {
-  appName: 'Framecrew',
+  appName: 'FrameCrew',
   versionHint: 'The version that is running. Click to see what is new.',
   newVersion: (version: string) => `New version: v${version}`,
   updateHelp: 'On Windows double-click update-office.cmd in the office folder, or run this in that folder:',
@@ -330,7 +330,7 @@ const en: Strings = {
     },
   },
   statistics: {
-    title: 'Statistics', allChannels: 'All channels', showAll: 'Show all', onlyThis: 'Show only this channel', period: 'Period', days: (n: number) => `${n} days`,
+    title: 'Statistics', allChannels: 'All channels', pickChannel: 'Choose a channel', allTime: (views: string) => `${views} views in total`, watchedHelp: 'of a video is watched', newestVideos: 'Latest videos', newestHelp: 'All views since they came out.', channelNotConnected: (name: string) => `${name} is not connected to YouTube. Write “Connect YouTube” in the chat and name this channel.`, onlyThis: 'Show only this channel', period: 'Period', days: (n: number) => `${n} days`,
     refresh: 'Refresh from YouTube', refreshHint: 'Reads the numbers of the connected channels from YouTube; it changes nothing.', loadFailed: 'The statistics could not be read. Is the office window still running?',
     upTo: (day: string) => `Numbers up to ${day}.`, leftOut: (names: string) => `Not in the totals yet, because not every day of this period is known: ${names}.`, before: 'against the period before', noComparison: 'no data to compare with',
     subscribersTotal: 'Subscribers', subscribersWon: 'Subscribers won', videosPublic: (n: number) => `${n} ${n === 1 ? 'video' : 'videos'}`, hours: (n: string) => `${n} h`,

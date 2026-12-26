@@ -42,7 +42,7 @@ export function PhonePanel({ status, source = phoneSource, onChange }: { status:
                   <Button onClick={() => { void navigator.clipboard?.writeText(details.code ?? '').then(() => setNote({ text: s.copied })); }}>{s.copy}</Button>
                 </div>
                 <div className="mt-2 flex items-center gap-3">
-                  <div className="size-28 flex-none overflow-hidden rounded-md bg-white" role="img" aria-label={s.qr} dangerouslySetInnerHTML={{ __html: renderSVG(`ntfy://ntfy.sh/${details.code}?display=Framecrew`, { border: 2 }) }} />
+                  <div className="size-28 flex-none overflow-hidden rounded-md bg-white" role="img" aria-label={s.qr} dangerouslySetInnerHTML={{ __html: renderSVG(`ntfy://ntfy.sh/${details.code}?display=FrameCrew`, { border: 2 }) }} />
                   <Hint className="mt-0">{s.qr}</Hint>
                 </div>
               </li>

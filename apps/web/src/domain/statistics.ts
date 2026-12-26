@@ -117,3 +117,8 @@ export function bestVideos(channels: StatisticsChannel[], period: Period, now = 
   });
   return { inPeriod, rows: rows.sort((a, b) => b.views - a.views) };
 }
+
+/** What came out last, with all views since then. */
+export const newestVideos = ({ slug, numbers }: StatisticsChannel, now = Date.now()): VideoRow[] =>
+  [...numbers?.videos ?? []].filter((video) => video.publishedAt !== null).sort((a, b) => b.publishedAt!.localeCompare(a.publishedAt!))
+    .map((video) => ({ channel: slug, video, views: video.views, percentage: null, revenue: null, standing: standing(video, numbers!.videos, now) }));

@@ -1,4 +1,4 @@
-# Framecrew
+# FrameCrew
 
 **English** · [Türkçe](README.tr.md)
 
@@ -6,7 +6,7 @@ An AI agent office that sets up and runs a YouTube channel for you, new or exist
 
 **Website and live demo:** [framecrew.flagraph.com](https://framecrew.flagraph.com)
 
-![Framecrew in English](docs/screenshot-en.jpg)
+![FrameCrew in English](docs/screenshot-en.jpg)
 
 - **Runs on your own Claude plan.** No API key and no extra subscription for the office itself. Everything runs on your computer in Claude Desktop's Code tab (or Claude Code).
 - **You approve every step that matters.** Ideas, scripts, the finished video and anything that spends credits come to the Founder's Room on the office screen.
@@ -149,7 +149,7 @@ The scriptwriter plans each video (`treatment.md`: hook type, structure, pacing,
 - **Statistics:** the second tab shows how the connected channels are doing, together or one by one: subscribers, views, watch time, estimated revenue and the change against the period before, day by day, and the videos that did better than the channel's usual. It uses neither the AI quota nor credits.
 - **Phone notifications:** "Turn on notifications" in the calendar; the phone reminds you before every publish time and tells you when a card waits for you. It needs only the free ntfy app and a code, no account.
 - **Memory:** each channel's `memory.md` holds your standing decisions and is read at the start of every job.
-- **Obsidian (optional):** set `"obsidian": { "vault": "<your vault>" }` in `workspace/office.config.json` (or say "Ofis ayarları"), and the open office keeps the notes in your vault both ways, every two minutes. `npm run notes -- sync` does it at once; `"autoSync": false` next to `vault` turns the automatic sync off. A note deleted on one side stays on the other. Two offices need two names: `"folder": "Framecrew-Claude"`.
+- **Obsidian (optional):** set `"obsidian": { "vault": "<your vault>" }` in `workspace/office.config.json` (or say "Ofis ayarları"), and the open office keeps the notes in your vault both ways, every two minutes. `npm run notes -- sync` does it at once; `"autoSync": false` next to `vault` turns the automatic sync off. A note deleted on one side stays on the other. Two offices need two names: `"folder": "FrameCrew-Claude"`.
 
 ## Gemini CLI and Antigravity
 
@@ -272,7 +272,7 @@ Code identifiers are English; screen text lives in `apps/web/src/i18n/strings.ts
 
 ## Notes
 
-- Framecrew is an independent open-source project. It is not affiliated with or endorsed by Anthropic, YouTube/Google, ElevenLabs, Higgsfield, Topview or ai33.
+- FrameCrew is an independent open-source project. It is not affiliated with or endorsed by Anthropic, YouTube/Google, ElevenLabs, Higgsfield, Topview or ai33.
 - Agents use your Claude plan's usage limits. Long video jobs can use a good share of them.
 - You are responsible for what you publish. Follow YouTube's policies, including the altered or synthetic content disclosure.
 

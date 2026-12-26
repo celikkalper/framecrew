@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 
 const esc = (text) => String(text).replace(/[&<>"']/g, (sign) => `&#${sign.charCodeAt(0)};`);
-const page = (body) => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Framecrew</title>
+const page = (body) => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>FrameCrew</title>
 <style>body{font:17px/1.55 system-ui;margin:0;background:#e2efef;color:#10282f}main{max-width:560px;margin:8vh auto;padding:36px;background:#fff;border-radius:16px}h1{font-size:26px;line-height:1.2;margin:0 0 12px}label{display:block;font-weight:600;margin:20px 0 6px}input[type=password]{width:100%;box-sizing:border-box;font:inherit;padding:12px;border:1px solid #6b7f84;border-radius:8px}button{font:inherit;font-weight:600;margin-top:16px;padding:11px 20px;border:0;border-radius:8px;background:#c92f1f;color:#fff;cursor:pointer}.choice{display:block;width:100%;text-align:left;background:#e2efef;color:#10282f}.bad{padding:12px;border-radius:8px;background:#fde8e5}small{color:#4b6066}</style><main>${body}</main>`;
 
 /**

@@ -2,6 +2,11 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.26.0
+
+- **The name is now written FrameCrew**, on the screen, in the documents and on the website. Nothing moves: the repository, the address, your folders and the notes folder in Obsidian keep their names.
+- **Statistics of one channel:** the channels stand at the top of the page. Choosing one brings its own page: its figures with how much of a video is watched on average, its daily line in its colour, its most viewed and its latest videos. A channel that is not connected yet says what to do.
+
 ## 1.25.0
 
 - **New look for the whole office screen:** calmer cards in three steps of depth, one style for buttons, switches and tabs, by day and by night. The coral accent now appears only where something waits for you: approvals and an upload that is due.

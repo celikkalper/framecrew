@@ -174,7 +174,7 @@ export function createPhone({ configFile, stateFile, calendar = () => ({ channel
     const topic = code();
     if (!settings() || !topic) return { problem: 'off' };
     const words = text[language()];
-    try { await send({ topic, title: `Framecrew: ${words.test}`, message: words.testBody, tags: ['bell'], priority: 4 }); return { problem: null }; } catch (error) { return { problem: problemOf(error) }; }
+    try { await send({ topic, title: `FrameCrew: ${words.test}`, message: words.testBody, tags: ['bell'], priority: 4 }); return { problem: null }; } catch (error) { return { problem: problemOf(error) }; }
   }
 
   return { sync, askForAnswers, tell, status, details, change, test };

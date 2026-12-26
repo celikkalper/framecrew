@@ -1,4 +1,4 @@
-# Framecrew
+# FrameCrew
 
 An agent office that sets up and runs a YouTube channel from scratch. It runs in the Code tab of Claude Desktop (or Claude Code) with the user's own Claude account.
 

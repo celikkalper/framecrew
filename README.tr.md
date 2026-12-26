@@ -1,4 +1,4 @@
-# Framecrew
+# FrameCrew
 
 [English](README.md) · **Türkçe**
 
@@ -6,7 +6,7 @@ YouTube kanalını senin için kuran ve yöneten bir yapay zekâ ajan ofisi; yen
 
 **Web sitesi ve canlı demo:** [framecrew.flagraph.com](https://framecrew.flagraph.com/tr/)
 
-![Framecrew Türkçe](docs/screenshot-tr.jpg)
+![FrameCrew Türkçe](docs/screenshot-tr.jpg)
 
 - **Kendi Claude planınla çalışır.** Ofis için API anahtarı ya da ek abonelik gerekmez. Her şey bilgisayarında, Claude Desktop'ın Code sekmesinde (ya da Claude Code'da) çalışır.
 - **Önemli her adımı sen onaylarsın.** Fikir, senaryo, bitmiş video ve kredi harcayan her şey ofis ekranındaki Kurucu Odası'na gelir.
@@ -149,7 +149,7 @@ Senaryo yazarı her videoyu planlar (`treatment.md`: açılış tipi, yapı, tem
 - **Takvim:** ofis ekranının ilk sekmesi bütün kanalların yayın tarihlerini, boş yayın günlerini ve ilgilenmen gerekenleri gösterir. Planlarındaki tarihleri almak için bir kez `Takvimi doldur` yaz; `YouTube'dan yenile` yüklenen videoların gerçek durumunu okur, orada hiçbir şeyi değiştirmez.
 - **İstatistik:** ikinci sekme bağlı kanalların durumunu birlikte ya da tek tek gösterir: abone, izlenme, izlenme süresi, tahmini gelir, önceki döneme göre değişim, gün gün çizgi ve kanalın ortalamasını geçen videolar. Yapay zekâ kotası da kredi de harcamaz.
 - **Telefon bildirimleri:** takvimdeki "Bildirimleri aç" düğmesi; telefonun her yayından önce hatırlatır, onayın beklenince haber verir. Yalnızca ücretsiz ntfy uygulaması ve bir kod gerekir, hesap gerekmez.
-- **Obsidian (isteğe bağlı):** `workspace/office.config.json` içine `"obsidian": { "vault": "<kasan>" }` yaz (ya da `Ofis ayarları` de), açık ofis notları iki dakikada bir kasanla iki yönlü eşitler. `npm run notes -- sync` hemen eşitler; `vault` yanına `"autoSync": false` yazarsan otomatik eşitleme kapanır. Bir tarafta silinen not diğer tarafta kalır. İki ofis varsa klasör adları farklı olmalı: `"folder": "Framecrew-Claude"`.
+- **Obsidian (isteğe bağlı):** `workspace/office.config.json` içine `"obsidian": { "vault": "<kasan>" }` yaz (ya da `Ofis ayarları` de), açık ofis notları iki dakikada bir kasanla iki yönlü eşitler. `npm run notes -- sync` hemen eşitler; `vault` yanına `"autoSync": false` yazarsan otomatik eşitleme kapanır. Bir tarafta silinen not diğer tarafta kalır. İki ofis varsa klasör adları farklı olmalı: `"folder": "FrameCrew-Claude"`.
 
 ## Gemini CLI ve Antigravity
 
@@ -271,7 +271,7 @@ Koddaki adlar İngilizce; ekran metinleri `apps/web/src/i18n/strings.ts` dosyas�
 
 ## Notlar
 
-- Framecrew bağımsız bir açık kaynak projedir. Anthropic, YouTube/Google, ElevenLabs, Higgsfield, Topview ya da ai33 ile bağlantısı yoktur ve onlar tarafından desteklenmez.
+- FrameCrew bağımsız bir açık kaynak projedir. Anthropic, YouTube/Google, ElevenLabs, Higgsfield, Topview ya da ai33 ile bağlantısı yoktur ve onlar tarafından desteklenmez.
 - Ajanlar Claude planının kullanım limitinden harcar. Uzun video işleri bu limitin önemli bir kısmını kullanabilir.
 - Yayınladığın içerikten sen sorumlusun. YouTube kurallarına, yapay ya da değiştirilmiş içerik beyanı dahil, uy.
 

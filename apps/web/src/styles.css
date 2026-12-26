@@ -43,6 +43,7 @@
   --color-work: var(--work);
   --color-dept: var(--dept);
   --color-channel: var(--channel);
+  --color-channel-ink: light-dark(var(--channel), color-mix(in srgb, var(--channel) 65%, #fff));
   --color-state: var(--state);
   /* The colour of a state as text or outline: lighter at night. */
   --color-state-ink: light-dark(var(--state), color-mix(in srgb, var(--state) 52%, #fff));

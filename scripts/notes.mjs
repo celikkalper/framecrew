@@ -48,7 +48,7 @@ function writeIndex(channelsDir, target) {
       `# ${channel.name}`, '',
       '[[profile]] · [[plan]] · [[memory|Hatırlanacaklar / To remember]] · [[lessons]] · [[variety]]', '',
       '| Video | Kind | Status | Publish |', '| --- | --- | --- | --- |', ...rows, '',
-      '_Written by Framecrew on every sync. Edit the other notes, not this one._', '',
+      '_Written by FrameCrew on every sync. Edit the other notes, not this one._', '',
     ].join('\n');
     const file = path.join(target, channel.name, 'Videos.md');
     if (existsSync(file) && readFileSync(file, 'utf8') === note) continue;
