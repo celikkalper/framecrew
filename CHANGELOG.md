@@ -2,6 +2,13 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.27.0
+
+- **Your own rules:** write rules that every agent follows, or rules for one agent. They win over the built-in rules, stay when you update and can be taken back at any time. Asking you before publishing or spending, keeping passwords out of files and copyright always stay. FrameCrew Desktop shows them under Settings → Rules, next to a summary of the built-in rules in English and Turkish; without it, an agent's own rules are in its "Agent settings". The notes you gave agents before are now their rules.
+- **An update brings the new agent files by itself.** Writing "Update office" in the chat afterwards is no longer needed; start a new chat. An agent file you changed yourself stays as it is and is named.
+- The version on the screen now says that it is the office's, because FrameCrew Desktop has a version of its own.
+- When you update to this version, the old update program may still ask you to write "Update office". You can skip that.
+
 ## 1.26.1
 
 - **Repetition is found before it costs credits:** the fact checker now compares the hook type, the structure and the wording with the last three videos before you approve the script. The quality checker at the end looks only at a repeated look. Writer and checker use the same measure.

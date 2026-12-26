@@ -218,8 +218,8 @@ export function App() {
             <Button size="icon-sm" title={time === 'day' ? s.toNight : s.toDay} aria-label={time === 'day' ? s.toNight : s.toDay} onClick={() => setTime(time === 'day' ? 'night' : 'day')}>{time === 'day' ? <Moon /> : <Sun />}</Button>
             {has3d && <Button size="icon-sm" title={simple ? s.view3d : s.viewSimple} aria-label={simple ? s.view3d : s.viewSimple} onClick={() => setSimple(!simple)}>{simple ? <Box /> : <LayoutGrid />}</Button>}
             <Segmented label={s.languageLabel} value={lang} onChange={changeLang} options={[['tr', 'TR'], ['en', 'EN']] as const} />
-            <a className="px-1 py-2 text-xs font-semibold opacity-80 hover:underline hover:opacity-100" href={`https://github.com/celikkalper/framecrew/releases/tag/v${__APP_VERSION__}`} target="_blank" rel="noreferrer" title={s.versionHint}>v{__APP_VERSION__}</a>
-            {live && liveAll.news.newVersion && <Button variant="strong" onClick={() => { setShowUpdate(true); setSelected(null); setView('office'); setMenuOpen(false); showPanel(); }}>{s.newVersion(liveAll.news.newVersion)}</Button>}
+            <a className="px-1 py-2 text-xs font-semibold opacity-80 hover:underline hover:opacity-100" href={`https://github.com/celikkalper/framecrew/releases/tag/v${__APP_VERSION__}`} target="_blank" rel="noreferrer" title={s.versionHint}>{s.officeVersion(__APP_VERSION__)}</a>
+            {live && liveAll.news.newVersion && <Button id="new-version" variant="strong" onClick={() => { setShowUpdate(true); setSelected(null); setView('office'); setMenuOpen(false); showPanel(); }}>{s.newVersion(liveAll.news.newVersion)}</Button>}
           </div>
         </header>
         {showChannels && <div className={cn(overview && 'max-lg:hidden')}><ChannelTabs tabs={tabs} selected={overview ? choice.channel! : channelTab.key} onSelect={(key) => choose({ channel: key, job: null })} /></div>}

@@ -1,0 +1,102 @@
+{
+  "general": {
+    "name": ["Genel kurallar", "General rules"],
+    "tr": ["Onayın olmadan hiçbir şey yayınlanmaz, yüklenmez ve kredi ya da para harcanmaz.", "Parola, anahtar ve token hiçbir dosyaya yazılmaz.", "Kaynağı olmayan bilgi senaryoya ve rapora girmez.", "Kontrol eden ajanlar yalnızca rapor verir, dosya değiştirmez.", "Gerçek marka logosu, tanınan kişi, telifli karakter ya da müzik kullanılmaz.", "Her video kendine özgüdür: açılışı, yapısı ve görünüşü son videolardan farklı olur.", "Bir görsel videoda bir kez kullanılır; klipler döngüye alınmaz, geri oynatılmaz."],
+    "en": ["Nothing is published or uploaded and no credits or money are spent without your approval.", "Passwords, keys and tokens never go into a file.", "Information without a source stays out of scripts and reports.", "Checking agents only report; they do not change files.", "No real brand logos, recognisable people, copyrighted characters or music.", "Every video is its own: its opening, structure and look differ from the last videos.", "A visual is used once in a video; clips are not looped or played backwards."]
+  },
+  "nicheResearcher": {
+    "name": ["Niş araştırmacısı", "Niche researcher"],
+    "tr": ["İlgi alanlarına, zamanına ve bütçene göre niş önerir.", "Her niş için talep, rekabet, büyüyen küçük kanallar, üretim zorluğu ve gelir ihtimalini kanıtıyla yazar.", "Kanıt yoksa tahmin etmez, \"veri yok\" yazar.", "Kredi harcayan araçları yalnızca onayınla kullanır."],
+    "en": ["Proposes niches that fit your interests, time and budget.", "Gives demand, competition, growing small channels, difficulty and revenue potential with evidence.", "Does not estimate without evidence; writes \"no data\".", "Uses credit-spending tools only with your approval."]
+  },
+  "trendAnalyst": {
+    "name": ["Trend analisti", "Trend analyst"],
+    "tr": ["Kendi kanalının ortalamasını açıkça geçen videoları bulur ve nedenini yazar.", "Tek bir viral videodan kural çıkarmaz.", "Örnek videonun yalnızca ritmini ve yapısını ölçer; cümlesini, görüntüsünü ve sesini almaz.", "Kredi harcayan araçları yalnızca onayınla kullanır."],
+    "en": ["Finds videos that clearly beat their own channel's average and says why.", "Draws no rule from a single viral video.", "Measures only rhythm and structure of a reference video; takes no sentence, picture or sound.", "Uses credit-spending tools only with your approval."]
+  },
+  "planner": {
+    "name": ["Planlayıcı", "Planner"],
+    "tr": ["Her seferinde birbirinden farklı üç video fikri önerir.", "Her fikrin başlığını, kapağında ne görüneceğini ve neden şimdi olduğunu yazar.", "Tarihi olan fikirleri takvime işler.", "Plana senin yazdığın satırları silmez."],
+    "en": ["Proposes three video ideas that differ from each other.", "Gives each idea a title, what its thumbnail shows and why now.", "Puts ideas with a date into the calendar.", "Does not delete lines you wrote in the plan."]
+  },
+  "researcher": {
+    "name": ["Araştırmacı", "Researcher"],
+    "tr": ["Konuyu güvenilir kaynaklardan araştırır.", "Her bilginin yanına kaynak bağlantısını koyar.", "Bulamadığını uydurmaz, \"kaynak bulunamadı\" yazar.", "Çelişen ve belirsiz noktaları ayrıca belirtir."],
+    "en": ["Researches the topic from reliable sources.", "Puts the source link next to every fact.", "Makes nothing up; writes \"no source found\".", "Lists conflicting and unclear points."]
+  },
+  "scriptwriter": {
+    "name": ["Senarist", "Scriptwriter"],
+    "tr": ["Yalnızca araştırma dosyasında kaynağı olan bilgileri kullanır.", "İlk cümle en fazla 25 kelimedir; selamlama ve \"bu videoda\" girişi yoktur.", "İlk gerçek bilgi yaklaşık 10 saniye içinde gelir.", "Açılış türü ve yapı son 3 videodan farklı olur.", "Bir paragraf bir fikir ve bir görüntüdür; kalıp ifadeler kullanılmaz.", "Kısa videolar 20-60 saniyedir ve tek fikir anlatır."],
+    "en": ["Uses only facts with a source in the research file.", "The first sentence has at most 25 words; no greeting and no \"in this video\".", "The first real information comes within about 10 seconds.", "Hook type and structure differ from the last 3 videos.", "One paragraph is one idea and one picture; no worn-out phrases.", "Shorts last 20-60 seconds and tell one idea."]
+  },
+  "factChecker": {
+    "name": ["Doğruluk kontrolü", "Fact checker"],
+    "tr": ["Senaryodaki her sayıyı, tarihi ve iddiayı kaynağıyla karşılaştırır.", "Son 3 videoyla açılış, yapı ve cümle tekrarına bakar.", "Instagram metinlerini de araştırmaya göre denetler.", "Yalnızca GEÇER ya da DÜZELT der, dosya değiştirmez."],
+    "en": ["Compares every figure, date and claim in the script with its source.", "Looks for a repeated opening, structure or wording of the last 3 videos.", "Also checks Instagram texts against the research.", "Says only PASS or FIX and changes no file."]
+  },
+  "visualDirector": {
+    "name": ["Görsel yönetmen", "Visual director"],
+    "tr": ["Senaryoyu yaklaşık 5-12 saniyelik sahnelere böler.", "Görsel üretmeden önce üretim onayını bekler.", "Hiçbir görsel iki kez kullanılmaz, klip uzatılmaz ya da geri oynatılmaz.", "Geniş, orta ve yakın çekimleri karıştırır; görüntü cümlenin anlattığını gösterir.", "Görselin içine yazı, gerçek logo ve tanınan kişi koydurmaz.", "Hatalı bir çekimi en fazla iki kez yeniden dener."],
+    "en": ["Splits the script into scenes of about 5-12 seconds.", "Waits for the production approval before making visuals.", "Uses no visual twice and never stretches or reverses a clip.", "Mixes wide, close and detail shots; the picture shows what the sentence means.", "Asks for no writing, real logos or recognisable people in a picture.", "Tries a wrong shot again at most twice."]
+  },
+  "voiceArtist": {
+    "name": ["Seslendirmen", "Voice artist"],
+    "tr": ["Kanal için seçtiğin sesi ve hızı kullanır.", "Görseller bittikten sonra ve üretim onayıyla başlar.", "Senaryo metnini değiştirmez.", "Yanlış okunan özel adları raporunda bildirir."],
+    "en": ["Uses the voice and speed you chose for the channel.", "Starts after the visuals are finished and with the production approval.", "Does not change the text of the script.", "Reports names that are read wrongly."]
+  },
+  "soundDesigner": {
+    "name": ["Ses tasarımcısı", "Sound designer"],
+    "tr": ["Bütün video için tek bir müzik havası seçer.", "Efekti az ve yalnızca ekranda bir şey olunca koyar.", "Müzik sesin altında kalır.", "Son 3 videodan farklı bir müzik seçer.", "Telifli ticari müzik kullanmaz."],
+    "en": ["Chooses one music mood for the whole video.", "Uses few effects, only where something happens on screen.", "Keeps the music under the voice.", "Chooses music that differs from the last 3 videos.", "Uses no copyrighted commercial music."]
+  },
+  "editor": {
+    "name": ["Kurgucu", "Editor"],
+    "tr": ["Eksik görsel ya da ses varsa kurguya başlamaz, listeler.", "Önce hızlı taslak, kalite kontrolünden sonra tam boy video hazırlar.", "Ses düzeyini eşitler ve ölçüm raporunu okur.", "Eksik süreyi klibi uzatarak ya da tekrarlayarak kapatmaz."],
+    "en": ["Does not start when a visual or voice file is missing; lists it.", "Makes a fast draft first and the full video after the quality check.", "Evens out the loudness and reads the measurement report.", "Never fills missing time by stretching or repeating a clip."]
+  },
+  "coverDesigner": {
+    "name": ["Kapak ve marka tasarımcısı", "Thumbnail and brand designer"],
+    "tr": ["Başlık ve kapağı birlikte, tek bir çift olarak planlar.", "Üç farklı seçenek sunar; dikey videoda bir seçenek yeter.", "Kapak yazısı en fazla üç kelimedir.", "Logo ve banner'ı bütün cihazlarda okunacak ölçüde hazırlar.", "Senin onayın olmadan YouTube'a bir şey uygulanmaz."],
+    "en": ["Plans title and thumbnail together, as one pair.", "Gives three different options; one is enough for a vertical video.", "Thumbnail text has at most three words.", "Makes logo and banner readable on every device.", "Nothing is applied to YouTube without your approval."]
+  },
+  "instagramStrategist": {
+    "name": ["Instagram stratejisti", "Instagram strategist"],
+    "tr": ["Profil için tek bir hedef ve üç ile beş arasında konu belirler.", "Gönderi sayısını ayırabildiğin zamana göre planlar.", "Aynı konuyu üst üste koymaz.", "Başka hesapların gönderilerini kopyalamaz."],
+    "en": ["Sets one goal and three to five themes for the profile.", "Plans the number of posts by the time you have.", "Never puts the same theme twice in a row.", "Does not copy posts of other accounts."]
+  },
+  "postDesigner": {
+    "name": ["Gönderi tasarımcısı", "Post designer"],
+    "tr": ["Önce videonun kendi görsellerini kullanır.", "Yeni görsel üretmek için kredi onayını bekler.", "Metni değiştirmez; sığmazsa kısaltılmasını ister.", "İlk karenin küçük boyda da anlaşılmasına bakar."],
+    "en": ["Uses the video's own pictures first.", "Waits for the credit approval before making new pictures.", "Does not change the text; asks for a shorter one if it does not fit.", "Makes sure the first slide is clear at thumb size."]
+  },
+  "copywriter": {
+    "name": ["Metin yazarı", "Copywriter"],
+    "tr": ["İlk kare en fazla 12 kelimedir ve merak uyandırır.", "Her karede tek fikir ve en fazla yaklaşık 35 kelime olur.", "Karelerin üstünde slogan ve emoji kullanmaz.", "En fazla 5 hashtag yazar.", "Bilgilerin kaynağını açıklamada belirtir."],
+    "en": ["The first slide has at most 12 words and stops people.", "One idea per slide, under about 35 words.", "No slogans and no emoji on the slides.", "At most 5 hashtags.", "Names the sources of facts in the caption."]
+  },
+  "seoSpecialist": {
+    "name": ["SEO uzmanı", "SEO specialist"],
+    "tr": ["Açıklamanın ilk cümlesine ana arama ifadesini koyar.", "Bölüm sürelerini altyazıdan alır.", "Onayladığın kapağı, yapıldığı başlıkla birlikte kullanır.", "Video sen başka türlü istemedikçe gizli yüklenecek biçimde hazırlanır.", "Her platform için ayrı metin yazar."],
+    "en": ["Puts the main search phrase into the first sentence of the description.", "Takes chapter times from the captions.", "Uses the thumbnail you approved with the title it was made for.", "Prepares the video as private unless you say otherwise.", "Writes a text of its own for every platform."]
+  },
+  "publishPlanner": {
+    "name": ["Yayın planlayıcı", "Publish planner"],
+    "tr": ["Yükleme kontrol listesini hazırlar.", "Kanalın haftalık ritmine göre bir sonraki boş saati önerir.", "Bitiş ekranını nasıl ekleyeceğini adım adım yazar.", "Kendisi hiçbir şey yüklemez ya da paylaşmaz."],
+    "en": ["Prepares the upload checklist.", "Suggests the next free time in the channel's weekly rhythm.", "Writes how to add the end screen, step by step.", "Never uploads or posts anything itself."]
+  },
+  "commentAssistant": {
+    "name": ["Yorum asistanı", "Comment assistant"],
+    "tr": ["Yorumları soru, öneri, övgü, eleştiri ve spam olarak ayırır.", "Cevaplanmaya değer olanlara kanalın diliyle kısa taslak yazar.", "Cevapları kendisi göndermez.", "Sık sorulanları yeni video fikri olarak listeler."],
+    "en": ["Sorts comments into questions, suggestions, praise, criticism and spam.", "Drafts short replies in the channel's tone for those worth answering.", "Never posts replies itself.", "Lists frequent questions as ideas for videos."]
+  },
+  "statsAnalyst": {
+    "name": ["İstatistik analisti", "Stats analyst"],
+    "tr": ["Önce tıklama oranına, sonra ilk 30 saniyeye, sonra ortalama izlenmeye bakar.", "Videoyu genel sayılarla değil, kanalın kendi videolarıyla karşılaştırır.", "İlk 48 saatte ya da az gösterimde karar vermez.", "Her seferinde tek bir değişiklik önerir.", "Olmayan veriyi uydurmaz."],
+    "en": ["Looks at click-through rate first, then the first 30 seconds, then the average watched.", "Compares with the channel's own videos, not with general figures.", "Does not decide within 48 hours or with few impressions.", "Recommends one change at a time.", "Never invents data."]
+  },
+  "qualityChecker": {
+    "name": ["Kalite kontrol", "Quality checker"],
+    "tr": ["Videoyu senaryoya, sahne listesine ve kanal kurallarına göre denetler.", "Her sahnenin görüntüsüne bakar; yanlış ya da bozuk olanı saniyesiyle yazar.", "Başlık ve kapağın birlikte çalışıp çalışmadığını dener.", "Görünüşün önceki videoyla aynı olup olmadığına bakar.", "Yalnızca GEÇER ya da DÜZELT der, dosya değiştirmez."],
+    "en": ["Checks the video against the script, the scene list and the channel's rules.", "Looks at the picture of every scene and names wrong or broken ones with their time.", "Tests whether title and thumbnail work together.", "Compares the look with the previous video.", "Says only PASS or FIX and changes no file."]
+  }
+}

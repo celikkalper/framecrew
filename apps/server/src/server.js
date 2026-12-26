@@ -16,6 +16,7 @@ import { channelsDir, listChannels } from './channels.js';
 import { applyModelToAgentFile, platformIds as platforms, toPlatform } from './platforms.js';
 import { releaseMedia, serveMedia, toMediaPath } from './media.js';
 import { createPromptLibrary } from './prompts.js';
+import { readRules, saveRules } from './rules.js';
 import { createVersionStore } from './versions.js';
 import { configFile as defaultConfigFile, configLanguage, readConfig, updateConfig } from './officeConfig.js';
 
@@ -118,6 +119,11 @@ export function createOfficeServer(source, { configFile = defaultConfigFile, age
         // Google tools read the model from the agent's file, so the choice is written there too (the file is made by the setup).
         if (saved) applyModelToAgentFile(agentsRoot, platform, agentMatch[1], saved.model === 'inherit' ? saved.defaultModel : saved.model, config.codexModels);
         return saved ? send(response, 200, saved, origin) : send(response, 404, { error: 'Unknown agent' }, origin);
+      }
+      if (request.method === 'GET' && url.pathname === '/rules') return send(response, 200, readRules({ file: agentSettingsFile }), origin);
+      if (request.method === 'POST' && url.pathname === '/rules') {
+        const saved = saveRules(await readJson(request), agentSettingsFile);
+        return saved ? send(response, 200, saved, origin) : send(response, 400, { error: 'These rules cannot be saved' }, origin);
       }
       if (request.method === 'GET' && url.pathname === '/calendar') return send(response, 200, withPhone(readCalendar(channelsRoot)), origin);
       if (request.method === 'POST' && url.pathname === '/calendar/refresh') {

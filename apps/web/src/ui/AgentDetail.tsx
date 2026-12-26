@@ -48,7 +48,7 @@ function AgentSettingsForm({ id, officePlatform }: { id: AgentId; officePlatform
         </NativeSelect>
       </label>
       <label className="grid gap-1.5">{s.agentNotes}
-        <Textarea rows={4} maxLength={2000} value={settings.notes} placeholder={s.agentNotesHint} onChange={(event) => change({ notes: event.target.value })} />
+        <Textarea rows={4} maxLength={4000} value={settings.notes} placeholder={s.agentNotesHint} onChange={(event) => change({ notes: event.target.value })} />
       </label>
       <Actions className="mt-0"><Button type="submit" variant="strong">{s.agentSave}</Button>{saved && <span role="status" className="text-muted-foreground">{s.agentSaved}</span>}</Actions>
     </form>

@@ -2,6 +2,7 @@ import { getLang } from './lang';
 
 const tr = {
   appName: 'FrameCrew',
+  officeVersion: (version: string) => `Ofis ${version}`,
   versionHint: 'Çalışan sürüm. Yenilikleri görmek için tıkla.',
   newVersion: (version: string) => `Yeni sürüm: v${version}`,
   updateHelp: 'Windows\'ta ofis klasöründeki update-office.cmd dosyasına çift tıkla ya da o klasörde şu komutu çalıştır:',
@@ -244,7 +245,7 @@ const tr = {
   agentTierStrong: 'Güçlü katman (pro)',
   agentTierHint: 'Antigravity, ajan dosyasında model adı kabul etmez; yalnızca oturumun modeli, flash ya da pro seçilebilir ve son ikisinin hangi modele denk geldiğini açıklamaz. Gemini Neon, Carbon, Helium ya da Hydrogen\'i sohbetin model seçicisinden seç; oturumun modelini kullanan ajanlar onunla çalışır.',
   agentTierSuggested: (model: string) => `Bu ajan için önerimiz: ${model}. Kullanmak için burada "Oturumun modeli"ni, sohbette de bu modeli seç.`,
-  agentNotes: 'Bu ajana kalıcı notlar',
+  agentNotes: 'Bu ajan için senin kuralların',
   agentNotesHint: 'Örnek: "Başlıklar 60 karakteri geçmesin", "Her zaman sade bir dil kullan".',
   agentSave: 'Kaydet',
   agentSaved: 'Kaydedildi',
@@ -272,6 +273,7 @@ export type Strings = typeof tr;
 
 const en: Strings = {
   appName: 'FrameCrew',
+  officeVersion: (version: string) => `Office ${version}`,
   versionHint: 'The version that is running. Click to see what is new.',
   newVersion: (version: string) => `New version: v${version}`,
   updateHelp: 'On Windows double-click update-office.cmd in the office folder, or run this in that folder:',
@@ -514,7 +516,7 @@ const en: Strings = {
   agentTierStrong: 'Strong tier (pro)',
   agentTierHint: 'Antigravity takes no model name in an agent\'s file, only the session\'s model, flash or pro, and does not say which model the last two are. Pick Gemini Neon, Carbon, Helium or Hydrogen in the model selector of the chat; agents on the session\'s model use it.',
   agentTierSuggested: (model: string) => `Our suggestion for this agent: ${model}. To use it, choose "Session's model" here and this model in the chat.`,
-  agentNotes: 'Standing notes for this agent',
+  agentNotes: 'Your own rules for this agent',
   agentNotesHint: 'For example: "Titles stay under 60 characters", "Always use plain language".',
   agentSave: 'Save',
   agentSaved: 'Saved',

@@ -88,7 +88,7 @@ The office screen says so when there is a new version. On Windows double-click `
 npm run update
 ```
 
-It closes the office, applies the new version, installs what is needed and opens the office again. Changes you (or an agent) made in the folder are kept; if the new version changes the same lines, nothing is applied and the files are named. Then say `Update office` in Claude Code and open a new chat; for Gemini CLI, Antigravity and Codex the files are refreshed by the update itself, only open a new chat.
+It closes the office, applies the new version, installs what is needed and opens the office again. Changes you (or an agent) made in the folder are kept; if the new version changes the same lines, nothing is applied and the files are named. The agent files are refreshed by the update itself, except those you changed; then open a new chat.
 
 Coming from a version before 1.13.0 (it has no `npm run update` yet)? Once: `npm run office:stop`, `git stash`, `git pull --no-edit`, `git stash pop`, `npm run setup`, and for the other tools `npm run setup:gemini` / `setup:antigravity` / `setup:codex`. (`git stash` and `git stash pop` only matter if you changed files.)
 

@@ -19,9 +19,21 @@ export const defaultModels = {
 };
 const defaultById = Object.fromEntries(Object.entries(defaultModels).map(([name, model]) => [agentIdByName[name], model]));
 
-const readStored = (file) => {
-  try { return JSON.parse(readFileSync(file, 'utf8'))?.agents ?? {}; } catch { return {}; }
-};
+/** The longest text of own rules, for all agents or for one. */
+export const rulesLimit = 4000;
+
+const readFile = (file) => { try { return JSON.parse(readFileSync(file, 'utf8')) ?? {}; } catch { return {}; } };
+const writeFile = (file, content) => { mkdirSync(path.dirname(file), { recursive: true }); writeFileSync(file, `${JSON.stringify(content, null, 2)}\n`); };
+const readStored = (file) => readFile(file).agents ?? {};
+const asRules = (value) => (typeof value === 'string' ? value.slice(0, rulesLimit) : '');
+
+/** The user's own rules for every agent (`rules`); those for one agent are its `notes`. */
+export const readOwnerRules = (file = agentSettingsFile) => asRules(readFile(file).rules);
+export function updateOwnerRules(text, file = agentSettingsFile) {
+  const rules = asRules(text);
+  writeFile(file, { ...readFile(file), rules });
+  return rules;
+}
 
 /** Each tool keeps its own model choice, so switching between Claude and Google tools loses nothing. */
 const storedModel = (entry, platform) => {
@@ -36,7 +48,7 @@ export function readAgentSettings(file = agentSettingsFile, platformId = 'claude
   return Object.fromEntries([...agentIds].map((id) => [id, {
     enabled: stored[id]?.enabled !== false,
     model: storedModel(stored[id], platform),
-    notes: typeof stored[id]?.notes === 'string' ? stored[id].notes.slice(0, 2000) : '',
+    notes: asRules(stored[id]?.notes),
     defaultModel: defaultModelFor(platform, defaultById[id] ?? 'sonnet'),
     models: platformModels[platform],
     platform,
@@ -55,7 +67,6 @@ export function updateAgentSettings(id, patch, file = agentSettingsFile, platfor
   if (platformModels[platform].includes(patch?.model)) next.models[platform] = patch.model;
   if (typeof patch?.notes === 'string') next.notes = patch.notes;
   stored[id] = next;
-  mkdirSync(path.dirname(file), { recursive: true });
-  writeFileSync(file, `${JSON.stringify({ agents: stored }, null, 2)}\n`);
+  writeFile(file, { ...readFile(file), agents: stored });
   return readAgentSettings(file, platform)[id];
 }

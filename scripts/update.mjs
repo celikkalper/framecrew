@@ -110,8 +110,9 @@ async function main(root) {
   if (other) npm('run', `setup:${platform}`);
   reopen();
   console.log(msg(`\nGüncellendi: v${from} -> v${versionOf(root)}`, `\nUpdated: v${from} -> v${versionOf(root)}`));
-  console.log(other ? msg('Açık sohbeti kapatıp yeni bir sohbet başlat.', 'Close the open chat and start a new one.')
-    : msg('Son adım: sohbete "Ofisi güncelle" yaz (ajan dosyalarını yeniler), sonra yeni bir sohbet başlat.', 'Last step: write "Update office" in the chat (it refreshes the agent files), then start a new chat.'));
+  const known = other || existsSync(path.join(root, '.claude', 'agents', 'scriptwriter.md'));
+  console.log(known ? msg('Açık sohbeti kapatıp yeni bir sohbet başlat.', 'Close the open chat and start a new one.')
+    : msg('Bu ofis henüz kurulmamış: sohbete "Ofisi kur" yaz.', 'This office is not set up yet: write "Set up office" in the chat.'));
   return 0;
 }
 

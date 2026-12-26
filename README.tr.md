@@ -88,7 +88,7 @@ Yeni sürüm çıkınca ofis ekranı haber verir. Windows'ta `update-office.cmd`
 npm run update
 ```
 
-Ofisi kapatır, yeni sürümü uygular, gerekenleri kurar ve ofisi yeniden açar. Senin (ya da bir ajanın) klasörde yaptığı değişiklikler korunur; yeni sürüm aynı satırları değiştiriyorsa hiçbir şey uygulanmaz ve dosyaların adı söylenir. Sonra Claude Code'da `Ofisi güncelle` de ve yeni bir sohbet aç; Gemini CLI, Antigravity ve Codex'in dosyalarını güncelleme kendisi yeniler, yalnızca yeni sohbet aç.
+Ofisi kapatır, yeni sürümü uygular, gerekenleri kurar ve ofisi yeniden açar. Senin (ya da bir ajanın) klasörde yaptığı değişiklikler korunur; yeni sürüm aynı satırları değiştiriyorsa hiçbir şey uygulanmaz ve dosyaların adı söylenir. Ajan dosyalarını da güncelleme kendisi yeniler, senin değiştirdiklerine dokunmaz; sonra yeni bir sohbet aç.
 
 1.13.0'dan eski bir sürümden mi geliyorsun (onda `npm run update` yok)? Bir kez: `npm run office:stop`, `git stash`, `git pull --no-edit`, `git stash pop`, `npm run setup`, diğer araçlar için de `npm run setup:gemini` / `setup:antigravity` / `setup:codex`. (`git stash` ve `git stash pop` yalnızca dosya değiştirdiysen gerekir.)
 

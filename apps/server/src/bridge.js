@@ -121,13 +121,16 @@ server.registerTool('office_rename_job', {
 }, ({ jobId, title, folder }) => guarded(async () => { const result = await call('/jobs/rename', { jobId, title, folder }); return `Job renamed.${neighbours(result.others)}`; }, jobId));
 
 server.registerTool('office_agent_settings', {
-  description: 'The user\'s settings for each agent (set on the office screen): enabled, model and standing notes. Call it once at the start of a job '
+  description: 'The user\'s settings for each agent (set on the office screen): enabled, model and the owner\'s own rules (first those for you and every agent, then those of each agent). Call it once at the start of a job '
     + 'and again if the user says they changed something. Use it when briefing agents (see CLAUDE.md).',
   inputSchema: {},
 }, () => guarded(async () => {
   const settings = await call('/agents/settings', null, 'GET');
+  const { items } = await call('/rules', null, 'GET');
+  const oneLine = (text) => text.replace(/\s*\n\s*/g, ' | ').replace(/\s+/g, ' ');
+  const general = items[0].own;
   const names = Object.fromEntries(Object.entries(agentIdByName).map(([name, id]) => [id, name]));
-  return Object.entries(settings).map(([id, value]) => `${names[id] ?? id}: ${value.enabled ? 'on' : 'OFF (do not use; tell the user)'} · model ${value.model}${value.notes ? ` · notes: ${value.notes.replace(/\s+/g, ' ')}` : ''}`).join('\n');
+  return (general ? `OWNER'S RULES FOR YOU AND EVERY AGENT: ${oneLine(general)}\n` : '') + Object.entries(settings).map(([id, value]) => `${names[id] ?? id}: ${value.enabled ? 'on' : 'OFF (do not use; tell the user)'} · model ${value.model}${value.notes ? ` · owner's rules: ${oneLine(value.notes)}` : ''}`).join('\n');
 }));
 
 server.registerTool('office_list_versions', {
