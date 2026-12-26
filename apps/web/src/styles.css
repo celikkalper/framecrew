@@ -11,8 +11,8 @@
   --font-sans: 'Onest Variable', system-ui, sans-serif;
   --breakpoint-sm: 37.5rem;
   --breakpoint-lg: 60rem;
-  --radius-sm: 5px;
-  --radius-md: 7px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
   --radius-lg: 10px;
   --radius-xl: 14px;
   --color-background: var(--background);
@@ -25,45 +25,52 @@
   --color-secondary-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--muted);
+  --color-accent: var(--accent);
+  --color-selected: var(--selected);
+  --color-strong: var(--strong);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-ink: var(--primary-ink);
+  --color-danger: var(--danger);
   --color-accent-foreground: var(--foreground);
   --color-destructive: var(--primary);
   --color-border: var(--border);
   --color-input: var(--border);
-  --color-ring: var(--primary);
+  --color-ring: var(--foreground);
 
   --color-panel: var(--panel);
   --color-cell: var(--cell);
   --color-pass: var(--pass);
   --color-work: var(--work);
-  --color-work-bg: var(--work-bg);
   --color-dept: var(--dept);
   --color-channel: var(--channel);
   --color-state: var(--state);
+  /* The colour of a state as text or outline: lighter at night. */
+  --color-state-ink: light-dark(var(--state), color-mix(in srgb, var(--state) 52%, #fff));
   --color-shorts: #cf2468;
   --color-instagram: #9a35c4;
   --color-tiktok: #161823;
-  --color-busy: #ffd27a;
-  --color-busy-ink: #3a2700;
   --color-running: #f0ab2e;
+  --color-on-running: #10282f;
 }
 
 @layer base {
+  /* Three steps of depth: the page, cards on it, and `cell` for the boxes set into a card. `accent` is a raised button, `selected` what is chosen.
+     `primary` belongs to approvals alone; errors and falling numbers have `danger`. */
   :root {
-    --background: #a9d5d8; --foreground: #10282f; --card: rgba(255, 255, 255, .78); --panel: rgba(255, 255, 255, .72); --cell: #fff;
-    --primary: #c9301f; --primary-foreground: #fff; --muted: rgba(16, 40, 47, .07); --muted-foreground: #40585e; --border: rgba(16, 40, 47, .14);
-    --pass: #176b4d; --work: #7a5200; --work-bg: #ffe2a6;
+    --background: #a9d5d8; --foreground: #10282f; --card: #ffffff; --panel: #ffffff; --cell: #eef7f8; --accent: #e3f1f2; --selected: #c9e4e6; --strong: #7ea8ad;
+    --primary: #c9301f; --primary-foreground: #fff; --primary-soft: #ffedea; --primary-ink: #7a1408; --danger: #b3261e; --muted: #e6f2f3; --muted-foreground: #40585e; --border: #b8d6d9;
+    --pass: #176b4d; --work: #7a5200;
     color-scheme: light;
   }
   :root[data-time='night'] {
-    --background: #0d2a33; --foreground: #f1f7f5; --card: rgba(22, 56, 66, .86); --panel: rgba(28, 66, 77, .62); --cell: #1b3f4a;
-    --primary: #ff6a5b; --primary-foreground: #2b0905; --muted: rgba(220, 240, 240, .09); --muted-foreground: #b3c9cb; --border: rgba(220, 240, 240, .16);
-    --pass: #7fe0b4; --work: #ffe0a0; --work-bg: rgba(255, 210, 122, .2);
+    --background: #0d2a33; --foreground: #f1f7f5; --card: #163842; --panel: #163842; --cell: #11313b; --accent: #1d4550; --selected: #25525f; --strong: #346270;
+    --primary: #ff6a5b; --primary-foreground: #10282f; --primary-soft: #3a2328; --primary-ink: #ffdad5; --danger: #ffb4ab; --muted: #1d4550; --muted-foreground: #b3c9cb; --border: #224a56;
+    --pass: #7fe0b4; --work: #f0ab2e;
     color-scheme: dark;
   }
   * { @apply min-w-0 border-border outline-ring/50; }
-  body { @apply bg-background text-[15px] leading-normal text-foreground; }
+  body { @apply bg-background text-sm leading-normal text-foreground; }
   button, select, [role='button'] { cursor: pointer; }
-  :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 }

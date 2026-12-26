@@ -13,7 +13,7 @@ export function PromptSummary({ state, onOpen }: { state: PromptState; onOpen: (
   const s = t();
   const active = state.items.find((item) => item.id === state.activeId);
   return (
-    <div className="my-3 flex items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2">
+    <div className="my-3 flex items-center justify-between gap-3 rounded-lg border bg-cell px-3 py-2">
       <span className="grid">
         <small className="text-xs text-muted-foreground">{s.masterPrompt}</small>
         <strong className="text-sm font-semibold wrap-anywhere">{active?.name ?? s.noPromptChosen}</strong>
@@ -42,11 +42,11 @@ export function NewJob({ finished, prompts, onStart, onOpenPrompts }: {
       <Tabbed label={s.jobKind} value={kind} onChange={setKind} options={[['video', s.newVideo], ['channelAnalysis', s.channelAnalysis]] as const}>
         <TabsContent value="video">
           <Hint>{s.sampleVideoHelp}</Hint>
-          <Button variant="default" className="mt-3 max-lg:w-full" onClick={() => onStart({ kind: 'video', prompt: null })}>{s.startSampleVideo}</Button>
+          <Button variant="strong" className="mt-3 max-lg:w-full" onClick={() => onStart({ kind: 'video', prompt: null })}>{s.startSampleVideo}</Button>
         </TabsContent>
         <TabsContent value="channelAnalysis">
           <PromptSummary state={prompts} onOpen={onOpenPrompts} />
-          <Button variant="default" className="mt-3 max-lg:w-full" onClick={() => void startAnalysis()}>{s.startAnalysis}</Button>
+          <Button variant="strong" className="mt-3 max-lg:w-full" onClick={() => void startAnalysis()}>{s.startAnalysis}</Button>
         </TabsContent>
       </Tabbed>
     </Panel>

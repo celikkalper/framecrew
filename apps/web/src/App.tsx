@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { Box, LayoutGrid, Moon, Sun } from 'lucide-react';
+import { Box, CalendarDays, ChartLine, LayoutGrid, Moon, SlidersHorizontal, Sun } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { TabsContent } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
@@ -36,7 +36,7 @@ function LiveWelcome({ finished, prompts, onOpenPrompts }: { finished: boolean; 
       <PromptSummary state={prompts} onOpen={onOpenPrompts} />
       <Hint>{s.youCanType}</Hint>
       <ul className="mt-2.5 grid gap-2">
-        {s.commands.map(([command, meaning]) => <li key={command} className="grid"><code className="font-sans text-sm font-semibold">{command}</code><span className="text-[13px] text-muted-foreground">{meaning}</span></li>)}
+        {s.commands.map(([command, meaning]) => <li key={command} className="grid rounded-lg border bg-cell px-3 py-2"><code className="font-sans text-[13px] font-semibold">{command}</code><span className="text-[13px] text-muted-foreground">{meaning}</span></li>)}
       </ul>
     </Panel>
   );
@@ -82,6 +82,9 @@ export function App() {
   const calendarOpen = choice.channel === calendarTab;
   const statisticsOpen = choice.channel === statisticsTab;
   const overview = calendarOpen || statisticsOpen;
+  /** Where "Office" at the lower edge of a phone goes back to. */
+  const lastChannel = useRef<string | null>(null);
+  if (!overview) lastChannel.current = choice.channel;
   const { job: liveJob, office: liveOffice } = screen;
   const runner = useMemo(() => new SampleRunner(dispatchSample), []);
   const [liveStatus, setLiveStatus] = useState<LiveStatus>('off');
@@ -196,32 +199,32 @@ export function App() {
   const approvalCard = office.approval && (
     <>
       <ApprovalCard key={office.approval.id} approval={office.approval} jobTitle={office.jobTitle ?? ''} silent={live && liveJob?.info.silent} onDecide={decide} />
-      {decisionError && <Notice error className="px-4 pb-3" role="alert">{decisionError} {s.decisionFailed}</Notice>}
+      {decisionError && <Notice error className="mt-0 px-1" role="alert">{decisionError} {s.decisionFailed}</Notice>}
     </>
   );
 
   return (
-    <div className="group/app flex min-h-dvh flex-col gap-2.5 pb-[env(safe-area-inset-bottom)] lg:grid lg:h-dvh lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_clamp(370px,36vw,600px)] lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:gap-0 lg:pb-0" data-waiting={office.approval !== null && !(showChannels && overview)}>
+    <div className="group/app flex min-h-dvh flex-col gap-3 pb-[calc(76px+env(safe-area-inset-bottom))] lg:grid lg:h-dvh lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_clamp(360px,29.5vw,560px)] lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:gap-0 lg:pb-0" data-waiting={office.approval !== null && !(showChannels && overview)}>
       <div className="sticky top-0 z-40 grid gap-2 border-b bg-background px-3 pt-[calc(8px+env(safe-area-inset-top))] pb-2 lg:relative lg:col-span-full lg:border-0 lg:px-4 lg:pt-2.5">
         <header className="flex flex-wrap items-center gap-2">
-          <h1 className="text-lg font-extrabold tracking-tight lg:text-xl">{s.appName}</h1>
+          <h1 className="flex items-center gap-2 text-lg font-bold tracking-tight"><span className="grid size-7 flex-none place-content-center rounded-md border bg-selected" aria-hidden="true"><Box className="size-4.5" /></span>{s.appName}</h1>
           {live
             ? <ToolBadge platform={liveAll.platform} connected={liveAll.clients.length > 0} />
-            : <span className="rounded-md bg-work-bg px-2 py-0.5 text-xs font-semibold text-work">{s.sampleData}</span>}
+            : <span className="rounded-sm border bg-card px-2 py-1 text-xs font-medium text-muted-foreground">{s.sampleData}</span>}
           <Button className="ml-auto lg:hidden" aria-expanded={menuOpen} aria-controls="menu" onClick={() => setMenuOpen(!menuOpen)}>{s.menu}</Button>
-          <div id="menu" className={cn('w-full flex-wrap items-center gap-2 lg:ml-auto lg:flex lg:w-auto', menuOpen ? 'flex' : 'hidden')}>
-            <Button className="aria-pressed:bg-foreground aria-pressed:text-background" aria-pressed={view === 'prompts'} onClick={() => (view === 'prompts' ? setView('office') : openPrompts())}>
-              {s.masterPrompt}
+          <div id="menu" className={cn('w-full flex-wrap items-center gap-2 lg:ml-auto lg:[&_[data-slot=button]:not([aria-pressed=true])]:bg-card lg:flex lg:w-auto', menuOpen ? 'flex' : 'hidden')}>
+            <Button aria-pressed={view === 'prompts'} onClick={() => (view === 'prompts' ? setView('office') : openPrompts())}>
+              <SlidersHorizontal aria-hidden="true" />{s.masterPrompt}
               {prompts.activeId && <span className="size-2 rounded-full bg-[#2fa583]" aria-label={s.promptChosen} />}
             </Button>
             <Button size="icon-sm" title={time === 'day' ? s.toNight : s.toDay} aria-label={time === 'day' ? s.toNight : s.toDay} onClick={() => setTime(time === 'day' ? 'night' : 'day')}>{time === 'day' ? <Moon /> : <Sun />}</Button>
             {has3d && <Button size="icon-sm" title={simple ? s.view3d : s.viewSimple} aria-label={simple ? s.view3d : s.viewSimple} onClick={() => setSimple(!simple)}>{simple ? <Box /> : <LayoutGrid />}</Button>}
             <Segmented label={s.languageLabel} value={lang} onChange={changeLang} options={[['tr', 'TR'], ['en', 'EN']] as const} />
             <a className="px-1 py-2 text-xs font-semibold opacity-80 hover:underline hover:opacity-100" href={`https://github.com/celikkalper/framecrew/releases/tag/v${__APP_VERSION__}`} target="_blank" rel="noreferrer" title={s.versionHint}>v{__APP_VERSION__}</a>
-            {live && liveAll.news.newVersion && <Button variant="default" onClick={() => { setShowUpdate(true); setSelected(null); setView('office'); setMenuOpen(false); showPanel(); }}>{s.newVersion(liveAll.news.newVersion)}</Button>}
+            {live && liveAll.news.newVersion && <Button variant="strong" onClick={() => { setShowUpdate(true); setSelected(null); setView('office'); setMenuOpen(false); showPanel(); }}>{s.newVersion(liveAll.news.newVersion)}</Button>}
           </div>
         </header>
-        {showChannels && <ChannelTabs tabs={tabs} selected={overview ? choice.channel! : channelTab.key} onSelect={(key) => choose({ channel: key, job: null })} />}
+        {showChannels && <div className={cn(overview && 'max-lg:hidden')}><ChannelTabs tabs={tabs} selected={overview ? choice.channel! : channelTab.key} onSelect={(key) => choose({ channel: key, job: null })} /></div>}
       </div>
 
       {showChannels && statisticsOpen ? (
@@ -230,7 +233,7 @@ export function App() {
         <CalendarView version={demo ? demoChannels : liveAll.channels} jobs={demo ? noJobs : liveAll.jobs} source={demo ? sampleSource : undefined} onOpen={(channel, job) => choose({ channel, job })} />
       ) : (
       <>
-      <section className="order-1 mx-3 rounded-xl border bg-card px-3 py-2.5 lg:order-none lg:mx-4 lg:mb-4 lg:[grid-area:3/1]" aria-label={s.jobs}>
+      <section className="order-1 mx-3 rounded-xl border bg-card p-3.5 lg:order-none lg:mr-0 lg:mb-4 lg:ml-4 lg:[grid-area:3/1]" aria-label={s.jobs}>
         {live && <JobPicker jobs={channelTab.jobs} selected={liveJob?.info.id ?? null} onSelect={(id) => choose({ channel: channelTab.key, job: id })} />}
         <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
           <strong className="flex-[1_1_100%] text-[15px] leading-snug font-bold wrap-anywhere sm:flex-[1_1_200px] lg:flex-auto lg:truncate">{office.jobTitle ?? s.noJob}</strong>
@@ -247,9 +250,9 @@ export function App() {
         {!simple && <StageStrip office={office} />}
       </section>
 
-      <main className={cn('relative order-2 overflow-hidden lg:order-none lg:h-auto lg:[grid-area:2/1] [&_canvas]:touch-pan-y! lg:[&_canvas]:touch-none!', !simple && 'h-[clamp(270px,82vw,480px)] sm:h-[clamp(380px,60vw,560px)]')}>
+      <main className={cn('relative order-2 overflow-hidden lg:order-none lg:mb-3 lg:h-auto lg:min-h-0 lg:[grid-area:2/1] [&_canvas]:touch-pan-y! lg:[&_canvas]:touch-none!', !simple && 'mx-3 h-[clamp(270px,82vw,480px)] rounded-xl border sm:h-[clamp(380px,60vw,560px)] lg:mr-0 lg:ml-4')}>
         {simple
-          ? <SimpleOffice office={office} onSelect={openAgent} />
+          ? <SimpleOffice office={office} selected={selected} onSelect={openAgent} />
           : (
             <Suspense fallback={<p className="absolute inset-0 grid place-content-center text-muted-foreground">{s.opening}</p>}>
               <OfficeScene office={office} time={time} calm={calm} still={narrow} focus={focus} selected={selected} onFocus={setFocus} onSelect={openAgent} onOpenApproval={openApproval} />
@@ -257,7 +260,7 @@ export function App() {
           )}
       </main>
 
-      <aside className="order-3 flex-[1_0_auto] scroll-mt-32 rounded-t-2xl border-t bg-panel max-lg:group-data-[waiting=true]/app:order-1 max-lg:group-data-[waiting=true]/app:mx-3 max-lg:group-data-[waiting=true]/app:flex-none max-lg:group-data-[waiting=true]/app:overflow-hidden max-lg:group-data-[waiting=true]/app:rounded-2xl max-lg:group-data-[waiting=true]/app:border lg:order-none lg:mr-4 lg:mb-4 lg:overflow-y-auto lg:rounded-2xl lg:border lg:backdrop-blur-xl lg:[grid-area:2/2/4/3] lg:[scrollbar-width:thin]" ref={panel} aria-label={s.panel}>
+      <aside className="order-3 mx-3 flex scroll-mt-32 flex-col gap-3 max-lg:group-data-[waiting=true]/app:order-0 lg:order-none lg:mx-4 lg:mb-4 lg:overflow-y-auto lg:rounded-xl lg:[grid-area:2/2/4/3] lg:[scrollbar-width:thin]" ref={panel} aria-label={s.panel}>
         {view === 'prompts' && !selected ? (
           <PromptPanel key={live ? 'live' : 'sample'} store={promptStore} live={live} onChange={setPrompts} onClose={() => setView('office')} />
         ) : view === 'versions' && live && !selected ? (
@@ -284,7 +287,7 @@ export function App() {
             <ul className="mt-2 list-disc pl-4.5 text-[13px] wrap-anywhere">{liveAll.news.notesToCompare.slice(0, 5).map((note) => <li key={note}>{note}</li>)}</ul>
           </Panel>
         )}
-        {!selected && !office.approval && live && liveJob?.info.unheard && <Panel className="border-t-4 border-t-primary" role="status"><Title>{s.decisionKept}</Title><Hint>{s.decisionKeptHelp}</Hint></Panel>}
+        {!selected && !office.approval && live && liveJob?.info.unheard && <Panel className="border-2 border-primary" role="status"><Title>{s.decisionKept}</Title><Hint>{s.decisionKeptHelp}</Hint></Panel>}
         {(live || quiet) && !office.jobTitle && !selected && channelTab.channel && <ChannelSummary channel={channelTab.channel} />}
         {(!office.jobTitle || office.jobFinished) && !selected && !quiet && (live
           ? <LiveWelcome finished={office.jobFinished} prompts={prompts} onOpenPrompts={openPrompts} />
@@ -304,6 +307,17 @@ export function App() {
         )}
       </aside>
       </>
+      )}
+      {showChannels && (
+        <nav aria-label={s.views} className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-3 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
+          {([[null, Box, s.office], [calendarTab, CalendarDays, s.calendar.title], [statisticsTab, ChartLine, s.statistics.title]] as const).map(([key, Icon, name]) => (
+            <button key={name} type="button" aria-current={(key ?? null) === (overview ? choice.channel : null) ? 'page' : undefined} onClick={() => choose({ channel: key ?? lastChannel.current, job: null })}
+              className="relative grid min-h-15 place-items-center content-center gap-1 text-xs font-medium text-muted-foreground aria-[current]:text-foreground">
+              <Icon className="size-5" aria-hidden="true" />{name}
+              {key === null && tabs.some((item) => item.waiting > 0) && <i className="absolute top-2 left-[calc(50%+10px)] size-2.5 rounded-full border-2 border-card bg-primary"><span className="sr-only">{s.waitingForYou}</span></i>}
+            </button>
+          ))}
+        </nav>
       )}
     </div>
   );

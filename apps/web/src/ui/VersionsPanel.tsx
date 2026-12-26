@@ -33,8 +33,7 @@ export function VersionsPanel({ jobId, busy, refreshKey, onClose }: { jobId: str
 
   return (
     <Panel>
-      <Button className="mb-3" onClick={onClose}>{s.backToOffice}</Button>
-      <Title>{s.versions}</Title>
+      <div className="flex items-center justify-between gap-2"><Title>{s.versions}</Title><Button onClick={onClose}>{s.backToOffice}</Button></div>
       <Hint>{s.versionsHelp}</Hint>
       {state?.folder && <Hint>{s.versionsFolder(state.folder)}</Hint>}
       {busy && <Notice>{s.restoreBusy}</Notice>}
@@ -42,7 +41,7 @@ export function VersionsPanel({ jobId, busy, refreshKey, onClose }: { jobId: str
       {state && !state.items.length && <Empty>{state.folder ? s.noVersions : s.noJobFolder}</Empty>}
       <ol className="mt-3 grid gap-2">
         {state?.items.map((point) => (
-          <li key={point.id} className="grid gap-2 rounded-lg border bg-card px-3 py-2.5">
+          <li key={point.id} className="grid gap-2 rounded-lg border bg-cell px-3 py-2.5">
             <div className="grid">
               <strong className="text-sm font-semibold">{describe(point)}</strong>
               <span className="text-[13px] text-muted-foreground">{time(point.at)} · {s.fileCount(point.fileCount)}</span>
@@ -51,7 +50,7 @@ export function VersionsPanel({ jobId, busy, refreshKey, onClose }: { jobId: str
               <div>
                 <p className="text-sm">{s.restoreConfirm}</p>
                 <Actions>
-                  <Button variant="default" onClick={() => void restore(point)}>{s.restoreYes}</Button>
+                  <Button variant="strong" onClick={() => void restore(point)}>{s.restoreYes}</Button>
                   <Button onClick={() => setConfirm(null)}>{s.cancel}</Button>
                 </Actions>
               </div>

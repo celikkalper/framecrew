@@ -60,9 +60,9 @@ function Row({ row, now }: { row: WorkRow; now: number }) {
   const { text, percent } = rowTime(row, now);
   const asks = row.kind === 'approval';
   return (
-    <div className={cn('min-w-0 rounded-lg border px-2.5 py-2 text-xs', asks && 'border-primary')} data-work={row.key}>
+    <div className={cn('min-w-0 rounded-lg border bg-cell px-3 py-2.5 text-xs', asks && 'border-primary')} data-work={row.key}>
       <div className="flex flex-wrap items-baseline gap-x-2.5">
-        <strong className={cn('font-semibold', asks && 'text-primary')}>{row.title}</strong>
+        <strong className={cn('font-semibold', asks && 'text-primary-ink')}>{row.title}</strong>
         <em className="ml-auto text-muted-foreground not-italic">{text}</em>
       </div>
       {!asks && row.still === undefined && (

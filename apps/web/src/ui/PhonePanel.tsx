@@ -31,14 +31,14 @@ export function PhonePanel({ status, source = phoneSource, onChange }: { status:
 
       {details?.on && (
         <Dialog open onOpenChange={(on) => { if (!on) { setDetails(null); setNote(null); } }}>
-          <DialogContent showCloseButton={false} aria-describedby={undefined} className="max-h-[90dvh] gap-3 overflow-y-auto border-border bg-cell p-4 text-sm sm:max-w-md">
+          <DialogContent showCloseButton={false} aria-describedby={undefined} className="max-h-[90dvh] gap-3 overflow-y-auto border-border bg-card p-4 text-sm sm:max-w-md">
             <DialogTitle className="text-lg leading-tight font-bold">{s.title}</DialogTitle>
             <ol className="grid list-decimal gap-3 pl-5 marker:font-bold">
               <li>{s.install}</li>
               <li>
                 {s.subscribe}
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <code className="rounded-md border bg-muted px-2 py-1.5 text-[15px] font-bold tracking-wide select-all">{details.code}</code>
+                  <code className="rounded-md border bg-cell px-2 py-1.5 text-[15px] font-bold tracking-wide select-all">{details.code}</code>
                   <Button onClick={() => { void navigator.clipboard?.writeText(details.code ?? '').then(() => setNote({ text: s.copied })); }}>{s.copy}</Button>
                 </div>
                 <div className="mt-2 flex items-center gap-3">
@@ -52,7 +52,7 @@ export function PhonePanel({ status, source = phoneSource, onChange }: { status:
                 <Hint>{s.nothing} <a className="font-semibold text-foreground underline" href={`https://ntfy.sh/${details.code}`} target="_blank" rel="noreferrer">{s.look}</a> {s.compare}</Hint>
               </li>
             </ol>
-            <p className="min-h-5 text-[13px]" role="status">{note && <span className={note.error ? 'text-primary' : 'text-pass'}>{note.text}</span>}</p>
+            <p className="min-h-5 text-[13px]" role="status">{note && <span className={note.error ? 'text-danger' : 'text-pass'}>{note.text}</span>}</p>
             <fieldset className="grid gap-2 border-t pt-3" disabled={busy}>
               <legend className="float-left mb-1 font-bold">{s.when}</legend>
               <div className="clear-both flex flex-wrap gap-x-4 gap-y-2">

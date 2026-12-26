@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { FileUp, PenLine } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -76,8 +77,7 @@ export function PromptPanel({ store, live, onClose, onChange }: { store: PromptS
 
   return (
     <Panel>
-      <Button className="mb-3" onClick={onClose}>{s.backToOffice}</Button>
-      <Title>{s.masterPrompt}</Title>
+      <div className="flex items-center justify-between gap-2"><Title>{s.masterPrompt}</Title><Button onClick={onClose}>{s.backToOffice}</Button></div>
       <Hint>{live ? s.promptPanelLive : s.promptPanelSample}</Hint>
 
       {!draft && (
@@ -95,8 +95,8 @@ export function PromptPanel({ store, live, onClose, onChange }: { store: PromptS
             </label>
           </RadioGroup>
           <Actions>
-            <Button variant="default" disabled={busy} onClick={() => fileInput.current?.click()}>{s.addFromFile}</Button>
-            <Button disabled={busy} onClick={() => setDraft({ id: null, name: '', text: '' })}>{s.write}</Button>
+            <Button disabled={busy} onClick={() => fileInput.current?.click()}><FileUp aria-hidden="true" />{s.addFromFile}</Button>
+            <Button disabled={busy} onClick={() => setDraft({ id: null, name: '', text: '' })}><PenLine aria-hidden="true" />{s.write}</Button>
             {active && <Button disabled={busy} onClick={() => void edit()}>{s.edit}</Button>}
             {active && <Button disabled={busy} onClick={() => void run(async () => { await store.remove(active.id); return s.promptRemoved; })}>{s.remove}</Button>}
             <input ref={fileInput} type="file" accept={acceptedPromptFiles} hidden onChange={(event) => void addFile(event.target.files?.[0])} />
@@ -119,7 +119,7 @@ export function PromptPanel({ store, live, onClose, onChange }: { store: PromptS
           <label htmlFor="master-prompt">{s.masterPrompt}</label>
           <Textarea id="master-prompt" className="max-h-[60vh]" rows={14} value={draft.text} onChange={(event) => setDraft({ ...draft, text: event.target.value })} placeholder={s.promptTextExample} />
           <Actions>
-            <Button type="submit" variant="default" disabled={busy || !draft.text.trim()}>{s.save}</Button>
+            <Button type="submit" variant="strong" disabled={busy || !draft.text.trim()}>{s.save}</Button>
             <Button onClick={() => setDraft(null)}>{s.cancel}</Button>
           </Actions>
         </form>

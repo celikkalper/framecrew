@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { BellRing } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
@@ -6,7 +7,7 @@ import { cn } from '@/lib/utils';
 import type { Approval, ApprovalDecision } from '../domain/types';
 import { t } from '../i18n/strings';
 import { mediaUrl } from '../live/liveConnection';
-import { Actions, optionClass, Panel, scrollBox, Title } from './kit';
+import { Actions, approvalOptionClass, Panel, scrollBox, Title } from './kit';
 
 interface ApprovalCardProps {
   approval: Approval;
@@ -26,6 +27,11 @@ export function formatted(text: string): ReactNode[] {
   });
 }
 
+/** The buttons stay in sight while a long script or a list of pictures scrolls. */
+const decision = 'lg:sticky bottom-0 z-10 -mx-4 -mb-4 rounded-b-[12px] bg-card px-4 pt-2 pb-4 max-lg:grid max-lg:*:w-full max-lg:*:h-11';
+
+export const WaitingBadge = () => <span className="inline-flex flex-none items-center gap-1 rounded-sm border border-primary bg-primary-soft px-2 py-0.5 text-xs font-medium whitespace-nowrap text-primary-ink"><BellRing className="size-3" aria-hidden="true" />{t().waitingForYou}</span>;
+
 export function ApprovalCard({ approval, jobTitle, silent, onDecide }: ApprovalCardProps) {
   const [optionId, setOptionId] = useState(approval.options?.[0]?.id);
   const [returning, setReturning] = useState(false);
@@ -33,17 +39,20 @@ export function ApprovalCard({ approval, jobTitle, silent, onDecide }: ApprovalC
   const s = t();
 
   return (
-    <Panel className="border-t-4 border-t-primary bg-card [&+section]:border-t" aria-labelledby="approval-title">
-      <Title id="approval-title">{approval.title}</Title>
-      {silent && <p className="mt-2.5 rounded-lg bg-muted px-3 py-2 text-[13px]" role="status">{s.chatSilent}</p>}
+    <Panel className="border-2 border-primary lg:last:flex-none" aria-labelledby="approval-title">
+      <div className="flex items-start justify-between gap-3">
+        <Title id="approval-title">{approval.title}</Title>
+        <WaitingBadge />
+      </div>
+      {silent && <p className="mt-2.5 rounded-lg bg-cell px-3 py-2 text-[13px]" role="status">{s.chatSilent}</p>}
       {approval.kind === 'script' || approval.kind === 'report' || approval.kind === 'plan'
-        ? <pre className={cn(scrollBox, 'mt-3 max-h-[45vh] lg:max-h-85')} tabIndex={0}>{approval.kind === 'script' ? approval.body : formatted(approval.body)}</pre>
-        : <p className="mt-2 text-sm wrap-anywhere whitespace-pre-wrap text-muted-foreground">{formatted(approval.body)}</p>}
+        ? <pre className={cn(scrollBox, 'mt-3 max-h-[45vh] text-[13px] lg:max-h-[42vh]')} tabIndex={0}>{formatted(approval.body)}</pre>
+        : <p className="mt-1.5 text-[13px] wrap-anywhere whitespace-pre-wrap text-muted-foreground">{formatted(approval.body)}</p>}
 
       {approval.options && (
         <RadioGroup className="mt-3 gap-2" aria-label={s.ideas} value={optionId} onValueChange={setOptionId}>
           {approval.options.map((option) => (
-            <label key={option.id} className={optionClass}>
+            <label key={option.id} className={approvalOptionClass}>
               <RadioGroupItem value={option.id} />
               <span><strong>{option.title}</strong>{option.reason}</span>
             </label>
@@ -59,13 +68,13 @@ export function ApprovalCard({ approval, jobTitle, silent, onDecide }: ApprovalC
         <form className="mt-3" ref={(form) => form?.scrollIntoView({ block: 'nearest' })} onSubmit={(event) => { event.preventDefault(); onDecide({ approved: false, note }); }}>
           <label htmlFor="return-note" className="text-sm font-semibold">{s.whatChange}</label>
           <Textarea id="return-note" className="mt-1.5" rows={3} autoFocus value={note} onChange={(event) => setNote(event.target.value)} placeholder={s.changeExample} />
-          <Actions>
+          <Actions className={decision}>
             <Button type="submit" variant="default">{s.sendWithNote}</Button>
             <Button onClick={() => setReturning(false)}>{s.cancel}</Button>
           </Actions>
         </form>
       ) : (
-        <Actions>
+        <Actions className={decision}>
           <Button variant="default" onClick={() => onDecide({ approved: true, optionId })}>{approval.kind === 'upload' && approval.options?.length ? s.approveChoice : (s.approveText[approval.kind] ?? s.approve)}</Button>
           {approval.kind !== 'upload' && <Button onClick={() => setReturning(true)}>{s.sendBack}</Button>}
         </Actions>
