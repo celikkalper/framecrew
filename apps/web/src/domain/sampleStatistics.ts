@@ -2,8 +2,8 @@ import { pick as L } from '../i18n/lang';
 import { sampleCalendar } from './sampleChannels';
 import { shiftDay, type BestVideo, type DayNumbers, type Period, type Statistics, type VideoNumbers } from './statistics';
 
-const sizes: Record<string, { views: number; subscribers: number; growth: number; percentage: number }> = {
-  'bread-lab': { views: 620, subscribers: 4180, growth: 1.35, percentage: 47 }, 'night-trains': { views: 940, subscribers: 7320, growth: 1.1, percentage: 43 }, 'old-maps': { views: 310, subscribers: 1650, growth: 0.88, percentage: 38 },
+const sizes: Record<string, { views: number; subscribers: number; growth: number; percentage: number; rpm: number }> = {
+  'bread-lab': { views: 620, subscribers: 4180, growth: 1.35, percentage: 47, rpm: 4.2 }, 'night-trains': { views: 940, subscribers: 7320, growth: 1.1, percentage: 43, rpm: 5.6 }, 'old-maps': { views: 310, subscribers: 1650, growth: 0.88, percentage: 38, rpm: 0 },
 };
 
 /** Older videos, so the demo can show what "3x" means: [title, days ago, views]. */
@@ -22,13 +22,13 @@ export function sampleStatistics(now = new Date()): Statistics {
     const days = Array.from({ length: 180 }, (_, index): DayNumbers => {
       const wave = 1 + 0.18 * Math.sin((index + order * 2) * 0.9) + 0.12 * Math.sin(index * 0.23 + order) + (index % 7 === order + 2 ? 0.35 : 0);
       const views = Math.round(size.views * wave * size.growth ** ((index - 90) / 60));
-      return { date: shiftDay(end, index - 179), views, minutes: Math.round(views * 4.6), percentage: size.percentage, gained: Math.round(views / 85), lost: Math.round(views / 420) };
+      return { date: shiftDay(end, index - 179), views, minutes: Math.round(views * 4.6), percentage: size.percentage, gained: Math.round(views / 85), lost: Math.round(views / 420), ...(size.rpm && index < 179 ? { revenue: Math.round(views * size.rpm / 10) / 100 } : {}) };
     });
     const videos = items.filter((item) => item.channel === slug && item.status === 'published' && item.views !== null).map((item): VideoNumbers => ({ id: item.id.replace(/\W+/g, '-'), title: item.title, publishedAt: item.at, short: item.short, views: item.views!, likes: Math.round(item.views! / 22), comments: Math.round(item.views! / 190) }));
     older()[slug]!.forEach(([title, back, views], index) => videos.push({ id: `${slug}-older-${index}`, title, publishedAt: `${shiftDay(end, -back)}T15:00:00Z`, short: false, views, likes: Math.round(views / 24), comments: Math.round(views / 210) }));
-    const best = Object.fromEntries(([7, 28, 90] as Period[]).map((period) => [period, videos.map((video): BestVideo => ({ id: video.id, views: Math.round(video.views * ({ 7: 0.2, 28: 0.7, 90: 1 }[period]) * (Date.parse(video.publishedAt!) < now.getTime() - 10 * 86_400_000 ? 0.4 : 1)), minutes: 0, percentage: size.percentage + (video.short ? 30 : 4), gained: 0 }))]));
+    const best = Object.fromEntries(([7, 28, 90] as Period[]).map((period) => [period, videos.map((video): BestVideo => { const views = Math.round(video.views * ({ 7: 0.2, 28: 0.7, 90: 1 }[period]) * (Date.parse(video.publishedAt!) < now.getTime() - 10 * 86_400_000 ? 0.4 : 1)); return { id: video.id, views, minutes: 0, percentage: size.percentage + (video.short ? 30 : 4), gained: 0, ...(size.rpm ? { revenue: views * size.rpm / 1000 } : {}) }; })]));
     const total = days.reduce((sum, day) => sum + day.views, 0);
-    return { slug, name, logo, connected: true, numbers: { checkedAt: new Date(now.getTime() - 20 * 60_000).toISOString(), analytics: 'ok', totals: { subscribers: size.subscribers, views: total, videos: 12 + order * 5 }, snapshots: [], days, best, videos } };
+    return { slug, name, logo, connected: true, numbers: { checkedAt: new Date(now.getTime() - 20 * 60_000).toISOString(), analytics: 'ok', revenue: size.rpm ? 'ok' : 'notMonetized', totals: { subscribers: size.subscribers, views: total, videos: 12 + order * 5 }, snapshots: [], days, best, videos } };
   }) };
 }
 

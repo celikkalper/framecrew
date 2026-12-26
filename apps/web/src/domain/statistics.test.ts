@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bestVideos, change, countable, daily, lastDay, percentChange, shiftDay, standing, together, watched, type Numbers, type StatisticsChannel, type VideoNumbers } from './statistics';
+import { bestVideos, change, countable, daily, lastDay, lastRevenueDay, percentChange, shiftDay, standing, together, watched, type Numbers, type StatisticsChannel, type VideoNumbers } from './statistics';
 
 const end = '2026-12-23';
 const numbers = (more: Partial<Numbers>): Numbers => ({ checkedAt: '', analytics: 'ok', totals: { subscribers: 1, views: 1, videos: 1 }, snapshots: [], days: [], best: {}, videos: [], ...more });
@@ -38,6 +38,17 @@ describe('statistics', () => {
     const started = channel('b', numbers({ analytics: 'noPermission', snapshots: [{ date: shiftDay(end, -1), subscribers: 1, views: 1 }, { date: end, subscribers: 1, views: 9 }] }));
     expect(countable([whole, started], 'views', end, 7)).toEqual([whole]);
     expect(countable([started, channel('c', null)], 'views', end, 7)).toEqual([started]);
+  });
+
+  it('counts revenue up to its own last day and only for channels that earn', () => {
+    const paid = channel('a', numbers({ revenue: 'ok', days: [{ ...day(8, 1), revenue: 1 }, { ...day(3, 1), revenue: 2.5 }, { ...day(2, 1), revenue: 0.5 }, day(0, 1)] }));
+    const other = channel('b', numbers({ revenue: 'notMonetized', days: [day(0, 1)] }));
+    const last = lastRevenueDay([paid, other])!;
+    expect(last).toBe(shiftDay(end, -2));
+    expect(change(paid.numbers!, 'revenue', last, 7)).toEqual({ now: 4, before: 0 });
+    expect(countable([paid, other], 'revenue', last, 7)).toEqual([paid]);
+    expect(change(other.numbers!, 'revenue', last, 7).now).toBeNull();
+    expect(lastRevenueDay([other])).toBeNull();
   });
 
   it('sets a video against the middle of the others, not in its first week and not against too few', () => {

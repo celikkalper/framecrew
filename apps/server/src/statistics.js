@@ -1,6 +1,6 @@
 // The numbers of the connected YouTube channels, for the Statistics tab. Only reads from YouTube.
 // Two sources: the ordinary connection gives subscribers, views and videos (the office writes them down once a day, so a course builds up);
-// YouTube Analytics gives watch time, subscribers won and lost and the days before, when the connection has the permission for it.
+// YouTube Analytics gives watch time, subscribers won and lost, revenue and the days before, when the connection has the permission for it.
 // Kept in workspace/.office/statistics/<channel>.json, outside the channel folder, so going back to a restore point does not lose days.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -15,7 +15,8 @@ const dayLength = 86_400_000;
 const readJson = (file) => { try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return null; } };
 const localDay = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 const dayBefore = (day, count) => new Date(Date.parse(`${day}T00:00:00Z`) - count * dayLength).toISOString().slice(0, 10);
-const byDate = (before = [], next = []) => [...new Map([...before, ...next].map((entry) => [entry.date, entry])).values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-keepDays);
+/** New numbers replace those of the same day; what they leave out (revenue that could not be read this time) stays. */
+const byDate = (before = [], next = []) => [...[...before, ...next].reduce((all, entry) => all.set(entry.date, { ...all.get(entry.date), ...entry }), new Map()).values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-keepDays);
 const seconds = (duration) => { const part = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(duration ?? ''); return part ? [86400, 3600, 60, 1].reduce((sum, size, index) => sum + size * Number(part[index + 1] ?? 0), 0) : 0; };
 
 /** Why YouTube Analytics said no: the API is off in the Google project, or the connection was made without the permission. */
@@ -61,7 +62,7 @@ export async function collectChannel(slug, { dir = statisticsDir, fetchImpl = fe
     const best = {};
     const report = async (query) => {
       const { ok, status, data } = await get(`https://youtubeanalytics.googleapis.com/v2/reports?${new URLSearchParams({ ids: `channel==${channel.id}`, ...query })}`);
-      if (!ok) throw Object.assign(new Error('analytics'), { refused: refusal(status, data) });
+      if (!ok) throw Object.assign(new Error('analytics'), { status, refused: refusal(status, data) });
       const names = (data.columnHeaders ?? []).map((column) => column.name);
       return (data.rows ?? []).map((row) => Object.fromEntries(names.map((name, index) => [name, row[index]])));
     };
@@ -79,6 +80,26 @@ export async function collectChannel(slug, { dir = statisticsDir, fetchImpl = fe
       analytics = error.refused;
     }
 
+    // Revenue has a permission of its own, and YouTube refuses it (403) for a channel that is not in the Partner Program.
+    let revenue = connection.revenue ? 'ok' : 'noPermission';
+    if (analytics === 'ok' && connection.revenue && days.length) {
+      const end = days.at(-1).date;
+      const money = (start, query) => report({ startDate: start, endDate: end, currency: 'USD', metrics: 'estimatedRevenue', ...query });
+      try {
+        const rows = new Map((await money(days[0].date, { dimensions: 'day', sort: 'day' })).map((row) => [row.day, row.estimatedRevenue]));
+        const known = [...rows.keys()].at(-1) ?? '';
+        // YouTube settles revenue later than views: days after the last known one stay open instead of counting as zero.
+        for (const day of days) if (day.date <= known) day.revenue = rows.get(day.date) ?? 0;
+        for (const length of periods) if (best[length].length) {
+          const earned = new Map((await money(dayBefore(end, length - 1), { dimensions: 'video', sort: '-estimatedRevenue', maxResults: 200 })).map((row) => [row.video, row.estimatedRevenue]));
+          for (const item of best[length]) item.revenue = earned.get(item.id) ?? 0;
+        }
+      } catch (error) {
+        if (!error.refused) throw error;
+        revenue = error.status === 403 && error.refused !== 'apiOff' ? 'notMonetized' : before?.revenue ?? error.refused;
+      }
+    }
+
     // The newest videos and the ones seen most
     const uploads = channel.contentDetails?.relatedPlaylists?.uploads;
     const newest = uploads ? await ask(`playlistItems?part=contentDetails&maxResults=50&playlistId=${encodeURIComponent(uploads)}`).catch(() => []) : [];
@@ -88,7 +109,7 @@ export async function collectChannel(slug, { dir = statisticsDir, fetchImpl = fe
 
     mkdirSync(dir, { recursive: true });
     writeFileSync(file, `${JSON.stringify({
-      channelId: channel.id, checkedAt: now().toISOString(), analytics, totals,
+      channelId: channel.id, checkedAt: now().toISOString(), analytics, revenue, totals,
       snapshots: byDate(before?.snapshots, [{ date: localDay(now()), subscribers: totals.subscribers, views: totals.views }]),
       days: byDate(before?.days, days), best: analytics === 'ok' ? best : before?.best ?? {}, videos,
     })}\n`);

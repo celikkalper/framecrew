@@ -35,7 +35,7 @@ Each channel folder has its own connection (`youtube.json` in the folder, token 
 
 ### Statistics
 
-The **Statistics** tab shows the numbers of all connected channels. Channels connected before version 1.24.0 show subscribers and views; for watch time, subscribers won and earlier days enable "YouTube Analytics API" in the **same** Google Cloud project (step 1.2) and connect each channel once more (step 3), with every box ticked. The office only reads these numbers and keeps them on your computer (`workspace/.office/statistics/`). YouTube delivers them two to three days late.
+The **Statistics** tab shows the numbers of all connected channels. Channels connected before version 1.24.0 show subscribers and views; for watch time, subscribers won, estimated revenue and earlier days enable "YouTube Analytics API" in the **same** Google Cloud project (step 1.2) and connect each channel once more (step 3), with every box ticked. The office only reads these numbers and keeps them on your computer (`workspace/.office/statistics/`). YouTube delivers them two to three days late. Revenue is YouTube's own estimate in US dollars and exists only for channels in the YouTube Partner Program.
 
 ### Publish times
 
@@ -84,7 +84,7 @@ Her kanal klasörünün kendi bağlantısı vardır (klasörde `youtube.json`, t
 
 ### İstatistikler
 
-**İstatistik** sekmesi bağlı bütün kanalların sayılarını gösterir. 1.24.0 sürümünden önce bağlanan kanallarda abone ve izlenme görünür; izlenme süresi, kazanılan abone ve geçmiş günler için **aynı** Google Cloud projesinde "YouTube Analytics API"yi aç (adım 1.2) ve her kanalı bir kez yeniden bağla (adım 3), bütün kutular işaretli olsun. Ofis bu sayıları yalnızca okur ve bilgisayarında tutar (`workspace/.office/statistics/`). YouTube bunları iki üç gün gecikmeyle verir.
+**İstatistik** sekmesi bağlı bütün kanalların sayılarını gösterir. 1.24.0 sürümünden önce bağlanan kanallarda abone ve izlenme görünür; izlenme süresi, kazanılan abone, tahmini gelir ve geçmiş günler için **aynı** Google Cloud projesinde "YouTube Analytics API"yi aç (adım 1.2) ve her kanalı bir kez yeniden bağla (adım 3), bütün kutular işaretli olsun. Ofis bu sayıları yalnızca okur ve bilgisayarında tutar (`workspace/.office/statistics/`). YouTube bunları iki üç gün gecikmeyle verir. Gelir, YouTube'un ABD doları olarak kendi tahminidir ve yalnızca YouTube İş Ortağı Programı'ndaki kanallarda vardır.
 
 ### Yayın zamanları
 

@@ -4,8 +4,9 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 
 ## 1.24.0
 
-- **Statistics tab:** next to the calendar, how the connected YouTube channels are doing, all together or one of them: subscribers, views, watch time and subscribers won in the last 7, 28 or 90 days, the change against the period before, a line for every day, and the most viewed videos with how many times the channel's usual they reached. The office only reads from YouTube; it uses no AI quota and no credits.
-- **For watch time and earlier days** enable "YouTube Analytics API" in the Google Cloud project you already have and connect each channel once more ("Connect YouTube"). Without that, the tab shows subscribers, views and videos, and the office collects the daily numbers from now on. Existing connections keep working.
+- **Statistics tab:** next to the calendar, how the connected YouTube channels are doing, all together or one of them: subscribers, views, watch time, subscribers won and estimated revenue in the last 7, 28 or 90 days, the change against the period before, a line for every day, and the most viewed videos with how many times the channel's usual they reached. The office only reads from YouTube; it uses no AI quota and no credits.
+- **Revenue** is YouTube's own estimate in US dollars, for channels in the Partner Program; other channels simply show none. It is read with a permission of its own and stays on your computer.
+- **For watch time, revenue and earlier days** enable "YouTube Analytics API" in the Google Cloud project you already have and connect each channel once more ("Connect YouTube"). Without that, the tab shows subscribers, views and videos, and the office collects the daily numbers from now on. Existing connections keep working.
 - `npm run youtube -- statistics` reads the same numbers in the chat, and the stats analyst uses them.
 
 ## 1.23.1

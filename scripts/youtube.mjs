@@ -10,7 +10,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { accessToken, addCaptions, adoptLegacyConnection, applyChannelBranding, authorize, hasLegacyConnection, listConnections, mayReadStatistics, myVideos, readClient, rememberChannel, secretsDir, setThumbnail, uploadVideo, videoResource, whoAmI } from '../apps/server/src/youtube.js';
+import { accessToken, addCaptions, adoptLegacyConnection, applyChannelBranding, authorize, hasLegacyConnection, listConnections, mayReadRevenue, mayReadStatistics, myVideos, readClient, rememberChannel, secretsDir, setThumbnail, uploadVideo, videoResource, whoAmI } from '../apps/server/src/youtube.js';
 import { collectAll, collectChannel, readStatistics } from '../apps/server/src/statistics.js';
 import { refreshAll, refreshChannel } from '../apps/server/src/youtubeStatus.js';
 import { msg } from './lang.mjs';
@@ -101,6 +101,7 @@ if (command === 'connect') {
   } else {
     console.log(msg(`Tarayıcıda Google açılıyor. "${slug}" kanalının YouTube hesabını seç ve izin ver:`, `Opening Google in your browser. Choose the YouTube account of the "${slug}" channel and allow access:`));
     const token = await authorize({ open: openBrowser, slug });
+    if (mayReadStatistics(token) && !mayReadRevenue(token)) console.log(msg('Not: gelir izni işaretlenmemiş. Tahmini gelir görünmez; istersen yeniden bağlanıp bütün kutuları işaretle.', 'Note: the permission for revenue was not ticked. Estimated revenue will not show; connect again and tick every box if you want it.'));
     if (!mayReadStatistics(token)) console.log(msg('Not: istatistik izni işaretlenmemiş. İzlenme süresi ve abone hareketi görünmez; istersen yeniden bağlanıp bütün kutuları işaretle.',
       'Note: the permission for statistics was not ticked. Watch time and subscriber changes will not show; connect again and tick every box if you want them.'));
   }

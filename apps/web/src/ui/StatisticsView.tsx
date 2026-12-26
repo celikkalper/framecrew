@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { bestVideos, change, countable, daily, lastDay, percentChange, shiftDay, together, watched, type Change, type Metric, type Period, type Statistics, type StatisticsChannel } from '../domain/statistics';
+import { bestVideos, change, countable, daily, earns, lastDay, lastRevenueDay, percentChange, shiftDay, together, watched, type Change, type Metric, type Period, type Statistics, type StatisticsChannel } from '../domain/statistics';
 import { locale } from '../i18n/lang';
 import { t } from '../i18n/strings';
 import { loadStatistics, refreshStatistics } from '../live/liveConnection';
@@ -17,10 +17,11 @@ const stale = 3_600_000;
 const shownVideos = 10;
 
 const number = (value: number) => new Intl.NumberFormat(locale(), value >= 100_000 ? { notation: 'compact', maximumFractionDigits: 1 } : { maximumFractionDigits: 0 }).format(value);
+const money = (value: number) => new Intl.NumberFormat(locale(), { style: 'currency', currency: 'USD', maximumFractionDigits: Math.abs(value) >= 1000 ? 0 : 2 }).format(value);
 const signed = (value: number) => `${value > 0 ? '+' : ''}${number(value)}`;
 const percent = (value: number) => new Intl.NumberFormat(locale(), { style: 'percent' }).format(value / 100);
 const dayText = (date: string, options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' }) => new Intl.DateTimeFormat(locale(), { ...options, timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
-const show = (metric: Metric, value: number | null) => (value === null ? '–' : metric === 'minutes' ? t().statistics.hours(number(value / 60)) : metric === 'subscribers' ? signed(value) : number(value));
+const show = (metric: Metric, value: number | null) => (value === null ? '–' : metric === 'minutes' ? t().statistics.hours(number(value / 60)) : metric === 'revenue' ? money(value) : metric === 'subscribers' ? signed(value) : number(value));
 
 /** Up or down against the period before, with a sign and not by colour alone. */
 function Trend({ value, long = false }: { value: Change; long?: boolean }) {
@@ -36,8 +37,8 @@ function Trend({ value, long = false }: { value: Change; long?: boolean }) {
 }
 
 /** A round number a little above the highest value. */
-function ceiling(value: number) {
-  const size = 10 ** Math.floor(Math.log10(Math.max(1, value)));
+function ceiling(value: number, least = 1) {
+  const size = 10 ** Math.floor(Math.log10(Math.max(least, value)));
   return [1, 2, 4, 5, 10].map((step) => step * size).find((step) => step >= value) ?? value;
 }
 
@@ -48,7 +49,7 @@ function DayChart({ values, end, metric, style }: { values: (number | null)[]; e
   if (known.length < 2) return <Empty>{metric === 'minutes' ? s.needsPermission : s.collecting}</Empty>;
   // Hours are what is read; the axis must be round in hours too.
   const unit = metric === 'minutes' ? 60 : 1;
-  const top = ceiling(Math.max(...known.map((point) => point.value)) / unit) * unit;
+  const top = ceiling(Math.max(...known.map((point) => point.value)) / unit, metric === 'revenue' ? 0.01 : 1) * unit;
   const lowest = Math.min(...known.map((point) => point.value));
   const floor = lowest < 0 ? -ceiling(-lowest / unit) * unit : 0;
   const x = (index: number) => (index / Math.max(1, values.length - 1)) * 100;
@@ -60,7 +61,7 @@ function DayChart({ values, end, metric, style }: { values: (number | null)[]; e
   const marks = floor < 0 ? [top, 0, floor] : [top, top / 2, 0];
   return (
     <div style={style} className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-xs text-muted-foreground tabular-nums">
-      <div className="relative h-44 min-w-10" aria-hidden="true">{marks.map((value) => <span key={value} className="absolute right-0 -translate-y-1/2 whitespace-nowrap" style={{ top: `${y(value)}%` }}>{metric === 'minutes' ? number(value / 60) : number(value)}</span>)}</div>
+      <div className="relative h-44 min-w-10" aria-hidden="true">{marks.map((value) => <span key={value} className="absolute right-0 -translate-y-1/2 whitespace-nowrap" style={{ top: `${y(value)}%` }}>{metric === 'minutes' ? number(value / 60) : metric === 'revenue' ? money(value) : number(value)}</span>)}</div>
       <div className="relative h-44" onPointerMove={(event) => { const area = event.currentTarget.getBoundingClientRect(); setAt(((event.clientX - area.left) / area.width) * (values.length - 1)); }} onPointerLeave={() => setAt(null)}>
         <svg className="absolute inset-0 size-full overflow-visible text-channel" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={s.chartLabel(s.metric[metric], dayText(date(0)), dayText(end), show(metric, total))}>
           {marks.map((value) => <line key={value} x1="0" x2="100" y1={y(value)} y2={y(value)} className="stroke-border" vectorEffect="non-scaling-stroke" />)}
@@ -89,7 +90,7 @@ export function StatisticsView({ version, source = officeSource }: { version: Ch
   const [asking, setAsking] = useState(false);
   const [problems, setProblems] = useState<string[]>([]);
   const [period, setPeriod] = useState<Period>(28);
-  const [metric, setMetric] = useState<Metric>('views');
+  const [wanted, setMetric] = useState<Metric>('views');
   const [chosen, setChosen] = useState<string | null>(null);
   const asked = useRef(false);
 
@@ -124,13 +125,19 @@ export function StatisticsView({ version, source = officeSource }: { version: Ch
   // The days are the same for all, whichever channel is looked at.
   const end = lastDay(withNumbers);
   const lastCheck = withNumbers.map((channel) => channel.numbers.checkedAt).sort().at(-1);
-  const counted = (id: Metric) => (end ? countable(shown, id, end, period).map((channel) => channel.numbers!) : []);
+  const paidEnd = lastRevenueDay(shown);
+  const endOf = (id: Metric) => (id === 'revenue' ? paidEnd : end);
+  const metric = wanted === 'revenue' && !paidEnd ? 'views' : wanted;
+  const chartEnd = endOf(metric);
+  const metrics: Metric[] = ['views', 'minutes', 'subscribers', ...(paidEnd ? ['revenue' as const] : [])];
+  const counted = (id: Metric) => { const day = endOf(id); return day ? countable(shown, id, day, period).map((channel) => channel.numbers!) : []; };
   const left = end ? shown.filter((channel) => !countable(shown, 'views', end, period).includes(channel)).map((channel) => channel.name) : [];
-  const line = end ? counted(metric).map((numbers) => daily(numbers, metric, end, period)).reduce<(number | null)[]>((all, next) => next.map((value, index) => (value === null ? all[index] ?? null : (all[index] ?? 0) + value)), []) : [];
+  const line = chartEnd ? counted(metric).map((numbers) => daily(numbers, metric, chartEnd, period)).reduce<(number | null)[]>((all, next) => next.map((value, index) => (value === null ? all[index] ?? null : (all[index] ?? 0) + value)), []) : [];
   const chartStyle = (one ? colour[one.slug] : { '--channel': 'var(--foreground)' }) as CSSProperties;
   const best = bestVideos(shown, period);
   const nameOf = (slug: string) => data.channels.find((channel) => channel.slug === slug)?.name ?? slug;
-  const notes = withNumbers.flatMap(({ name, numbers }) => (numbers.analytics === 'ok' ? [] : [{ name, text: numbers.analytics === 'noPermission' ? s.noPermission : numbers.analytics === 'apiOff' ? s.apiOff : s.analyticsFailed(numbers.analytics) }]));
+  const paidAll = lastRevenueDay(withNumbers);
+  const notes = withNumbers.flatMap(({ name, numbers }) => (numbers.analytics === 'ok' ? (earns(numbers) || !numbers.days.length ? [] : [{ name, text: numbers.revenue === 'noPermission' ? s.noRevenuePermission : numbers.revenue === 'notMonetized' ? s.notMonetized : s.revenueLater }]) : [{ name, text: numbers.analytics === 'noPermission' ? s.noPermission : numbers.analytics === 'apiOff' ? s.apiOff : s.analyticsFailed(numbers.analytics) }]));
   const subscribers = shown.map((channel) => channel.numbers.totals.subscribers);
 
   return (
@@ -148,19 +155,19 @@ export function StatisticsView({ version, source = officeSource }: { version: Ch
       </div>
 
       {!withNumbers.length && <Card className={box}><Empty>{!data.channels.length ? t().calendar.noChannels : data.channels.some((channel) => channel.connected) ? (asking ? t().calendar.refreshing : s.nothingYet) : s.noneConnected}</Empty></Card>}
-      {end && withNumbers.length > 0 && (
+      {end && chartEnd && withNumbers.length > 0 && (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className={cn('grid grid-cols-2 gap-3', paidEnd ? 'lg:grid-cols-5' : 'lg:grid-cols-4')}>
             <Card className={box}><span className="text-[13px] text-muted-foreground">{s.subscribersTotal}</span><strong className="block text-2xl font-bold tabular-nums">{subscribers.every((value) => value === null) ? '–' : number(subscribers.reduce<number>((all, value) => all + (value ?? 0), 0))}</strong><span className="text-xs text-muted-foreground">{s.videosPublic(shown.reduce((all, channel) => all + channel.numbers.totals.videos, 0))}</span></Card>
-            {(['views', 'minutes', 'subscribers'] as const).map((id) => {
-              const value = together(counted(id).map((numbers) => change(numbers, id, end, period)));
-              return <Card key={id} className={box}><span className="text-[13px] text-muted-foreground">{id === 'subscribers' ? s.subscribersWon : s.metric[id]}</span><strong className="block text-2xl font-bold tabular-nums">{show(id, value.now)}</strong><Trend value={value} long /></Card>;
+            {metrics.map((id) => {
+              const value = together(counted(id).map((numbers) => change(numbers, id, endOf(id)!, period)));
+              return <Card key={id} className={cn(box, id === 'revenue' && 'max-lg:col-span-2')}><span className="text-[13px] text-muted-foreground">{id === 'subscribers' ? s.subscribersWon : s.metric[id]}</span><strong className="block text-2xl font-bold tabular-nums">{show(id, value.now)}</strong><Trend value={value} long /></Card>;
             })}
           </div>
 
           <Card className={box}>
-            <div className="flex flex-wrap items-center justify-between gap-2"><Title>{s.perDay}</Title><Segmented label={s.perDay} value={metric} onChange={setMetric} options={[['views', s.metric.views], ['minutes', s.metric.minutes], ['subscribers', s.metric.subscribers]] as const} /></div>
-            <DayChart values={line} end={end} metric={metric} style={chartStyle} />
+            <div className="flex flex-wrap items-center justify-between gap-2"><Title>{s.perDay}</Title><Segmented label={s.perDay} value={metric} onChange={setMetric} options={metrics.map((id) => [id, s.metric[id]] as const)} /></div>
+            <DayChart values={line} end={chartEnd} metric={metric} style={chartStyle} />
           </Card>
         </>
       )}
@@ -170,7 +177,7 @@ export function StatisticsView({ version, source = officeSource }: { version: Ch
           <Title>{s.channels}</Title>
           <div className="relative mt-2 overflow-x-auto [scrollbar-width:thin]">
             <table className="w-full min-w-[34rem] text-right text-[13px] tabular-nums">
-              <thead><tr className="text-muted-foreground *:px-2 *:py-1.5 *:font-medium"><th className="pl-0! text-left">{s.channel}</th><th>{s.subscribersTotal}</th><th>{s.metric.views}</th><th>{s.metric.minutes}</th><th>{s.watched}</th><th className="pr-0!">{s.trend}</th></tr></thead>
+              <thead><tr className="text-muted-foreground *:px-2 *:py-1.5 *:font-medium"><th className="pl-0! text-left">{s.channel}</th><th>{s.subscribersTotal}</th><th>{s.metric.views}</th><th>{s.metric.minutes}</th><th>{s.watched}</th>{paidAll && <th>{s.metric.revenue}</th>}<th className="pr-0!">{s.trend}</th></tr></thead>
               <tbody>
                 {data.channels.map((channel) => {
                   const { numbers } = channel;
@@ -181,8 +188,8 @@ export function StatisticsView({ version, source = officeSource }: { version: Ch
                     <tr key={channel.slug} style={colour[channel.slug]} className={cn('border-t *:px-2 *:py-2', one?.slug === channel.slug && 'bg-muted')}>
                       <th scope="row" className="pl-0! text-left font-normal">{numbers ? <button type="button" className="hover:underline" aria-pressed={one?.slug === channel.slug} title={s.onlyThis} onClick={() => setChosen(one?.slug === channel.slug ? null : channel.slug)}>{name}</button> : name}</th>
                       {numbers && end && views ? (
-                        <><td>{numbers.totals.subscribers === null ? '–' : number(numbers.totals.subscribers)}</td><td>{show('views', views.now)}</td><td>{show('minutes', change(numbers, 'minutes', end, period).now)}</td><td>{part === null ? '–' : percent(part)}</td><td className="pr-0!"><Trend value={views} /></td></>
-                      ) : <td colSpan={5} className="pr-0! text-left text-muted-foreground">{channel.connected ? s.nothingYet : t().calendar.notConnected}</td>}
+                        <><td>{numbers.totals.subscribers === null ? '–' : number(numbers.totals.subscribers)}</td><td>{show('views', views.now)}</td><td>{show('minutes', change(numbers, 'minutes', end, period).now)}</td><td>{part === null ? '–' : percent(part)}</td>{paidAll && <td>{show('revenue', change(numbers, 'revenue', paidAll, period).now)}</td>}<td className="pr-0!"><Trend value={views} /></td></>
+                      ) : <td colSpan={paidAll ? 6 : 5} className="pr-0! text-left text-muted-foreground">{channel.connected ? s.nothingYet : t().calendar.notConnected}</td>}
                     </tr>
                   );
                 })}
@@ -198,11 +205,11 @@ export function StatisticsView({ version, source = officeSource }: { version: Ch
           <Title>{s.bestVideos}</Title>
           <Hint>{best.inPeriod ? s.bestInPeriod(period) : s.bestEver} {s.standingHelp}</Hint>
           <ol className="mt-2 text-[13px]">
-            {best.rows.slice(0, shownVideos).map(({ channel, video, views, percentage, standing }) => (
+            {best.rows.slice(0, shownVideos).map(({ channel, video, views, percentage, revenue, standing }) => (
               <li key={video.id} style={colour[channel]} className="grid gap-x-3 border-t py-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-baseline">
                 <span className="min-w-0">{/^[\w-]{11}$/.test(video.id) ? <a className="font-semibold wrap-anywhere hover:underline" href={`https://www.youtube.com/watch?v=${video.id}`} target="_blank" rel="noreferrer">{video.title}</a> : <span className="font-semibold wrap-anywhere">{video.title}</span>}{video.short && <span className="ml-1.5 rounded bg-shorts px-1 text-[10px] font-bold text-white">{t().calendar.tag.shorts}</span>}
                   <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground"><i aria-hidden="true" className="size-2 rounded-[2px] bg-channel" />{nameOf(channel)}{video.publishedAt && <span>{dayText(video.publishedAt.slice(0, 10), { day: 'numeric', month: 'short', year: 'numeric' })}</span>}<span>{s.reactions(number(video.likes), number(video.comments))}</span></span></span>
-                <span className="flex flex-wrap items-baseline gap-x-3 tabular-nums sm:justify-end"><strong className="font-semibold">{t().calendar.views(number(views))}</strong>{percentage !== null && <span>{s.watchedPart(percent(percentage))}</span>}
+                <span className="flex flex-wrap items-baseline gap-x-3 tabular-nums sm:justify-end"><strong className="font-semibold">{t().calendar.views(number(views))}</strong>{percentage !== null && <span>{s.watchedPart(percent(percentage))}</span>}{best.rows.some((row) => row.revenue !== null) && <span className="empty:max-sm:hidden sm:min-w-16 sm:text-right">{revenue === null ? '' : money(revenue)}</span>}
                   <span className={cn('empty:max-sm:hidden sm:min-w-20 sm:text-right', standing === 'new' || standing === null ? 'text-muted-foreground' : standing >= 1.5 ? 'font-semibold text-pass' : standing <= 0.5 ? 'font-semibold text-primary' : 'text-muted-foreground')}>{standing === null ? '' : standing === 'new' ? s.newVideo : s.times(new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 }).format(standing))}</span></span>
               </li>
             ))}

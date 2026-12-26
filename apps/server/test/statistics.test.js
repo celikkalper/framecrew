@@ -51,6 +51,27 @@ test('with the permission the days and the best videos of each period come too',
   assert.equal(saved(dir).days.length, 2); assert.equal(saved(dir).analytics, 'noPermission');
 });
 
+test('revenue: read with its own permission, open where YouTube has not settled it, and "not monetized" is no error', async () => {
+  const dir = temp();
+  const rows = (names, values) => [{ columnHeaders: names.map((name) => ({ name })), rows: values }];
+  const paid = () => [{ slug: 'a', channelId: 'UC1', revenue: true }];
+  const analytics = (answer) => (query) => {
+    const day = query.get('dimensions') === 'day';
+    if (query.get('metrics') === 'estimatedRevenue') return answer(day, query);
+    return day ? rows(['day', 'views'], [['2026-12-21', 5], ['2026-12-22', 10], ['2026-12-23', 20]]) : rows(['video', 'views'], [['video1111', 25]]);
+  };
+  const run = (answer, connected = paid) => collectChannel('a', { dir, connections: connected, tokenFor: async () => 't', fetchImpl: youtube({ analytics: analytics(answer) }).fetchImpl });
+  await run((day, query) => { assert.equal(query.get('currency'), 'USD'); return day ? rows(['day', 'estimatedRevenue'], [['2026-12-22', 1.25]]) : rows(['video', 'estimatedRevenue'], [['video1111', 1.1]]); });
+  assert.deepEqual(saved(dir).days.map((day) => day.revenue), [0, 1.25, undefined]);
+  assert.equal(saved(dir).best['7'][0].revenue, 1.1); assert.equal(saved(dir).revenue, 'ok');
+  await run(() => [{ error: { code: 500, message: 'later' } }, 500]);
+  assert.equal(saved(dir).revenue, 'ok'); assert.equal(saved(dir).days[1].revenue, 1.25, 'kept when YouTube is down');
+  await run(() => [{ error: { code: 403, message: 'Forbidden', errors: [{ reason: 'forbidden' }] } }, 403]);
+  assert.equal(saved(dir).revenue, 'notMonetized'); assert.equal(saved(dir).analytics, 'ok');
+  await run(() => assert.fail('not asked without the permission'), connections);
+  assert.equal(saved(dir).revenue, 'noPermission');
+});
+
 test('another account or an error leaves the old numbers alone', async () => {
   const dir = temp();
   assert.deepEqual(await collectChannel('a', { dir, connections, tokenFor: async () => 't', fetchImpl: youtube({ id: 'UC9' }).fetchImpl }), { channel: 'a', error: 'otherChannel' });
