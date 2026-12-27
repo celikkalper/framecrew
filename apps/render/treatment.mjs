@@ -4,6 +4,8 @@
 
 export const MOTIONS = ['zoom-in', 'zoom-out', 'pan-left', 'pan-right', 'pan-up', 'pan-down', 'drift', 'still'];
 export const TRANSITIONS = ['fade', 'slide-left', 'slide-right', 'slide-up', 'zoom-in', 'wipe-right', 'blur', 'cut'];
+/** Only used when scenes.json or look.json names them. Never add these to TRANSITIONS: that list is also drawn from at random. */
+export const NAMED_TRANSITIONS = ['page-turn'];
 export const CAPTION_STYLES = ['box', 'shadow', 'top-box', 'bar', 'pill', 'words'];
 // Short vertical videos are watched with the sound off: big word-by-word captions in the middle unless scenes.json says otherwise.
 const VERTICAL_CAPTIONS = ['words'];
@@ -29,9 +31,11 @@ const subset = (value, list) => (Array.isArray(value) ? value.filter((item) => l
 
 /**
  * plan: the parsed scenes.json. seed: text that is different for every video (its folder name).
+ * look: the channel's own look (look.mjs), or nothing. What it fixes is not picked, and a transition it fixes may follow itself.
  * Returns { captionStyle, grade, motionSet, transitionSet, scenes: [{ motion, transition }] }.
  */
-export function resolveTreatment(plan, seed) {
+export function resolveTreatment(plan, seed, look = null) {
+  const named = [...TRANSITIONS, ...NAMED_TRANSITIONS];
   const random = seeded(`${seed}|${plan?.title ?? ''}`);
   const pick = (list) => list[Math.floor(random() * list.length)];
   const some = (list, count) => {
@@ -40,10 +44,10 @@ export function resolveTreatment(plan, seed) {
     while (chosen.length < count && pool.length) chosen.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
     return chosen;
   };
-  const motionSet = subset(plan?.motionSet, MOTIONS).length ? subset(plan.motionSet, MOTIONS) : some(MOTIONS, 4);
-  const transitionSet = subset(plan?.transitionSet, TRANSITIONS).length ? subset(plan.transitionSet, TRANSITIONS) : some(TRANSITIONS, 3 + Math.floor(random() * 2));
-  const captionStyle = known(plan?.captionStyle, CAPTION_STYLES) ?? pick(plan?.format === 'vertical' ? VERTICAL_CAPTIONS : LANDSCAPE_CAPTIONS);
-  const grade = known(plan?.grade, GRADES) ?? pick(GRADES);
+  const motionSet = subset(plan?.motionSet, MOTIONS).length ? subset(plan.motionSet, MOTIONS) : look?.motionSet ?? some(MOTIONS, 4);
+  const transitionSet = subset(plan?.transitionSet, named).length ? subset(plan.transitionSet, named) : look?.transition ? [look.transition] : some(TRANSITIONS, 3 + Math.floor(random() * 2));
+  const captionStyle = known(plan?.captionStyle, CAPTION_STYLES) ?? look?.captionStyle ?? pick(plan?.format === 'vertical' ? VERTICAL_CAPTIONS : LANDSCAPE_CAPTIONS);
+  const grade = known(plan?.grade, GRADES) ?? look?.grade ?? pick(GRADES);
 
   let lastMotion = null;
   let lastTransition = null;
@@ -54,7 +58,7 @@ export function resolveTreatment(plan, seed) {
       return pick(options);
     };
     const motion = next(motionSet, known(scene?.motion, MOTIONS), lastMotion);
-    const transition = index === 0 ? 'cut' : next(transitionSet, known(scene?.transition, TRANSITIONS), lastTransition);
+    const transition = index === 0 ? 'cut' : next(transitionSet, known(scene?.transition, named), lastTransition);
     lastMotion = motion;
     if (index > 0) lastTransition = transition;
     return { motion, transition };

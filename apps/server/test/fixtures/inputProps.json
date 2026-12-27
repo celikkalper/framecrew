@@ -1,0 +1,147 @@
+[
+ {
+  "scenes": [
+   {
+    "id": "01",
+    "visual": "job/assets_01.png",
+    "text": "One.",
+    "durationInFrames": 210,
+    "motion": "pan-right",
+    "transition": "cut"
+   },
+   {
+    "id": "02",
+    "visual": "job/assets_02.mp4",
+    "playbackRate": 0.85,
+    "audio": "job/audio_02.mp3",
+    "text": "Two.",
+    "durationInFrames": 293,
+    "motion": "zoom-in",
+    "transition": "blur"
+   },
+   {
+    "id": "03",
+    "visual": "job/assets_03a.png",
+    "shots": [
+     {
+      "visual": "job/assets_03a.png",
+      "durationInFrames": 215,
+      "motion": "pan-up",
+      "playbackRate": 1
+     },
+     {
+      "visual": "job/assets_03b.mp4",
+      "durationInFrames": 162,
+      "motion": "still",
+      "playbackRate": 0.85,
+      "transition": "slide-up"
+     },
+     {
+      "visual": "job/assets_03c.png",
+      "durationInFrames": 270,
+      "motion": "pan-up",
+      "playbackRate": 1
+     }
+    ],
+    "audio": "job/audio_03.mp3",
+    "text": "Three.",
+    "durationInFrames": 647,
+    "motion": "pan-up",
+    "transition": "fade",
+    "sfx": [
+     {
+      "src": "job/sound_whoosh.mp3",
+      "from": 6,
+      "volume": 0.6
+     }
+    ]
+   },
+   {
+    "id": "04",
+    "visual": "job/assets_04.png",
+    "durationInFrames": 180,
+    "motion": "pan-right",
+    "transition": "slide-right",
+    "template": {
+     "id": "rendercomp/chapter-title",
+     "props": {
+      "title": "Four"
+     },
+     "mode": "replace",
+     "from": 30,
+     "durationInFrames": 90
+    },
+    "sfx": [
+     {
+      "src": "job/sound_tick.mp3",
+      "from": 60,
+      "volume": 0.6
+     }
+    ]
+   },
+   {
+    "id": "05",
+    "durationInFrames": 150,
+    "motion": "pan-up",
+    "transition": "wipe-right"
+   }
+  ],
+  "music": {
+   "src": "job/sound_music.mp3",
+   "volume": 0.2,
+   "fadeInFrames": 45,
+   "fadeOutFrames": 90
+  },
+  "captions": true,
+  "captionStyle": "bar",
+  "grade": "mono",
+  "endScreen": {
+   "durationInFrames": 360,
+   "text": "More about harbours",
+   "colors": {
+    "bg": "#10282f",
+    "ink": "#ffffff",
+    "accent": "#2f6f7e",
+    "accent2": "#b5651d"
+   }
+  },
+  "width": 1920,
+  "height": 1080
+ },
+ {
+  "scenes": [
+   {
+    "id": "01",
+    "visual": "job/assets_01.png",
+    "durationInFrames": 120,
+    "motion": "drift",
+    "transition": "cut"
+   },
+   {
+    "id": "02",
+    "visual": "job/assets_02.png",
+    "durationInFrames": 120,
+    "motion": "drift",
+    "transition": "cut"
+   },
+   {
+    "id": "03",
+    "visual": "job/assets_03.png",
+    "durationInFrames": 120,
+    "motion": "still",
+    "transition": "fade"
+   }
+  ],
+  "music": {
+   "src": "job/sound_short.mp3",
+   "volume": 0.15,
+   "fadeInFrames": 45,
+   "fadeOutFrames": 90
+  },
+  "captions": false,
+  "captionStyle": "words",
+  "grade": "cool",
+  "width": 1080,
+  "height": 1920
+ }
+]
