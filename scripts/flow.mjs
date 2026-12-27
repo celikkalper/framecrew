@@ -45,10 +45,10 @@ async function connect(root, options) {
   return flow ?? null;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+async function main() {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const soft = process.argv.includes('--soft');
-  const npm = (...args) => spawnSync('npm', ['--prefix', 'apps/flow', ...args], { cwd: root, stdio: 'inherit', shell: true, windowsHide: true }).status === 0;
+  const npm = (...args) => spawnSync('npm', args, { cwd: path.join(root, 'apps', 'flow'), stdio: 'inherit', shell: true, windowsHide: true }).status === 0;
   if (usesFlow(root) && !(npm('install', '--no-audit', '--no-fund') && npm('run', 'build'))) {
     console.log(msg('Flow aracı kurulamadı, ofis onsuz çalışır. Yeniden denemek için: npm run flow', 'The Flow tool could not be installed; the office works without it. To try again: npm run flow'));
     process.exit(soft ? 0 : 1);
@@ -58,3 +58,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   else if (isOurs(flow)) console.log(msg('Ofisin Flow aracı bu klasöre bağlı. Yeni bir sohbet başlatınca geçerli olur.', 'The office\'s Flow tool is connected to this folder. It counts from the next chat on.'));
   else if (flow) console.log(msg('Bu klasörde kendi Flow aracın bağlı, olduğu gibi kaldı. Ofisinkine geçmek için: npm run flow -- --replace', 'This folder has a Flow tool of your own, which stays. To change to the office\'s: npm run flow -- --replace'));
 }
+
+// Not awaited: setup-target.mjs reads this file too, and would wait for it to be done.
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
