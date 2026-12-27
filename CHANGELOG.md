@@ -2,6 +2,10 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.34.4
+
+- **Captions are no longer burned into the picture**, in long videos and in Shorts. They are still written beside the video as `output/captions.srt` and uploaded to YouTube with it. To have them in the picture, ask for it for a video or a whole channel, or write `"burnCaptions": true` in `scenes.json` or the channel's `look.json`.
+
 ## 1.34.3
 
 - **Two chats of the same tool side by side:** the agents of a second chat no longer appear under the job of the first. They are shown in the job of the channel their brief names; when nothing tells the chats apart they are not shown rather than shown in the wrong place.
