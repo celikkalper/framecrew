@@ -2,15 +2,13 @@
 import { randomUUID } from "node:crypto";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { LocalCore, shapes, type Core } from "./core.js";
+import { shapes } from "./core.js";
+import { connect } from "./office/connection.js";
 import { PLAYBOOK } from "./playbook.js";
-import { RemoteCore } from "./remote.js";
-import { PORT, startServer } from "./server.js";
+import { PORT } from "./server.js";
 
-const local = new LocalCore();
-const role = await startServer(local);
-const core: Core = role === "client" ? new RemoteCore() : local;
-const studio = role === "none" ? undefined : `http://127.0.0.1:${PORT}`;
+const core = connect();
+const studio = `http://127.0.0.1:${PORT}`;
 
 const server = new McpServer({ name: "flow-mcp", version: "0.2.0" });
 
@@ -101,7 +99,7 @@ server.registerTool(
   {
     title: "Queue Flow generations",
     description:
-      "Queue one clip or image per scene in the open Flow project. Runs one at a time with human-like pauses and spends the user's Google AI credits (per video, at 720p: Omni 1.2 Flash 3 a second up to 10 s and 6 a second after, so 30 for 10 s and 60 for 15 s; at 360p a third of that; Veo 3.1 Lite 5-10 for 8 s depending on the plan; images 0). Each scene is checked against max_credits using Flow's own quote before anything is spent. Returns job ids immediately; use flow_wait for results.",
+      "Queue one clip or image per scene in the Flow project of this film (`project`). Runs one at a time with human-like pauses and spends the user's Google AI credits (per video, at 720p: Omni 1.2 Flash 3 a second up to 10 s and 6 a second after, so 30 for 10 s and 60 for 15 s; at 360p a third of that; Veo 3.1 Lite 5-10 for 8 s depending on the plan; images 0). Each scene is checked against max_credits using Flow's own quote before anything is spent. Returns job ids immediately; use flow_wait for results.",
     inputSchema: shapes.generate,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   },
@@ -113,7 +111,7 @@ server.registerTool(
   {
     title: "Wait for Flow jobs",
     description:
-      "Wait for queued jobs (default: all), or for the task_id of a call that answered still_working, then return their status, results and file paths. Comes back within about 40 s even when they are still running: call again until finished is true.",
+      "Wait for queued jobs (default: all of this chat), or for the task_id of a call that answered still_working, then return their status, results and file paths. Comes back within about 40 s even when they are still running: call again until finished is true.",
     inputSchema: shapes.wait,
     annotations: { readOnlyHint: true, openWorldHint: true },
   },
@@ -135,7 +133,7 @@ server.registerTool(
   "flow_retry",
   {
     title: "Retry failed Flow jobs",
-    description: "Put failed jobs back in the queue with the same settings and file names (default: all failed jobs). Scenes already retry once on their own when Flow reports a failure. An image batch that finished with some images still failed (its job lists failed_scenes) is not run again whole: only those images are made again, saved under their own scene numbers.",
+    description: "Put failed jobs back in the queue with the same settings and file names (default: all failed jobs of this chat). Scenes already retry once on their own when Flow reports a failure. An image batch that finished with some images still failed (its job lists failed_scenes) is not run again whole: only those images are made again, saved under their own scene numbers.",
     inputSchema: shapes.retry,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   },
@@ -253,11 +251,23 @@ server.registerTool(
   "flow_new_project",
   {
     title: "Start a new Flow project",
-    description: "Create a new, empty Google Flow project and open it in the Flow window, optionally with a name - for starting a film or ad from scratch. Free. Characters belong to a project, so make them again in the new one.",
+    description: "Create a new, empty Google Flow project for this chat to work in, optionally with a name - for starting a film or ad from scratch. Free. Characters belong to a project, so make them again in the new one.",
     inputSchema: shapes.new_project,
     annotations: { openWorldHint: true },
   },
   (args) => reply(patient("flow_new_project", core.new_project(args))),
+);
+
+server.registerTool(
+  "flow_use_project",
+  {
+    title: "Go on in a film's Flow project",
+    description:
+      "Work in the Flow project a film already has, for example in a new chat that goes on with it. With `flow_project` it is kept in that existing Flow project from now on. Every film (the `project` folder name) belongs to one Flow project, and other chats never change yours. Free.",
+    inputSchema: shapes.use_project,
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  (args) => reply(core.use_project(args)),
 );
 
 server.registerTool(

@@ -7,6 +7,8 @@ import { z } from "zod";
 import { CACHE_DIR as CAPTIONS_DIR } from "./captions.js";
 import { HOME_DIR } from "./chrome.js";
 import { OUTPUT_ROOT, shapes, type Core } from "./core.js";
+import { as } from "./office/caller.js";
+import { PROTOCOL, seen } from "./office/presence.js";
 
 export const PORT = Number(process.env.FLOW_MCP_PORT ?? 8787);
 export const TOKEN_FILE = join(HOME_DIR, "token");
@@ -73,7 +75,10 @@ export async function startServer(core: Core): Promise<ServerRole> {
       if (!allowedHosts.has(req.headers.host ?? "")) return json(res, 403, { error: "Bad host." });
       const url = new URL(req.url ?? "/", `http://${req.headers.host}`);
 
-      if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { name: "flow-mcp" });
+      if (req.method === "GET" && url.pathname === "/api/health") {
+        if (req.headers["x-flow-session"]) await seen(async () => undefined);
+        return json(res, 200, { name: "flow-mcp", chats: PROTOCOL });
+      }
       if (url.pathname === "/favicon.ico") return void res.writeHead(204).end();
       if (req.method === "GET" && url.pathname === "/") {
         res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
@@ -93,11 +98,12 @@ export async function startServer(core: Core): Promise<ServerRole> {
       }
 
       const method = url.pathname.match(/^\/api\/(\w+)$/)?.[1] as keyof Core | undefined;
-      if (req.method === "POST" && method && typeof core[method] === "function") {
+      if (req.method === "POST" && method && Object.hasOwn(shapes, method) && typeof core[method] === "function") {
         const raw = (await readBody(req, 1024 * 1024)).toString() || "{}";
         const shape = (shapes as Record<string, z.ZodRawShape>)[method];
         const args = shape ? z.object(shape).parse(JSON.parse(raw)) : undefined;
-        return json(res, 200, await (core[method] as (a: unknown) => Promise<unknown>)(args));
+        const session = String(req.headers["x-flow-session"] ?? "an older tool");
+        return json(res, 200, await seen(() => as({ session }, () => (core[method] as (a: unknown) => Promise<unknown>)(args))));
       }
       json(res, 404, { error: "Not found." });
     } catch (err) {

@@ -96,7 +96,7 @@ After each provider choice, check that its tools are available in this session. 
 | --- | --- | --- | --- |
 | ai33 | Voice | The ai33 plugin or MCP server, with the user's ai33.pro account | names containing `ai33` |
 | ElevenLabs | Voice | Claude Desktop → Settings → Connectors → ElevenLabs (or a custom connector to `https://api.elevenlabs.io/v1/mcp`), sign in with ElevenLabs | names containing `elevenlabs` |
-| Flow | Images, clips | A local Google Flow MCP server | names containing `flow` |
+| Flow | Images, clips | Part of the office (`apps/flow`): once `flow` is in the settings run `npm run flow`, then a new chat. It opens a Chrome window of its own; the user signs in to Google there. A Flow tool the user added stays; `npm run flow -- --replace` changes to the office's | names containing `flow` |
 | Higgsfield | Images, clips | Custom connector to `https://mcp.higgsfield.ai/mcp`, sign in with Higgsfield (uses plan credits) | names containing `higgsfield` |
 | Canva | Images (and editable thumbnails, title cards) | Claude Desktop → Settings → Connectors → Canva, sign in with Canva | `generate-image`, `create-design`, `export-design` of the Canva server |
 | Topview | Images, clips | Custom connector to `https://mcp.topview.ai/mcp`, sign in with Topview | names containing `topview` |
@@ -124,6 +124,7 @@ In one office the screen has a tab per channel folder, and several chats may eac
 - `office_start_job`, `office_rename_job` and `office_enter_stage` may list the other running jobs. **SAME FOLDER:** stop and ask the user which job goes on. **Same channel:** the jobs share `plan.md`, `variety.md`, `memory.md`, `lessons.md` and `schedule.json`: read the file again right before changing it, change only your own lines, and take another idea and another publish slot than the other job. **Different channels:** nothing to do.
 - Never touch another job's folder or approvals, and never tell the user the other job is stuck because of yours.
 - Renders take turns by themselves: `npm run render` waits while another video renders and says so. Let it wait (run it in the background or with a long time limit); don't stop the other render and don't delete the lock file.
+- **Flow and ai33 keep work apart by its name.** The `project` of every Flow and ai33 call is `<channel folder>-<video folder>`, never `video` or `test`; write it in the brief of every agent that makes pictures, clips or voices. A video that already has files under another name keeps that name. In Flow every such name has its own project, so other chats can work at the same time: `flow_new_project` once for a new video, `flow_use_project` in a new chat that goes on with one. Wait for, retry and cancel only the job ids of this job.
 - Providers, their credits and the plan's quota are shared: before a large picture or clip batch, if another job is in its production stages with the same provider, tell the user and offer to wait. Approval for credits is per job.
 
 ## Template packs and plugins

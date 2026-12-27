@@ -4,6 +4,7 @@ import { basename, extname, join } from "node:path";
 import type { Locator, Page } from "playwright-core";
 import { HOME_DIR, getFlowPage, inEnglish } from "./chrome.js";
 import type { Job } from "./queue.js";
+import { caller } from "./office/caller.js";
 import { extractZip } from "./platform.js";
 
 export interface FlowState {
@@ -1740,15 +1741,21 @@ const loadLooks = (): Record<string, string> => {
     return {};
   }
 };
-export const characterLook = (name: string): string | undefined => loadLooks()[name.toLowerCase()];
+// Characters belong to a Flow project: two channels may each have a "Maya". Looks saved before that have no project.
+const lookKey = (name: string): string => (caller()?.project ? `${caller()!.project}/${name.toLowerCase()}` : name.toLowerCase());
+export const characterLook = (name: string): string | undefined => {
+  const all = loadLooks();
+  return (all[lookKey(name)] ?? all[name.toLowerCase()]) || undefined;
+};
 export function forgetCharacter(name: string): void {
   const all = loadLooks();
-  if (!(name.toLowerCase() in all)) return;
-  delete all[name.toLowerCase()];
+  if (caller()?.project) all[lookKey(name)] = "";
+  else if (!(name.toLowerCase() in all)) return;
+  else delete all[name.toLowerCase()];
   writeFileSync(LOOKS_FILE, JSON.stringify(all, null, 2));
 }
 export function rememberCharacter(name: string, look: string): void {
-  const all = { ...loadLooks(), [name.toLowerCase()]: look.trim() };
+  const all = { ...loadLooks(), [lookKey(name)]: look.trim() };
   mkdirSync(HOME_DIR, { recursive: true });
   writeFileSync(LOOKS_FILE, JSON.stringify(all, null, 2));
 }

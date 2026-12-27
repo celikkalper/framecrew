@@ -1,0 +1,14 @@
+# The office's Google Flow tool
+
+[flow-mcp](https://github.com/GTAI-1/flow-mcp) by GTAI-1 (ISC, see `LICENSE`), taken in at commit `58487db` (2026-12-17), changed so that several chats can use Flow at the same time. `UPSTREAM-NOTES.md` is its own description.
+
+What is different, all in `src/office/` with small hooks in the other files:
+
+- **Every film has its own Flow project** (`projects.ts`, saved in `~/.flow-mcp/projects.json`). A job opens its project before it does anything; if that fails it stops without generating.
+- **Every chat is told apart** (`caller.ts`). Without a project of its own a chat is refused instead of working in another's. Waiting and retrying without ids cover its own jobs only.
+- **Calls wait their turn** (`turns.ts`) instead of failing while a job runs. Between chats the queue alternates.
+- **A process of its own works in the Flow window** (`window.ts`, started by `connection.ts`), so closing a chat ends nobody's jobs. It ends by itself when its jobs are done and no chat has been open for ten minutes.
+
+**Taking in a newer flow-mcp:** make a branch at the commit "Take in flow-mcp 58487db … unchanged", put the new files over `apps/flow` there, commit, and merge that branch. Then run the tests.
+
+**Tests** (`npm test`) start real chat processes with a stand-in for the Flow window: no Chrome, no network, no credits.

@@ -134,11 +134,11 @@ export const shapes = {
     max_credits: z.number().int().min(0).optional().describe("Safety cap for every scene that does not set its own (default 25). 0 = quote only, nothing is generated."),
   },
   wait: {
-    job_ids: z.array(z.string()).optional().describe("Job ids from a queued call, or the task_id of a call that answered still_working. Default: every queued job."),
+    job_ids: z.array(z.string()).optional().describe("Job ids from a queued call, or the task_id of a call that answered still_working. Default: every queued job of this chat."),
     timeout_seconds: z.number().int().min(5).max(900).default(40).describe("An MCP call returns after at most 40 s whatever this says, so call again until finished is true."),
   },
   cancel: { job_id: z.string() },
-  retry: { job_ids: z.array(z.string()).optional().describe("Jobs to re-queue. Default: every failed job.") },
+  retry: { job_ids: z.array(z.string()).optional().describe("Jobs to re-queue. Default: every failed job of this chat.") },
   assets: { kind: z.enum(["image", "video", "scene"]).optional() },
   download: {
     project: z.string().min(1).describe("Local folder name under the output root."),
@@ -413,6 +413,10 @@ export const shapes = {
   new_project: {
     title: z.string().max(80).optional().describe("Name for the new project, e.g. 'Desk lamp UGC ad'. Default: Flow's own date-and-time name."),
   },
+  use_project: {
+    project: z.string().min(1).describe("Folder name of the film, as in flow_generate."),
+    flow_project: z.string().optional().describe("Address or id of an existing Flow project to keep this film in. Leave it out to go on in the one it already has."),
+  },
   character: {
     name: z.string().min(1).max(60).describe("Character name; scenes then reference it as 'asset:<name>' in reference_images."),
     describe: z
@@ -437,7 +441,7 @@ export const shapes = {
   techniques: { category: z.enum(["camera", "product", "transition", "image"]).optional() },
 };
 
-type Args<K extends keyof typeof shapes> = z.infer<z.ZodObject<(typeof shapes)[K]>>;
+export type Args<K extends keyof typeof shapes> = z.infer<z.ZodObject<(typeof shapes)[K]>>;
 
 export const jobView = ({ id, status, params, files, attempts, credits, progress, note, error, failed_scenes }: Job) => ({
   id,
@@ -468,6 +472,7 @@ export interface Core {
   voices(): Promise<unknown>;
   narrate(a: Args<"narrate">): Promise<unknown>;
   new_project(a: Args<"new_project">): Promise<unknown>;
+  use_project(a: Args<"use_project">): Promise<unknown>;
   character(a: Args<"character">): Promise<unknown>;
   characters(): Promise<unknown>;
   character_edit(a: Args<"character_edit">): Promise<unknown>;
@@ -508,7 +513,7 @@ export const VOICES = [
 const BUSY = "A generation is running in the Flow tab. Wait for it to finish (flow_wait), then retry.";
 
 export class LocalCore implements Core {
-  private queue: JobQueue = new JobQueue(async (job) => {
+  protected queue: JobQueue = new JobQueue(async (job) => {
     const { chain_from, reference_from } = job.params;
     if (reference_from) {
       const still = this.queue.get(reference_from)?.files.find((f) => /\.(jpe?g|png|webp)$/i.test(f));
@@ -607,7 +612,7 @@ export class LocalCore implements Core {
   }
 
   async wait({ job_ids, timeout_seconds }: Args<"wait">) {
-    const pick = () => (job_ids ? job_ids.map((id) => this.queue.get(id)).filter((j): j is Job => Boolean(j)) : this.queue.list());
+    const pick = () => (job_ids ? job_ids.map((id) => this.queue.get(id)).filter((j): j is Job => Boolean(j)) : this.queue.mine());
     const deadline = Date.now() + timeout_seconds * 1000;
     while (Date.now() < deadline && pick().some((j) => j.status === "queued" || j.status === "running")) {
       await new Promise((r) => setTimeout(r, 3000));
@@ -627,7 +632,7 @@ export class LocalCore implements Core {
   }
 
   async retry({ job_ids }: Args<"retry">) {
-    const ids = job_ids ?? this.queue.list().filter((j) => j.status === "failed" || j.failed_scenes?.length).map((j) => j.id);
+    const ids = job_ids ?? this.queue.mine().filter((j) => j.status === "failed" || j.failed_scenes?.length).map((j) => j.id);
     const jobs: Job[] = [];
     for (const id of ids) {
       const job = this.queue.get(id);
@@ -821,6 +826,11 @@ export class LocalCore implements Core {
     if (this.queue.busy) throw new Error(BUSY);
     const made = await createProject(title);
     return { ...made, note: "The Flow window now has this empty project open; every generation goes into it. Characters belong to a project, so make them again here." };
+  }
+
+  // Projects are looked after by office/shared.ts.
+  async use_project(_: Args<"use_project">): Promise<unknown> {
+    throw new Error("Not available here.");
   }
 
   async character(a: Args<"character">) {

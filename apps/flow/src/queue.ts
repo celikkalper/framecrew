@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { STUDIO, caller } from "./office/caller.js";
+import { Turns, inItsProject } from "./office/turns.js";
 
 export type JobStatus = "queued" | "running" | "done" | "failed" | "cancelled";
 
@@ -37,10 +39,14 @@ export interface SceneParams {
   download_quality?: "original" | "upscaled";
   output_dir: string;
   file_stem: string;
+  // Id of the Flow project this scene is made in.
+  flow_project?: string;
 }
 
 export interface Job {
   id: string;
+  // The chat that asked for it.
+  session?: string;
   status: JobStatus;
   params: SceneParams;
   files: string[];
@@ -66,6 +72,7 @@ export class JobQueue {
   private jobs = new Map<string, Job>();
   private working = false;
   private lastFinished = 0;
+  private turns = new Turns();
   pausedReason: string | null = null;
 
   constructor(private runner: JobRunner) {}
@@ -73,8 +80,9 @@ export class JobQueue {
   add(params: SceneParams): Job {
     const job: Job = {
       id: randomUUID().slice(0, 8),
+      session: caller()?.session,
       status: "queued",
-      params,
+      params: { flow_project: caller()?.project, ...params },
       files: [],
       attempts: 0,
       createdAt: new Date().toISOString(),
@@ -85,7 +93,7 @@ export class JobQueue {
   }
 
   get busy(): boolean {
-    return this.list().some((j) => j.status === "running");
+    return !caller()?.hasTab && this.list().some((j) => j.status === "running");
   }
 
   get(id: string): Job | undefined {
@@ -96,11 +104,18 @@ export class JobQueue {
     return [...this.jobs.values()];
   }
 
+  // The jobs of the chat that asks; the Studio panel sees all.
+  mine(): Job[] {
+    const session = caller()?.session;
+    return this.list().filter((j) => !session || session === STUDIO || j.session === session);
+  }
+
   // Puts a failed or cancelled job back in line with the same settings and file name.
   retry(id: string): Job | undefined {
     const job = this.jobs.get(id);
     if (job && (job.status === "failed" || job.status === "cancelled")) {
       job.status = "queued";
+      job.session = caller()?.session ?? job.session;
       job.error = undefined;
       job.finishedAt = undefined;
       void this.work();
@@ -122,7 +137,7 @@ export class JobQueue {
     this.working = true;
     try {
       for (;;) {
-        const job = this.list().find((j) => j.status === "queued");
+        const job = this.turns.next(this.list());
         if (!job) return;
         if (this.lastFinished) {
           const pause = PAUSE_MIN_MS + Math.random() * (PAUSE_MAX_MS - PAUSE_MIN_MS);
@@ -137,7 +152,7 @@ export class JobQueue {
         job.status = "running";
         job.attempts++;
         try {
-          job.files = await this.runner(job);
+          job.files = await inItsProject(job, () => this.runner(job));
           job.status = "done";
           job.error = undefined;
         } catch (err) {

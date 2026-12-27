@@ -35,7 +35,7 @@ Open each and compare it with `look.md`, feature by feature. A mistake here come
 ## 3. Every shot
 
 - The prompt **begins with the identity sentence, copied, not rewritten**. Then the place, one action, the shot and the light. This is the one text that is the same in all prompts, also in later videos of the channel.
-- Give the reference pictures along when the provider takes them. **Flow:** `flow_character` with `front.png` as `image` and the identity sentence as `look`, then `asset:<name>` in `reference_images`; `flow_characters` shows which exist. Without reference pictures (Canva, for example) the sentence carries it alone: prefer medium and wide shots, and say in your final message that the face may differ.
+- Give the reference pictures along when the provider takes them. **Flow:** `flow_character` with `front.png` as `image` and the identity sentence as `look`, then `asset:<name>` in `reference_images`; `flow_characters` shows which exist. A character belongs to one Flow project, so make it again in the project of the next video. Without reference pictures (Canva, for example) the sentence carries it alone: prefer medium and wide shots, and say in your final message that the face may differ.
 - **Clips:** make the first frame as a still with the reference pictures, check it, and begin the clip from it. Flow takes reference pictures or a first frame for a clip, not both. Say in the prompt that face, hair, clothes and the special thing stay as they are. Short shots hold the look better than long ones.
 - Coloured light (neon, sunset) changes hair and clothes. Keep it for shots in which the character is small, or name the light and check twice.
 - Make **one** shot first, compare it, and only then the others.

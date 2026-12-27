@@ -1,10 +1,10 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, isAbsolute, join, relative } from "node:path";
 import { HOME_DIR } from "./chrome.js";
 import { captionPreviewHere, captionSetupHere, captionsHere, narrateHere, presenterHere, transcribeHere, voicesHere, type Core } from "./core.js";
 import { stageCopy } from "./flow.js";
-import { PORT, TOKEN_FILE } from "./server.js";
+import { ask } from "./office/connection.js";
 
 // The owner process may not be allowed to read the folders macOS protects per app (Claude Desktop's own flow-mcp got
 // EPERM on a reference under ~/Desktop), while this process can. So files there are copied into HOME_DIR/uploads
@@ -46,16 +46,7 @@ export function stageFiles(value: unknown, key = "", seen = new Map<string, stri
 }
 
 // Used when another flow-mcp process (Studio or a second Claude client) already owns the Flow tab and queue.
-async function call(method: string, args: unknown): Promise<unknown> {
-  const res = await fetch(`http://127.0.0.1:${PORT}/api/${method}`, {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-flow-token": readFileSync(TOKEN_FILE, "utf8").trim() },
-    body: JSON.stringify(args ?? {}),
-  });
-  const data = (await res.json()) as { error?: string };
-  if (!res.ok) throw new Error(data.error ?? `flow-mcp owner process answered ${res.status}`);
-  return data;
-}
+const call = (method: string, args: unknown): Promise<unknown> => ask(method, args);
 
 export class RemoteCore implements Core {
   status = (a: unknown) => call("status", a);
@@ -70,6 +61,7 @@ export class RemoteCore implements Core {
   voices = voicesHere;
   narrate = narrateHere;
   new_project = (a: unknown) => call("new_project", a);
+  use_project = (a: unknown) => call("use_project", a);
   character = (a: unknown) => call("character", stageFiles(a));
   characters = () => call("characters", {});
   character_edit = (a: unknown) => call("character_edit", a);

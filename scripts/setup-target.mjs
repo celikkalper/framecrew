@@ -11,6 +11,7 @@ import { agentIdByName } from '../apps/server/src/agentNames.js';
 import { readAgentSettings } from '../apps/server/src/agentSettings.js';
 import { updateConfig } from '../apps/server/src/officeConfig.js';
 import { codexModelDefaults, geminiModelNames } from '../apps/server/src/platforms.js';
+import { flowReady, withFlow } from './flow.mjs';
 
 const root = process.env.SETUP_TARGET_ROOT ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const source = path.join(root, 'setup', 'claude', 'agents');
@@ -85,7 +86,7 @@ function instructions() {
     '- **Models:** ignore Haiku / Sonnet / Opus in CLAUDE.md and never pass a `model` when you start an agent. Each agent uses the model in its own file (a Flash or Pro tier, or the session\'s model); the "Agent settings" model choice on the office screen is written into those files by the office and shows this tool\'s model names. In Antigravity the named models (Gemini Neon, Carbon, Helium, Hydrogen) can only be picked by the user in the chat\'s model selector, never written into an agent file.',
     '- **Office tools:** the `office` MCP server is the same: `office_start_job`, `office_enter_stage`, approvals, versions and the rest work exactly as CLAUDE.md says.',
     '- **Approvals:** in Antigravity `office_request_approval` stays open until the user decides, and you go on by yourself. In Gemini CLI it comes back with WAITING after 45 seconds: call `office_wait_approval` as often as needed. If your turn ends first, tell the user to decide on the screen and then write "continue" / "devam" here, and call `office_wait_approval` first when they do.',
-    '- **Providers:** ai33, Flow, Canva, ElevenLabs, Higgsfield, Topview, vidIQ and NexLev are used only if their MCP servers are added to this tool too. If one is missing, say which and how to add it, and offer the "manual" option.',
+    '- **Providers:** Flow is part of the office (`npm run flow` connects it). ai33, Canva, ElevenLabs, Higgsfield, Topview, vidIQ and NexLev are used only if their MCP servers are added to this tool too. If one is missing, say which and how to add it, and offer the "manual" option.',
     '- **Commands** (`npm run ...`) and every rule in CLAUDE.md are the same, rule 1 (approval before credits, uploads and publishing) and rule 2 (no secrets in files) above all.',
     '- **Skills:** Claude skills such as yt-seo or yt-script may not exist here; do the same work by following the agent\'s own instructions.',
     MARK_END,
@@ -121,12 +122,16 @@ function writeAgents(target) {
   return { dir, written };
 }
 
-export function setupGemini() {
+/** A clip can wait behind the jobs of another chat, so a call to Flow may take long. */
+const flowSeconds = 6 * 3600;
+
+export function setupGemini(options) {
   const instructionsFile = writeInstructions();
   const agents = writeAgents('gemini');
   const settingsFile = path.join(root, '.gemini', 'settings.json');
   const settings = readJson(settingsFile);
   settings.mcpServers = { ...(settings.mcpServers ?? {}), office: { command: node, args: [bridge], env: { OFFICE_PLATFORM: 'gemini' }, cwd: root.split(path.sep).join('/') } };
+  settings.mcpServers = withFlow(root, settings.mcpServers, { timeout: flowSeconds * 1000 }, options);
   const ours = (command) => (entry) => !JSON.stringify(entry).includes(command);
   const forward = `${node} "${script('hook-forward.mjs')}"`;
   const hook = (command, name, matcher) => ({ ...(matcher ? { matcher } : {}), hooks: [{ name, type: 'command', command, timeout: 5000 }] });
@@ -138,10 +143,10 @@ export function setupGemini() {
   settings.hooks.AfterTool = [...(settings.hooks.AfterTool ?? []).filter(ours('hook-forward.mjs')), hook(forward, 'channel-office-agent-end', agentsPattern)];
   writeJson(settingsFile, settings);
   updateConfig({ platform: 'gemini' }, path.join(root, 'workspace', 'office.config.json'));
-  return { instructionsFile, agents, settingsFile };
+  return { instructionsFile, agents, settingsFile, flow: settings.mcpServers.flow };
 }
 
-export function setupAntigravity() {
+export function setupAntigravity(options) {
   const instructionsFile = writeInstructions();
   const agents = writeAgents('antigravity');
   const mcpFile = path.join(root, '.agents', 'mcp_config.json');
@@ -149,6 +154,7 @@ export function setupAntigravity() {
   // A question stays open until the user decides, for up to 12 hours. Without timeoutSeconds Antigravity ends every call after 3 minutes.
   const wait = 12 * 3600;
   mcp.mcpServers = { ...(mcp.mcpServers ?? {}), office: { command: node, args: [bridge], env: { OFFICE_PLATFORM: 'antigravity', OFFICE_WAIT_MS: String(wait * 1000) }, timeoutSeconds: wait + 600 } };
+  mcp.mcpServers = withFlow(root, mcp.mcpServers, { timeoutSeconds: flowSeconds }, options);
   writeJson(mcpFile, mcp);
   const hooksFile = path.join(root, '.agents', 'hooks.json');
   const hooks = readJson(hooksFile);
@@ -159,7 +165,7 @@ export function setupAntigravity() {
   };
   writeJson(hooksFile, hooks);
   updateConfig({ platform: 'antigravity' }, path.join(root, 'workspace', 'office.config.json'));
-  return { instructionsFile, agents, mcpFile, hooksFile };
+  return { instructionsFile, agents, mcpFile, hooksFile, flow: mcp.mcpServers.flow };
 }
 
 const CODEX_START = '<!-- channel-office:start -->';
@@ -189,7 +195,7 @@ function codexInstructions() {
     '- **Models:** ignore Haiku / Sonnet / Opus in CLAUDE.md and never pass a model when you spawn an agent. Each agent uses the model in its own file or the session\'s model; the "Agent settings" model choice on the office screen is written into those files by the office.',
     '- **Office tools:** the `office` MCP server is the same: `office_start_job`, `office_enter_stage`, approvals, versions and the rest work exactly as CLAUDE.md says.',
     '- **Approvals:** `office_wait_approval` comes back with WAITING every 45 seconds; call it again as often as needed. If your turn ends first, tell the user to decide on the screen and then write "continue" / "devam" here, and call `office_wait_approval` first when they do.',
-    '- **Providers:** ai33, Flow, Canva, ElevenLabs, Higgsfield, Topview, vidIQ and NexLev are used only if their MCP servers are added to Codex too. If one is missing, say which and how to add it, and offer the "manual" option.',
+    '- **Providers:** Flow is part of the office (`npm run flow` connects it). ai33, Canva, ElevenLabs, Higgsfield, Topview, vidIQ and NexLev are used only if their MCP servers are added to Codex too. If one is missing, say which and how to add it, and offer the "manual" option.',
     '- **Commands** (`npm run ...`) and every rule in CLAUDE.md are the same, rule 1 (approval before credits, uploads and publishing) and rule 2 (no secrets in files) above all.',
     '- **Skills:** Claude skills such as yt-seo or yt-script may not exist here; do the same work by following the agent\'s own instructions.',
     CODEX_END,
@@ -197,7 +203,7 @@ function codexInstructions() {
   ].join('\n');
 }
 
-function codexConfig() {
+function codexConfig(flow) {
   const forward = `${node} "${script('hook-forward.mjs')}"`;
   const hook = (event, command, timeout) => [`[[hooks.${event}]]`, `[[hooks.${event}.hooks]]`, 'type = "command"', `command = '${command}'`, `timeout = ${timeout}`, ''];
   return [
@@ -208,6 +214,7 @@ function codexConfig() {
     `args = [${JSON.stringify(bridge)}]`,
     'env = { OFFICE_PLATFORM = "codex" }',
     '',
+    ...(flow ? ['[mcp_servers.flow]', `command = ${JSON.stringify(flow.command)}`, `args = ${JSON.stringify(flow.args)}`, `tool_timeout_sec = ${flowSeconds}`, ''] : []),
     ...hook('SessionStart', `${forward} --session`, 300),
     ...hook('SubagentStart', `${forward} --platform codex`, 5),
     ...hook('SubagentStop', `${forward} --platform codex`, 5),
@@ -221,9 +228,13 @@ export function setupCodex() {
   writeBlock(instructionsFile, codexInstructions(), CODEX_START, CODEX_END, false);
   const agents = writeAgents('codex');
   const configFile = path.join(root, '.codex', 'config.toml');
-  writeBlock(configFile, codexConfig(), TOML_START, TOML_END, true);
+  // Two tables of one name make the file unreadable, so a Flow tool of the user's own always stays here.
+  const own = existsSync(configFile) ? readFileSync(configFile, 'utf8').replace(new RegExp(`${TOML_START}[\\s\\S]*?${TOML_END}`), '') : '';
+  const theirs = /^\s*\[mcp_servers\."?flow"?\]/m.test(own);
+  const { flow } = flowReady(root) && !theirs ? withFlow(root) : {};
+  writeBlock(configFile, codexConfig(flow), TOML_START, TOML_END, true);
   updateConfig({ platform: 'codex' }, path.join(root, 'workspace', 'office.config.json'));
-  return { instructionsFile, agents, configFile };
+  return { instructionsFile, agents, configFile, flow: theirs ? { args: [] } : flow };
 }
 
 function main(target) {
@@ -232,20 +243,20 @@ function main(target) {
     const result = setupGemini();
     console.log(msg('Gemini CLI için kuruldu:', 'Set up for Gemini CLI:'));
     console.log(`  ${rel(result.instructionsFile)}\n  ${rel(result.agents.dir)}/ (${result.agents.written.length})\n  ${rel(result.settingsFile)} (office MCP + hooks)`);
-    console.log(msg('\nSonra: bu klasörde "gemini" çalıştır, /mcp ile "office" sunucusunu ve /agents ile ajanları kontrol et. ai33, Flow gibi sağlayıcıları Gemini CLI ayarlarına ayrıca eklemen gerekir.',
-      '\nNext: run "gemini" in this folder, check the "office" server with /mcp and the agents with /agents. Add providers such as ai33 and Flow to Gemini CLI separately.'));
+    console.log(msg('\nSonra: bu klasörde "gemini" çalıştır, /mcp ile "office" sunucusunu ve /agents ile ajanları kontrol et. ai33, Canva gibi sağlayıcıları Gemini CLI ayarlarına ayrıca eklemen gerekir.',
+      '\nNext: run "gemini" in this folder, check the "office" server with /mcp and the agents with /agents. Add providers such as ai33 and Canva to Gemini CLI separately.'));
   } else if (target === 'antigravity') {
     const result = setupAntigravity();
     console.log(msg('Antigravity için kuruldu:', 'Set up for Antigravity:'));
     console.log(`  ${rel(result.instructionsFile)}\n  ${rel(result.agents.dir)}/ (${result.agents.written.length})\n  ${rel(result.mcpFile)}\n  ${rel(result.hooksFile)}`);
-    console.log(msg('\nSonra: bu klasörü Antigravity\'de aç, klasöre güven (Trust), Customizations bölümünde "office" MCP sunucusunu ve ajanları kontrol et. ai33, Flow gibi sağlayıcıları Antigravity\'nin MCP ayarlarına ayrıca eklemen gerekir.',
-      '\nNext: open this folder in Antigravity, trust it, and check the "office" MCP server and the agents under Customizations. Add providers such as ai33 and Flow to Antigravity\'s MCP settings separately.'));
+    console.log(msg('\nSonra: bu klasörü Antigravity\'de aç, klasöre güven (Trust), Customizations bölümünde "office" MCP sunucusunu ve ajanları kontrol et. ai33, Canva gibi sağlayıcıları Antigravity\'nin MCP ayarlarına ayrıca eklemen gerekir.',
+      '\nNext: open this folder in Antigravity, trust it, and check the "office" MCP server and the agents under Customizations. Add providers such as ai33 and Canva to Antigravity\'s MCP settings separately.'));
   } else if (target === 'codex') {
     const result = setupCodex();
     console.log(msg('Codex için kuruldu (DENENMEMİŞTİR):', 'Set up for Codex (NOT TESTED):'));
     console.log(`  ${rel(result.instructionsFile)}\n  ${rel(result.agents.dir)}/ (${result.agents.written.length})\n  ${rel(result.configFile)} (office MCP + hooks)`);
-    console.log(msg('\nSonra: bu klasörü Codex\'te (ChatGPT uygulaması ya da CLI) aç ve klasöre güven. Hook\'lar ilk çalışmadan önce Codex\'te /hooks ile gözden geçirilip onaylanmalıdır. ai33, Flow gibi sağlayıcıları Codex\'in MCP ayarlarına ayrıca ekle. Hata görürsen Claude\'a anlat.',
-      '\nNext: open this folder in Codex (ChatGPT app or CLI) and trust it. The hooks must be reviewed and trusted in Codex (/hooks) before they run. Add providers such as ai33 and Flow to Codex\'s MCP settings separately. If you hit an error, tell Claude.'));
+    console.log(msg('\nSonra: bu klasörü Codex\'te (ChatGPT uygulaması ya da CLI) aç ve klasöre güven. Hook\'lar ilk çalışmadan önce Codex\'te /hooks ile gözden geçirilip onaylanmalıdır. ai33, Canva gibi sağlayıcıları Codex\'in MCP ayarlarına ayrıca ekle. Hata görürsen Claude\'a anlat.',
+      '\nNext: open this folder in Codex (ChatGPT app or CLI) and trust it. The hooks must be reviewed and trusted in Codex (/hooks) before they run. Add providers such as ai33 and Canva to Codex\'s MCP settings separately. If you hit an error, tell Claude.'));
   } else {
     console.log('Usage: node scripts/setup-target.mjs gemini|antigravity|codex');
     process.exit(1);

@@ -18,6 +18,7 @@ jobs:
           node-version: 22
       - run: npm ci --prefix apps/web
       - run: npm ci --prefix apps/server
+      - run: npm ci --prefix apps/flow
       # The checks of the visuals read pictures with the ffmpeg of Remotion.
       - run: npm ci --prefix apps/render
       - run: npm test
