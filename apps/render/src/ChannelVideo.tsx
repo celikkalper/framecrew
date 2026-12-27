@@ -1,10 +1,13 @@
 import React from 'react';
-import { AbsoluteFill, Audio, Img, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Audio, Easing, Img, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { OverlayLayer } from './overlays/OverlayLayer';
 import type { CaptionStyle, EndScreen, Grade, Motion, Music, Scene, Transition, VideoProps } from './types';
 import { packRegistry } from './packs/registry';
 
 /** Frames a scene takes to come in. The scene before it stays underneath for the same time. */
 const TRANSITION_FRAMES = 14;
+/** A turned page is quicker than the other transitions. */
+const PAGE_TURN_FRAMES = 8;
 const isVideo = (file: string) => /\.(mp4|mov|webm|m4v)$/i.test(file);
 
 const GRADES: Record<Grade, string> = {
@@ -46,7 +49,7 @@ function SingleVisual({ file, motion, durationInFrames, playbackRate = 1 }: { fi
 }
 
 /** The picture of a scene, or its shots one after another under the same narration. */
-function Visual({ scene, overlap }: { scene: Scene; overlap: number }) {
+function Visual({ scene, overlap, index: sceneIndex, accent }: { scene: Scene; overlap: number; index: number; accent?: string }) {
   if (!scene.shots?.length) return <SingleVisual file={scene.visual} motion={scene.motion ?? 'zoom-in'} durationInFrames={scene.durationInFrames} playbackRate={scene.playbackRate} />;
   let cursor = 0;
   return (
@@ -57,7 +60,7 @@ function Visual({ scene, overlap }: { scene: Scene; overlap: number }) {
         const length = shot.durationInFrames + (index < scene.shots!.length - 1 ? TRANSITION_FRAMES : overlap);
         return (
           <Sequence key={index} from={from} durationInFrames={length} layout="none">
-            <Enter transition={index === 0 ? 'cut' : shot.transition ?? 'fade'}>
+            <Enter transition={index === 0 ? 'cut' : shot.transition ?? 'fade'} mirrored={(sceneIndex + index) % 2 === 0} accent={accent}>
               <SingleVisual file={shot.visual} motion={shot.motion ?? scene.motion ?? 'zoom-in'} durationInFrames={length} playbackRate={shot.playbackRate} />
             </Enter>
           </Sequence>
@@ -67,9 +70,24 @@ function Visual({ scene, overlap }: { scene: Scene; overlap: number }) {
   );
 }
 
-/** Plays a scene's picture in with its own transition; the first scene (and "cut") just appears. */
-function Enter({ transition, children }: { transition: Transition; children: React.ReactNode }) {
+/** The new picture comes in from the side behind a slanted edge with a thin line, like a turned page. Which side changes from one to the next. */
+function PageTurn({ mirrored, accent, children }: { mirrored: boolean; accent: string; children: React.ReactNode }) {
   const frame = useCurrentFrame();
+  const edge = interpolate(frame, [0, PAGE_TURN_FRAMES], [0, 112], { extrapolateRight: 'clamp', easing: Easing.bezier(0.16, 1, 0.3, 1) });
+  const shape = (...points: [number, number][]) => `polygon(${points.map(([x, y]) => `${mirrored ? 100 - x : x}% ${y}%`).join(', ')})`;
+  if (frame >= PAGE_TURN_FRAMES) return <AbsoluteFill>{children}</AbsoluteFill>;
+  return (
+    <AbsoluteFill>
+      <AbsoluteFill style={{ clipPath: shape([0, 0], [edge, 0], [edge - 12, 100], [0, 100]) }}>{children}</AbsoluteFill>
+      <AbsoluteFill style={{ backgroundColor: accent, clipPath: shape([edge - 1.6, 0], [edge, 0], [edge - 12, 100], [edge - 13.6, 100]) }} />
+    </AbsoluteFill>
+  );
+}
+
+/** Plays a scene's picture in with its own transition; the first scene (and "cut") just appears. */
+function Enter({ transition, mirrored = false, accent = '#ffffff', children }: { transition: Transition; mirrored?: boolean; accent?: string; children: React.ReactNode }) {
+  const frame = useCurrentFrame();
+  if (transition === 'page-turn') return <PageTurn mirrored={mirrored} accent={accent}>{children}</PageTurn>;
   if (transition === 'cut') return <AbsoluteFill>{children}</AbsoluteFill>;
   const t = interpolate(frame, [0, TRANSITION_FRAMES], [0, 1], { extrapolateRight: 'clamp' });
   const eased = 1 - (1 - t) * (1 - t);
@@ -210,7 +228,7 @@ function EndScreenView({ endScreen }: { endScreen: EndScreen }) {
   );
 }
 
-export function ChannelVideo({ scenes, music, captions, captionStyle = 'box', grade = 'none', endScreen }: VideoProps) {
+export function ChannelVideo({ scenes, music, captions, captionStyle = 'box', grade = 'none', endScreen, style }: VideoProps) {
   const spoken = scenes.reduce((sum, scene) => sum + scene.durationInFrames, 0);
   const total = spoken + (endScreen?.durationInFrames ?? 0);
   let start = 0;
@@ -225,8 +243,8 @@ export function ChannelVideo({ scenes, music, captions, captionStyle = 'box', gr
           return (
             <Sequence key={scene.id} from={from} durationInFrames={scene.durationInFrames + overlap} name={`Scene ${scene.id}`} layout="none">
               <AbsoluteFill>
-                <Enter transition={scene.transition ?? (index === 0 ? 'cut' : 'fade')}>
-                  <Visual scene={scene} overlap={overlap} />
+                <Enter transition={scene.transition ?? (index === 0 ? 'cut' : 'fade')} mirrored={index % 2 === 0} accent={style?.colors.accent}>
+                  <Visual scene={scene} overlap={overlap} index={index} accent={style?.colors.accent} />
                   <TemplateLayer scene={scene} available={scene.durationInFrames + overlap} />
                 </Enter>
               </AbsoluteFill>
@@ -234,6 +252,7 @@ export function ChannelVideo({ scenes, music, captions, captionStyle = 'box', gr
           );
         })}
       </AbsoluteFill>
+      {style && scenes.some((scene) => scene.overlays) && <OverlayLayer scenes={scenes} style={style} />}
       {scenes.map((scene, index) => {
         const from = scenes.slice(0, index).reduce((sum, item) => sum + item.durationInFrames, 0);
         return (
