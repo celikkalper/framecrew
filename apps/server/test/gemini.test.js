@@ -55,7 +55,8 @@ test('setup writes agents, MCP and hooks for both tools and keeps the user\'s ow
   const gemini = readFileSync(path.join(root, 'GEMINI.md'), 'utf8');
   assert.equal(gemini.split('channel-office:start').length, 2);
   assert.match(gemini, /my notes/);
-  assert.ok(JSON.parse(readFileSync(path.join(root, '.agents', 'mcp_config.json'), 'utf8')).mcpServers.office);
+  const { office } = JSON.parse(readFileSync(path.join(root, '.agents', 'mcp_config.json'), 'utf8')).mcpServers;
+  assert.ok(office.timeoutSeconds * 1000 > Number(office.env.OFFICE_WAIT_MS), 'the bridge answers before Antigravity gives up');
 });
 
 test('Codex: a subagent start shows the agent on screen and its stop finishes it', () => {

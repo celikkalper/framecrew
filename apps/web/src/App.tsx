@@ -20,6 +20,7 @@ import { AgentDetail } from './ui/AgentDetail';
 import { ApprovalCard } from './ui/ApprovalCard';
 import { NewJob, PromptSummary, type StartRequest } from './ui/NewJob';
 import { PromptPanel } from './ui/PromptPanel';
+import { MediaPanel, useMedia } from './ui/MediaPanel';
 import { VersionsPanel } from './ui/VersionsPanel';
 import { livePromptStore, localPromptStore, type PromptState } from './prompts/promptStore';
 import { Actions, Hint, Notice, Panel, Segmented, Tabbed, Title } from './ui/kit';
@@ -142,7 +143,7 @@ export function App() {
   const [time, setTime] = useState<TimeOfDay>(initialTime);
   const has3d = useMemo(canRender3d, []);
   const [simple, setSimple] = useState(!has3d);
-  const [tab, setTab] = useState<'departments' | 'feed'>('departments');
+  const [tab, setTab] = useState<'departments' | 'feed' | 'media'>('departments');
   const [focus, setFocus] = useState<DepartmentId | null>(null);
   const [selected, setSelected] = useState<AgentId | null>(null);
   const panel = useRef<HTMLElement>(null);
@@ -204,6 +205,7 @@ export function App() {
 
   /** On a wide screen the 3D office is small with the teams below it; what happens gets the wide panel beside it. */
   const beside = !simple && !narrow;
+  const media = useMedia(live, liveJob?.info.id ?? null, channelTab.channel?.slug ?? null, office.jobTitle !== null && !office.jobFinished);
   const teams = <DepartmentList office={office} focus={focus} onFocus={setFocus} onSelect={openAgent} />;
 
   return (
@@ -305,6 +307,8 @@ export function App() {
         )}
         {!selected && !office.approval && live && liveJob?.info.unheard && <Panel className="border-2 border-primary" role="status"><Title>{s.decisionKept}</Title><Hint>{s.decisionKeptHelp}</Hint></Panel>}
         {(live || quiet) && !office.jobTitle && !selected && channelTab.channel && <ChannelSummary channel={channelTab.channel} style={channelColours(tabs.flatMap((item) => item.channel ?? []))[channelTab.channel.slug]} />}
+        {/* Without a job it leaves room for the commands below it. */}
+        {beside && !selected && media.length > 0 && <Panel><MediaPanel key={liveJob?.info.id ?? channelTab.key} items={media} few={office.jobTitle ? 6 : 3} /></Panel>}
         {(!office.jobTitle || office.jobFinished) && !selected && !quiet && (live
           ? <LiveWelcome finished={office.jobFinished} prompts={prompts} onOpenPrompts={openPrompts} />
           : <NewJob finished={office.jobFinished} prompts={prompts} onStart={start} onOpenPrompts={openPrompts} />)}
@@ -315,9 +319,10 @@ export function App() {
           (office.jobTitle || office.log.length > 0) && <Panel><Title className="mb-3">{s.feed}</Title><Feed office={office} /></Panel>
         ) : (
           <Panel>
-            <Tabbed label={s.panel} value={tab} onChange={setTab} options={[['departments', s.departments], ['feed', s.feed]] as const}>
+            <Tabbed label={s.panel} value={tab} onChange={setTab} options={[['departments', s.departments], ['feed', s.feed], ...(live ? [['media', s.media.title] as const] : [])] as const}>
               <TabsContent value="departments">{teams}</TabsContent>
               <TabsContent value="feed"><Feed office={office} /></TabsContent>
+              {live && <TabsContent value="media"><MediaPanel key={liveJob?.info.id ?? channelTab.key} items={media} bare /></TabsContent>}
             </Tabbed>
           </Panel>
         )}

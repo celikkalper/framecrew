@@ -99,6 +99,55 @@ test('a decision made while the chat is away reaches it with its next call, once
   }
 });
 
+test('a question stays open until the decision, through a restart of the office, and says that it is alive', async () => {
+  const hub = new OfficeHub();
+  const open = async (port) => { const one = createOfficeServer(hub, { configFile: path.join(temp('config'), 'c.json') }).listen(port, '127.0.0.1'); await once(one, 'listening'); return one; };
+  let server = await open(0);
+  const { port } = server.address();
+  const client = new Client({ name: 'claude-code', version: '1' });
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [fileURLToPath(new URL('../src/bridge.js', import.meta.url))], env: { ...process.env, OFFICE_PORT: String(port) } }));
+  try {
+    await client.callTool({ name: 'office_start_job', arguments: { kind: 'video', title: 'Bread', stages } });
+    const { store } = hub.list()[0];
+    let alive = 0;
+    const answer = client.callTool({ name: 'office_request_approval', arguments: ask }, undefined, { onprogress: () => { alive += 1; } });
+    while (!store.pendingApprovals().length) await new Promise((resolve) => setTimeout(resolve, 10));
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+    server = await open(port);
+    while (!alive) await new Promise((resolve) => setTimeout(resolve, 10));
+    store.decide(store.pendingApprovals()[0].id, { approved: true });
+    assert.match((await answer).content[0].text, /^DECISION: APPROVED\.$/);
+  } finally {
+    await client.close();
+    server.closeAllConnections();
+    server.close();
+  }
+});
+
+test('with the setting on, the idea and the script pass without a card and everything else is asked', async () => {
+  const configFile = path.join(temp('config'), 'c.json');
+  const hub = new OfficeHub();
+  const { store } = job(hub);
+  const server = createOfficeServer(hub, { configFile }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const address = `http://127.0.0.1:${server.address().port}`;
+  const post = async (place, body) => (await fetch(address + place, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).json();
+  const request = async (kind, stageId, options) => store.approvalStatus((await post('/approvals', { kind, stageId, title: 'x', body: 'x', options })).id);
+  assert.equal((await (await fetch(`${address}/config`)).json()).autoApprove, false);
+  assert.equal((await request('idea', 'ideaApproval')).status, 'waiting');
+  assert.equal((await post('/config', { autoApprove: true })).autoApprove, true);
+  const idea = await request('idea', 'ideaApproval', [{ id: 'best', title: 'a', reason: '' }, { id: 'other', title: 'b', reason: '' }]);
+  assert.deepEqual(idea.decision, { approved: true, optionId: 'best', auto: true });
+  assert.equal((await request('script', 'scriptApproval')).status, 'decided');
+  assert.equal(store.unheard().length, 0);
+  for (const [kind, stage] of [['idea', 'nicheApproval'], ['idea', 'pickApproval'], ['plan', 'productionApproval'], ['video', 'videoApproval'], ['upload', 'upload'], ['report', 'scriptApproval']]) assert.equal((await request(kind, stage)).status, 'waiting', stage);
+  await post('/config', { autoApprove: false });
+  assert.equal((await request('script', 'scriptApproval')).status, 'waiting');
+  server.closeAllConnections();
+  server.close();
+});
+
 test('a chat that hangs up is no longer counted as waiting', async () => {
   const hub = new OfficeHub();
   const { store } = job(hub);

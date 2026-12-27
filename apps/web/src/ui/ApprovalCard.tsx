@@ -85,7 +85,7 @@ export function ApprovalCard({ approval, jobTitle, silent, onDecide }: ApprovalC
 
 function MediaList({ files }: { files: string[] }) {
   return (
-    <div className="mt-3 grid gap-3 [&_audio]:w-full [&_figcaption]:mt-1 [&_figcaption]:text-xs [&_figcaption]:wrap-anywhere [&_figcaption]:text-muted-foreground [&_img]:w-full [&_img]:rounded-lg [&_video]:w-full [&_video]:rounded-lg [&_video]:bg-black">
+    <div className="mt-3 grid gap-3 [&_audio]:w-full [&_figcaption]:mt-1 [&_figcaption]:text-xs [&_figcaption]:wrap-anywhere [&_figcaption]:text-muted-foreground [&_img]:max-h-[60dvh] [&_img]:w-full [&_img]:rounded-lg [&_img]:object-contain [&_video]:max-h-[60dvh] [&_video]:w-full [&_video]:rounded-lg [&_video]:bg-black">
       {files.map((file) => {
         const name = file.split('/').pop() ?? file;
         const src = mediaUrl(file);

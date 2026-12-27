@@ -2,6 +2,12 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.34.0
+
+- **No more "continue":** in Claude Code and Antigravity a question stays open until you decide on the office screen, and the chat goes on by itself. Only if the chat was closed or stopped meanwhile do you still write "continue" there. In Antigravity this counts from the first new chat after the update.
+- **Media:** the pictures, sounds and videos of a job show up on the office screen while they are made. A picture or video opens large, a sound plays in place. Without a job the newest files of the channel are shown. An upright video on an approval card no longer grows past the screen.
+- **Automatic approval (off at first):** the idea and the script of a new video can pass without a card. Production, anything that spends credits, the finished video and every upload are still asked. It is turned on in FrameCrew Desktop under Settings, or with `"autoApprove": true` in `workspace/office.config.json`.
+
 ## 1.33.0
 
 - **A smaller 3D office on wide screens:** it takes two fifths of the width instead of about two thirds, with the job and the departments below it. The approval cards, the channel, the commands and the office feed have the wide side.

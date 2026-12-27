@@ -24,7 +24,8 @@ export function describe(event: TimedEvent): FeedItem | null {
     case 'version.restored': return { who: s.office, text: s.restoredFeed(event.label, clock(event.pointAt)), tone: 'you' };
     case 'approval.requested': return { who: s.founderRoom, text: event.approval.title };
     case 'approval.decided': {
-      const { approved, note } = event.decision;
+      const { approved, note, auto } = event.decision;
+      if (auto) return { who: s.office, text: s.approvedBySetting };
       return { who: s.you, text: approved ? s.approved : s.sentBack(note?.trim() ?? ''), tone: 'you' };
     }
     default: return null;

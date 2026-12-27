@@ -105,7 +105,7 @@ export function applyEvent(state: OfficeState, event: TimedEvent): OfficeState {
         status: event.reason,
       }));
     case 'approval.requested':
-      return { ...next, approval: event.approval, approvalAt: event.at };
+      return event.approval.auto ? next : { ...next, approval: event.approval, approvalAt: event.at };
     case 'version.restored':
       return next;
     case 'render.progress': {

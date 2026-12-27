@@ -52,12 +52,15 @@ export interface Approval {
   options?: ApprovalOption[];
   /** Media paths relative to the channels folder: finished video, thumbnails. */
   media?: string[];
+  /** Passes by the user's setting; no card is shown. */
+  auto?: boolean;
 }
 
 export interface ApprovalDecision {
   approved: boolean;
   optionId?: string;
   note?: string;
+  auto?: boolean;
 }
 
 export type RenderPhase = 'waiting' | 'bundle' | 'frames' | 'finishing' | 'done' | 'failed' | 'stopped';

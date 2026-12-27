@@ -84,7 +84,7 @@ function instructions() {
     '- **Agents in Antigravity:** installed as `.agents/agents/*.md`. Where CLAUDE.md says "the Agent tool", use `invoke_subagent` with the agent\'s name and the whole brief. Subagents run in the background: wait for each report before the next stage. When a report comes back, call `office_agent_status` (state `finished`, with the report) so the office screen shows it; call it with state `started` too if the screen does not show the agent working.',
     '- **Models:** ignore Haiku / Sonnet / Opus in CLAUDE.md and never pass a `model` when you start an agent. Each agent uses the model in its own file (a Flash or Pro tier, or the session\'s model); the "Agent settings" model choice on the office screen is written into those files by the office and shows this tool\'s model names. In Antigravity the named models (Gemini Neon, Carbon, Helium, Hydrogen) can only be picked by the user in the chat\'s model selector, never written into an agent file.',
     '- **Office tools:** the `office` MCP server is the same: `office_start_job`, `office_enter_stage`, approvals, versions and the rest work exactly as CLAUDE.md says.',
-    '- **Approvals:** `office_wait_approval` comes back with WAITING every 45 seconds; call it again as often as needed. If your turn ends first, tell the user to decide on the screen and then write "continue" / "devam" here, and call `office_wait_approval` first when they do.',
+    '- **Approvals:** in Antigravity `office_request_approval` stays open until the user decides, and you go on by yourself. In Gemini CLI it comes back with WAITING after 45 seconds: call `office_wait_approval` as often as needed. If your turn ends first, tell the user to decide on the screen and then write "continue" / "devam" here, and call `office_wait_approval` first when they do.',
     '- **Providers:** ai33, Flow, Canva, ElevenLabs, Higgsfield, Topview, vidIQ and NexLev are used only if their MCP servers are added to this tool too. If one is missing, say which and how to add it, and offer the "manual" option.',
     '- **Commands** (`npm run ...`) and every rule in CLAUDE.md are the same, rule 1 (approval before credits, uploads and publishing) and rule 2 (no secrets in files) above all.',
     '- **Skills:** Claude skills such as yt-seo or yt-script may not exist here; do the same work by following the agent\'s own instructions.',
@@ -146,7 +146,9 @@ export function setupAntigravity() {
   const agents = writeAgents('antigravity');
   const mcpFile = path.join(root, '.agents', 'mcp_config.json');
   const mcp = readJson(mcpFile);
-  mcp.mcpServers = { ...(mcp.mcpServers ?? {}), office: { command: node, args: [bridge], env: { OFFICE_PLATFORM: 'antigravity' } } };
+  // A question stays open until the user decides, for up to 12 hours. Without timeoutSeconds Antigravity ends every call after 3 minutes.
+  const wait = 12 * 3600;
+  mcp.mcpServers = { ...(mcp.mcpServers ?? {}), office: { command: node, args: [bridge], env: { OFFICE_PLATFORM: 'antigravity', OFFICE_WAIT_MS: String(wait * 1000) }, timeoutSeconds: wait + 600 } };
   writeJson(mcpFile, mcp);
   const hooksFile = path.join(root, '.agents', 'hooks.json');
   const hooks = readJson(hooksFile);

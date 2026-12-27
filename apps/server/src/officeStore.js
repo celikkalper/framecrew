@@ -73,24 +73,25 @@ export class OfficeStore {
     return false;
   }
 
-  requestApproval({ stageId, kind, title, body, options, media }) {
-    const approval = { id: randomUUID(), stageId: stageId ?? 'approval', kind: kind ?? 'plan', title, body: body ?? '', ...(options?.length ? { options } : {}), ...(media?.length ? { media } : {}) };
+  requestApproval({ stageId, kind, title, body, options, media, auto }) {
+    const approval = { id: randomUUID(), stageId: stageId ?? 'approval', kind: kind ?? 'plan', title, body: body ?? '', ...(options?.length ? { options } : {}), ...(media?.length ? { media } : {}), ...(auto ? { auto: true } : {}) };
     this.emit({ type: 'approval.requested', approval });
     this.asked.set(approval.id, this.now());
     return approval;
   }
 
   /** An approval can't be decided twice; returns false for an unknown or decided one. */
-  decide(approvalId, decision, { inChat = false } = {}) {
+  decide(approvalId, decision, { inChat = false, auto = false } = {}) {
     const entry = this.approvals.get(approvalId);
     if (!entry || entry.decision || entry.closed) return false;
     const clean = {
       approved: Boolean(decision?.approved),
       ...(typeof decision?.optionId === 'string' ? { optionId: decision.optionId } : {}),
       ...(typeof decision?.note === 'string' && decision.note.trim() ? { note: decision.note.trim().slice(0, 4000) } : {}),
+      ...(auto ? { auto: true } : {}),
     };
     // Nobody in the chat may be waiting any more: then the decision is kept and handed over with the chat's next office call.
-    const heard = inChat || Boolean(this.waiters.get(approvalId)?.size);
+    const heard = inChat || auto || Boolean(this.waiters.get(approvalId)?.size);
     this.emit({ type: 'approval.decided', approvalId, decision: clean, ...(heard ? {} : { heard: false }) });
     for (const resolve of this.waiters.get(approvalId) ?? []) resolve(clean);
     this.waiters.delete(approvalId);

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * MCP server (stdio) Claude Code uses to talk to the office. It reaches the office server over HTTP.
- * Long waits are sliced: if no decision arrives in 45 seconds the tool returns WAITING and Claude asks again.
+ * A question for an approval stays open until the user decides, so the chat goes on by itself. The office is asked in slices of 45 seconds;
+ * tools that allow no long calls get WAITING after the first slice and ask again.
  */
 import { randomUUID } from 'node:crypto';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -11,7 +12,11 @@ import { agentIdByName, agentIds } from './agentNames.js';
 import { serverUrl } from './config.js';
 import { platformIds, platformNames } from './platforms.js';
 
-const waitSlice = Number(process.env.OFFICE_WAIT_MS ?? 45_000);
+const waitSlice = 45_000;
+/** How long one question may stay open, by tool. Antigravity ends a call after 3 minutes unless its settings allow more; our setup writes both that and OFFICE_WAIT_MS. */
+const patience = { claude: 12 * 3_600_000, antigravity: 150_000 };
+/** A restart or update of the office does not end the question. */
+const absence = 5 * 60_000;
 /** This process serves one chat (or one tool window); the office keeps its jobs apart by this id. */
 const clientId = randomUUID();
 /** Which tool started this bridge: the setup names it, otherwise it is read from the MCP introduction. */
@@ -54,6 +59,26 @@ async function guarded(action, job) {
   }
 }
 
+const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+/** Asks for the decision until there is one. Progress tells the tool that the call is still alive. */
+async function waitForDecision(id, { signal, _meta, sendNotification }) {
+  const end = Date.now() + Number(process.env.OFFICE_WAIT_MS ?? patience[identity().platform] ?? waitSlice);
+  let answered = Date.now();
+  for (let progress = 1; ; progress += 1) {
+    let result = null;
+    try {
+      result = await call(`/approvals/${id}/wait?timeout=${Math.max(1, Math.min(waitSlice, end - Date.now()))}`, null, 'GET', signal);
+      answered = Date.now();
+    } catch (error) {
+      if (signal.aborted || Date.now() > Math.min(end, answered + absence)) throw error;
+      await pause(2000);
+    }
+    if (result && (result.status !== 'waiting' || Date.now() >= end)) return result;
+    if (_meta?.progressToken !== undefined) await sendNotification({ method: 'notifications/progress', params: { progressToken: _meta.progressToken, progress, message: 'Waiting for the decision on the office screen' } }).catch(() => {});
+  }
+}
+
 function describeDecision(result) {
   if (result.status === 'unknown') return 'This approval was not found. Ask again with office_request_approval.';
   if (result.status === 'closed') return 'The user took this job off the office screen. Stop, and ask in the chat whether to go on with it.';
@@ -62,10 +87,10 @@ function describeDecision(result) {
     return `WAITING: the user has not decided yet (approval id: ${result.approval.id}). Do no work; ask again with office_wait_approval, as often as needed. `
       + 'If you have to end your turn before the decision, first tell the user: decide on the office screen, then write "continue" here. When they do, call office_wait_approval before anything else.';
   }
-  const { approved, optionId, note } = result.decision;
+  const { approved, optionId, note, auto } = result.decision;
   const option = result.approval.options?.find((item) => item.id === optionId);
   return [
-    approved ? 'DECISION: APPROVED.' : 'DECISION: SENT BACK.',
+    auto ? 'DECISION: APPROVED by the user\'s setting "approve idea and script automatically". Go on without asking.' : approved ? 'DECISION: APPROVED.' : 'DECISION: SENT BACK.',
     option ? `Chosen option: ${option.title} (${option.id})` : null,
     note ? `User's note: ${note}` : approved ? null : 'No note was written; ask the user in the chat what should change.',
   ].filter(Boolean).join('\n');
@@ -175,8 +200,8 @@ server.registerTool('office_agent_status', {
 }, jobId));
 
 server.registerTool('office_request_approval', {
-  description: 'Asks the user for approval in the Founder\'s Room on the office screen and waits for the decision. Do not continue before a decision. '
-    + 'If it returns WAITING, ask again with office_wait_approval; if the user decides in the chat instead, use that decision AND close the card with office_resolve_approval.',
+  description: 'Asks the user for approval in the Founder\'s Room on the office screen and waits for the decision, for hours if need be. Do not continue before a decision. '
+    + 'If the call moves to the background, do nothing else and do not ask again; the decision arrives by itself. If it returns WAITING, ask again with office_wait_approval; if the user decides in the chat instead, use that decision AND close the card with office_resolve_approval.',
   inputSchema: {
     jobId,
     stageId: z.string(),
@@ -188,10 +213,10 @@ server.registerTool('office_request_approval', {
     media: z.array(z.string()).max(12).optional()
       .describe('Files to show on screen (under workspace/channels): finished video, thumbnails. Relative to the project root or absolute.'),
   },
-}, (input, { signal }) => guarded(async () => {
+}, (input, extra) => guarded(async () => {
   const { id, missingMedia } = await call('/approvals', input);
   const note = missingMedia ? `\nNote: ${missingMedia} file(s) could not be shown (missing or outside the channels folder).` : '';
-  return describeDecision(await call(`/approvals/${id}/wait?timeout=${waitSlice}`, null, 'GET', signal)) + note;
+  return describeDecision(await waitForDecision(id, extra)) + note;
 }));
 
 server.registerTool('office_resolve_approval', {
@@ -220,10 +245,10 @@ server.registerTool('office_wait_approval', {
   description: 'Asks again for the decision on an approval. Also call it first when the user comes back and writes "continue", "devam" or "I approved it": '
     + 'the decision made on the screen is kept until you ask. Without approvalId it is the last approval of the job.',
   inputSchema: { jobId, approvalId: z.string().optional() },
-}, ({ jobId, approvalId }, { signal }) => guarded(async () => {
+}, ({ jobId, approvalId }, extra) => guarded(async () => {
   const id = approvalId ?? (await call(`/approvals/latest${query({ jobId })}`, null, 'GET')).id;
   if (!id) return 'This job has not asked for an approval yet.';
-  return describeDecision(await call(`/approvals/${id}/wait?timeout=${waitSlice}`, null, 'GET', signal));
+  return describeDecision(await waitForDecision(id, extra));
 }, jobId));
 
 server.registerTool('office_finish_job', {

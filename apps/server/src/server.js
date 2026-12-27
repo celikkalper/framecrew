@@ -14,12 +14,13 @@ import { collectAll, readStatistics } from './statistics.js';
 import { refreshAll } from './youtubeStatus.js';
 import { channelsDir, listChannels } from './channels.js';
 import { applyModelToAgentFile, platformIds as platforms, toPlatform } from './platforms.js';
+import { listMedia } from './mediaList.js';
 import { releaseMedia, serveMedia, toMediaPath } from './media.js';
 import { createPromptLibrary } from './prompts.js';
 import { readRules, saveRules } from './rules.js';
 import { chooseVault, readVault } from '../../../scripts/notes.mjs';
 import { createVersionStore } from './versions.js';
-import { configFile as defaultConfigFile, configLanguage, readConfig, updateConfig } from './officeConfig.js';
+import { configFile as defaultConfigFile, autoApproves, configLanguage, readConfig, updateConfig } from './officeConfig.js';
 
 const maxBody = 5_000_000;
 
@@ -51,6 +52,9 @@ function send(response, status, body, origin) {
 }
 
 const version = (() => { try { return JSON.parse(readFileSync(path.join(projectRoot, 'package.json'), 'utf8')).version; } catch { return null; } })();
+
+/** The idea and the script of a video. Everything else (niche, credits, the finished video, uploads) is always asked. */
+const mayPassAlone = ({ kind, stageId }) => (kind === 'idea' && stageId === 'ideaApproval') || (kind === 'script' && stageId === 'scriptApproval');
 
 const text = (value, limit) => (typeof value === 'string' ? value.slice(0, limit) : '');
 
@@ -104,10 +108,10 @@ export function createOfficeServer(source, { configFile = defaultConfigFile, age
         setTimeout(() => process.exit(0), 100);
         return;
       }
-      if (request.method === 'GET' && url.pathname === '/config') return send(response, 200, readConfig(configFile), origin);
+      if (request.method === 'GET' && url.pathname === '/config') return send(response, 200, { ...readConfig(configFile), autoApprove: autoApproves(configFile) }, origin);
       if (request.method === 'POST' && url.pathname === '/config') {
-        const { language, providers, platform } = await readJson(request);
-        const saved = updateConfig({ language, providers, platform }, configFile);
+        const { language, providers, platform, autoApprove } = await readJson(request);
+        const saved = updateConfig({ language, providers, platform, autoApprove }, configFile);
         sendPlace();
         return send(response, 200, saved, origin);
       }
@@ -205,6 +209,12 @@ export function createOfficeServer(source, { configFile = defaultConfigFile, age
       if (request.method === 'GET' && url.pathname === '/jobs') return send(response, 200, { jobs: hub.list().map((job) => ({ id: job.id, title: hub.title(job), folder: hub.folder(job), finished: hub.finished(job) })) }, origin);
       const jobMatch = url.pathname.match(/^\/jobs\/(job-[0-9a-f]{6})$/);
       if (jobMatch && request.method === 'DELETE') return hub.remove(jobMatch[1]) ? send(response, 200, { ok: true }, origin) : send(response, 404, { error: 'Not found' }, origin);
+      if (request.method === 'GET' && url.pathname === '/media-list') {
+        // What a job has made so far; without a job folder, what the channel has.
+        const job = hub.list().find((item) => item.id === url.searchParams.get('jobId'));
+        const folder = job && hub.folder(job) ? path.resolve(projectRoot, hub.folder(job)) : path.resolve(channelsRoot, url.searchParams.get('channel') ?? '');
+        return send(response, 200, { items: listMedia(folder, { root: channelsRoot }) }, origin);
+      }
       if (request.method === 'GET' && url.pathname.startsWith('/media/')) {
         const headers = origin ? { 'access-control-allow-origin': origin, vary: 'Origin' } : {};
         return serveMedia(request, response, url.pathname.slice('/media/'.length), headers);
@@ -320,9 +330,14 @@ export function createOfficeServer(source, { configFile = defaultConfigFile, age
         })) : undefined;
         const requested = Array.isArray(body.media) ? body.media.slice(0, 12) : [];
         const media = requested.map((file) => toMediaPath(file)).filter(Boolean);
-        const approval = hub.forCaller(caller(request, body.jobId)).store.requestApproval({
-          stageId: text(body.stageId, 60), kind: text(body.kind, 30) || 'plan', title: text(body.title, 160) || 'Your approval is needed', body: text(body.body, 200_000), options, media,
+        const { store } = hub.forCaller(caller(request, body.jobId));
+        const stageId = text(body.stageId, 60);
+        const kind = text(body.kind, 30) || 'plan';
+        const auto = autoApproves(configFile) && mayPassAlone({ kind, stageId });
+        const approval = store.requestApproval({
+          stageId, kind, auto, title: text(body.title, 160) || 'Your approval is needed', body: text(body.body, 200_000), options, media,
         });
+        if (auto) store.decide(approval.id, { approved: true, optionId: approval.options?.[0]?.id }, { auto: true });
         return send(response, 200, { id: approval.id, media, missingMedia: requested.length - media.length }, origin);
       }
       if (request.method === 'GET' && url.pathname === '/approvals/pending') {

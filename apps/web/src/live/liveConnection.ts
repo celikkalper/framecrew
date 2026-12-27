@@ -1,3 +1,4 @@
+import type { MediaItem } from '../domain/media';
 import type { Statistics } from '../domain/statistics';
 import { t } from '../i18n/strings';
 import type { ApprovalDecision } from '../domain/types';
@@ -49,6 +50,12 @@ export function connectLive({ onStatus, onMessage }: Handlers): () => void {
 }
 
 export const mediaUrl = (file: string) => `${serverUrl}/media/${file.split('/').map(encodeURIComponent).join('/')}`;
+
+export async function loadMedia(jobId: string | null, channel: string | null): Promise<MediaItem[]> {
+  const response = await fetch(`${serverUrl}/media-list?${new URLSearchParams({ jobId: jobId ?? '', channel: channel ?? '' })}`);
+  if (!response.ok) throw new Error(`media ${response.status}`);
+  return ((await response.json()) as { items: MediaItem[] }).items;
+}
 
 export async function sendDecision(approvalId: string, decision: ApprovalDecision) {
   const response = await fetch(`${serverUrl}/approvals/${approvalId}/decision`, {

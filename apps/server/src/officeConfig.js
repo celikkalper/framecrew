@@ -34,6 +34,7 @@ export function updateConfig(patch, file = configFile) {
     const value = patch?.providers?.[key];
     if (choices[key].includes(value)) next.providers[key] = value;
   }
+  if (typeof patch?.autoApprove === 'boolean') next.autoApprove = patch.autoApprove;
   if (patch && 'activePrompt' in patch) {
     const prompt = patch.activePrompt;
     if (prompt === null) delete next.activePrompt;
@@ -46,4 +47,6 @@ export function updateConfig(patch, file = configFile) {
   return next;
 }
 
+/** The user lets the idea and the script of a video pass without a card. */
+export const autoApproves = (file = configFile) => readConfig(file).autoApprove === true;
 export const configLanguage = (file = configFile) => (readConfig(file).language === 'tr' ? 'tr' : 'en');
