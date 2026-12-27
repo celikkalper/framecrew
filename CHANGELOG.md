@@ -2,6 +2,11 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.34.1
+
+- **An update no longer gets stuck on changed files:** if you (or an agent) changed the same lines as the new version, your changes are saved in `workspace/backup/<old version>/`, the new version is installed, and the update names the files and what to write in the chat to add them again. Changes that fit the new version stay in place as before.
+- An office from 1.34.0 or earlier still has the old update script. FrameCrew Desktop 0.7.1 brings the new one first; without it, run `git fetch` and `git checkout origin/main -- scripts/update.mjs` once, then `npm run update`.
+
 ## 1.34.0
 
 - **No more "continue":** in Claude Code and Antigravity a question stays open until you decide on the office screen, and the chat goes on by itself. Only if the chat was closed or stopped meanwhile do you still write "continue" there. In Antigravity this counts from the first new chat after the update.

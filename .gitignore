@@ -13,6 +13,7 @@ workspace/office.config.json
 .mcp.json
 .DS_Store
 workspace/.versions/
+workspace/backup/
 workspace/prompts/
 workspace/library/
 workspace/agent-settings.json

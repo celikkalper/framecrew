@@ -21,6 +21,7 @@ function twoVersions(newFiles) {
   git(official, 'init', '-q', '-b', 'main');
   write(path.join(official, 'render.mjs'), lines());
   write(path.join(official, 'package-lock.json'), lines());
+  write(path.join(official, 'package.json'), '{"version":"1.0.0"}');
   git(official, 'add', '-A');
   git(official, 'commit', '-qm', 'one');
   git(official, 'clone', '-q', official, mine);
@@ -48,15 +49,54 @@ test('changes made in the folder are kept', async () => {
   assert.equal(git('stash', 'list'), '');
 });
 
-test('when the same lines changed, the folder is left exactly as it was', async () => {
+test('when the same lines changed, the new version is applied and the changes are in a backup', async () => {
+  const { mine, git, newest } = twoVersions({ 'render.mjs': lines({ 2: 'new' }), 'other.mjs': 'x' });
+  write(path.join(mine, 'render.mjs'), lines({ 2: 'mine' }));
+  write(path.join(mine, 'logo.bin'), Buffer.from([0, 255, 13, 10]));
+  git('add', 'logo.bin');
+  assert.deepEqual(await updateCode(mine), { status: 'updated', backup: 'workspace/backup/1.0.0', files: ['logo.bin', 'render.mjs'] });
+  assert.equal(git('rev-parse', 'HEAD'), newest);
+  assert.equal(read(path.join(mine, 'render.mjs')), lines({ 2: 'new' }));
+  assert.equal(git('status', '--porcelain', '--untracked-files=no'), '');
+  assert.equal(git('stash', 'list'), '');
+  const backup = path.join(mine, 'workspace/backup/1.0.0');
+  assert.equal(read(path.join(backup, 'render.mjs')), lines({ 2: 'mine' }));
+  assert.deepEqual(readFileSync(path.join(backup, 'logo.bin')), Buffer.from([0, 255, 13, 10]));
+  assert.match(read(path.join(backup, 'changes.patch')), /\+mine/);
+});
+
+test('changes the user committed are saved too, and an earlier backup stays', async () => {
+  const { mine, git, newest } = twoVersions({ 'render.mjs': lines({ 2: 'new' }) });
+  write(path.join(mine, 'workspace/backup/1.0.0/render.mjs'), 'earlier');
+  write(path.join(mine, 'render.mjs'), lines({ 2: 'mine' }));
+  git('commit', '-qam', 'my change');
+  const commit = git('rev-parse', 'HEAD');
+  write(path.join(mine, 'render.mjs'), lines({ 2: 'mine', 9: 'later' }));
+  assert.equal((await updateCode(mine)).backup, 'workspace/backup/1.0.0-2');
+  assert.equal(git('rev-parse', 'HEAD'), newest);
+  assert.equal(read(path.join(mine, 'workspace/backup/1.0.0/render.mjs')), 'earlier');
+  assert.equal(read(path.join(mine, 'workspace/backup/1.0.0-2/render.mjs')), lines({ 2: 'mine', 9: 'later' }));
+  assert.equal(git('rev-parse', `backup-1.0.0-2-${commit.slice(0, 7)}`), commit);
+});
+
+test('when the changes cannot be saved, the folder is left exactly as it was', async () => {
   const { mine, git } = twoVersions({ 'render.mjs': lines({ 2: 'new' }), 'other.mjs': 'x' });
   const start = git('rev-parse', 'HEAD');
   write(path.join(mine, 'render.mjs'), lines({ 2: 'mine' }));
+  write(path.join(mine, 'workspace'), 'a file where the backup folder should be');
   assert.deepEqual(await updateCode(mine), { status: 'conflict', files: ['render.mjs'] });
   assert.equal(read(path.join(mine, 'render.mjs')), lines({ 2: 'mine' }));
   assert.equal(git('rev-parse', 'HEAD'), start);
   assert.equal(git('stash', 'list'), '');
   assert.equal(existsSync(path.join(mine, 'other.mjs')), false);
+});
+
+test('a file brought from the new version beforehand is not a change of the user', async () => {
+  const { mine, git } = twoVersions({ 'render.mjs': lines({ 2: 'new' }) });
+  git('fetch', '-q');
+  git('checkout', 'origin/main', '--', 'render.mjs');
+  assert.deepEqual(await updateCode(mine), { status: 'updated' });
+  assert.equal(git('status', '--porcelain'), '');
 });
 
 test('package-lock.json never stops an update, and other changes stay', async () => {
