@@ -8,6 +8,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, openAsBlob, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { finalVideo, nameFinalVideo } from './finalVideo.js';
 import { connectionSlug, secretsDir } from './youtube.js';
 
 const graph = 'https://graph.facebook.com/v26.0';
@@ -94,11 +95,11 @@ export function readPost(folder) {
   if (text.length > 2200) throw new InstagramError('longText');
   const aiLabel = publish.aiLabel ?? own.aiLabel;
   if (typeof aiLabel !== 'boolean') throw new InstagramError('aiLabel');
-  const video = path.join(folder, 'output', 'video.mp4');
+  const video = finalVideo(folder);
   const pictures = existsSync(path.join(folder, 'output')) ? readdirSync(path.join(folder, 'output')).filter((name) => /^\d{2}\.jpg$/.test(name)).sort().map((name) => path.join(folder, 'output', name)) : [];
   const drawn = post && post.format !== 'reel-cover' ? post.format : null;
   if (!drawn) {
-    if (!existsSync(video)) throw new InstagramError('noVideo');
+    if (!video) throw new InstagramError('noVideo');
     const story = publish.format === 'story';
     if (!story && !text) throw new InstagramError('noText');
     const cover = [publish.cover, 'covers/output/01.jpg', publish.thumbnail].find((item) => typeof item === 'string' && /\.jpe?g$/i.test(item) && !item.includes('..') && existsSync(path.join(folder, item)));
@@ -128,6 +129,7 @@ export async function postFolder(folder, { slug, open, fetchImpl = fetch, say = 
   if (existsSync(path.join(folder, 'posted.json')) || readJson(path.join(folder, 'marked.json'))?.status === 'published') throw new InstagramError('already');
   const connection = readConnection(slug);
   if (!connection) throw new InstagramError('notConnected');
+  nameFinalVideo(folder); // now, so that the open office does not rename it while it goes out
   const plan = readPost(folder);
   const api = createApi(connection.token, fetchImpl);
   const { id } = connection.account;

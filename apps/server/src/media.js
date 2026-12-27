@@ -2,6 +2,7 @@ import { createReadStream, existsSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { pipeline } from 'node:stream';
 import { projectRoot } from './config.js';
+import { finalVideo } from './finalVideo.js';
 
 export const channelsDir = path.join(projectRoot, 'workspace', 'channels');
 
@@ -15,7 +16,9 @@ const types = {
  */
 export function toMediaPath(file, root = channelsDir) {
   if (typeof file !== 'string' || !file.trim()) return null;
-  const absolute = path.isAbsolute(file) ? file : path.resolve(projectRoot, file);
+  let absolute = path.isAbsolute(file) ? file : path.resolve(projectRoot, file);
+  // An approval card may still name output/video.mp4 or an earlier title.
+  if (/[\\/]output[\\/](?!video-draft)[^\\/]+\.mp4$/i.test(absolute) && !existsSync(absolute)) absolute = finalVideo(path.resolve(absolute, '..', '..')) ?? absolute;
   if (!existsSync(absolute) || !types[path.extname(absolute).toLowerCase()]) return null;
   const real = realpathSync(absolute);
   const base = existsSync(root) ? realpathSync(root) : root;

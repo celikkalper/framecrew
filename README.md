@@ -151,7 +151,7 @@ The scriptwriter plans each video (`treatment.md`: hook type, structure, pacing,
 - **Statistics:** the second tab shows how the connected channels are doing, together or one by one: subscribers, views, watch time, estimated revenue and the change against the period before, day by day, and the videos that did better than the channel's usual. It uses neither the AI quota nor credits.
 - **Phone notifications:** "Turn on notifications" in the calendar; the phone reminds you before every publish time and tells you when a card waits for you. It needs only the free ntfy app and a code, no account.
 - **Memory:** each channel's `memory.md` holds your standing decisions and is read at the start of every job.
-- **Obsidian (optional):** set `"obsidian": { "vault": "<your vault>" }` in `workspace/office.config.json` (or say "Ofis ayarları"), or choose the vault in FrameCrew Desktop under Settings, and the open office keeps the notes in your vault both ways, every two minutes. The rules are there too: `rules/general.md` for all agents and a note for each one (`rules/scriptwriter.md`...) show the built-in rules, and you write your own below them. `npm run notes -- sync` does it at once; `"autoSync": false` next to `vault` turns the automatic sync off. A note deleted on one side stays on the other. Two offices need two names: `"folder": "FrameCrew-Claude"`.
+- **Obsidian (optional):** set `"obsidian": { "vault": "<your vault>" }` in `workspace/office.config.json` (or say "Ofis ayarları"), or choose the vault in FrameCrew Desktop under Settings, and the open office keeps the notes in your vault both ways, every two minutes. The calendar of all channels is there as `Calendar.md`, with a copy of the files behind it as a backup. The rules are there too: `rules/general.md` for all agents and a note for each one (`rules/scriptwriter.md`...) show the built-in rules, and you write your own below them. `npm run notes -- sync` does it at once; `"autoSync": false` next to `vault` turns the automatic sync off. A note deleted on one side stays on the other. Two offices need two names: `"folder": "FrameCrew-Claude"`.
 
 ## Gemini CLI and Antigravity
 
@@ -257,7 +257,7 @@ Claude Desktop (your account)
 - `apps/web`: the office screen (React, Tailwind CSS, shadcn/ui, three.js). Without the server it runs a sample job so you can try it.
 - `apps/server`: the local office server, Claude Code hook receiver, the `office` MCP bridge, restore points, master prompts and the YouTube client.
 - `apps/render/post.mjs`: draws Instagram posts from `post.json` (`npm run post`), with real type and no credits.
-- `apps/render`: the Remotion template that joins scenes, voice and captions into `output/video.mp4` and `captions.srt`.
+- `apps/render`: the Remotion template that joins scenes, voice and captions into one video in `output/`, named after its title, and `captions.srt`.
 - `setup/claude`: the agents, permissions and hooks that `Set up office` copies into `.claude/`.
 - `workspace/channels/<channel>`: your channels. This folder is never committed.
 

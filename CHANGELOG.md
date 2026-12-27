@@ -2,6 +2,12 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.31.0
+
+- **The finished video is named after its title:** once the title is there, `output/video.mp4` becomes `output/<title>.mp4`. There is only one file, so it takes no extra space, and a new render or a new title replaces it. Uploading, the calendar, Instagram and the approval cards find it by itself. Videos finished earlier are renamed too.
+- **The calendar in Obsidian:** the vault now has `Calendar.md`, the calendar of all channels with dates, states and links to the scripts, and a copy of the files behind the calendar and the videos. A new or emptied office folder is filled again from them.
+- **Rendering:** a video made only of pictures, without a voice, no longer stops at the check of its visuals. `npm run check` works by itself again.
+
 ## 1.30.2
 
 - **Closing the office:** `npm run office:stop` closes only the office of its own folder. In a folder whose office had never been opened it could close the office of another folder at the usual address.

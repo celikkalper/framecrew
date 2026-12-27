@@ -151,7 +151,7 @@ Senaryo yazarı her videoyu planlar (`treatment.md`: açılış tipi, yapı, tem
 - **Takvim:** ofis ekranının ilk sekmesi bütün kanalların yayın tarihlerini, boş yayın günlerini ve ilgilenmen gerekenleri gösterir. Planlarındaki tarihleri almak için bir kez `Takvimi doldur` yaz; `YouTube'dan yenile` yüklenen videoların gerçek durumunu okur, orada hiçbir şeyi değiştirmez.
 - **İstatistik:** ikinci sekme bağlı kanalların durumunu birlikte ya da tek tek gösterir: abone, izlenme, izlenme süresi, tahmini gelir, önceki döneme göre değişim, gün gün çizgi ve kanalın ortalamasını geçen videolar. Yapay zekâ kotası da kredi de harcamaz.
 - **Telefon bildirimleri:** takvimdeki "Bildirimleri aç" düğmesi; telefonun her yayından önce hatırlatır, onayın beklenince haber verir. Yalnızca ücretsiz ntfy uygulaması ve bir kod gerekir, hesap gerekmez.
-- **Obsidian (isteğe bağlı):** `workspace/office.config.json` içine `"obsidian": { "vault": "<kasan>" }` yaz (ya da `Ofis ayarları` de ya da kasayı FrameCrew Desktop'ta Ayarlar'dan seç), açık ofis notları iki dakikada bir kasanla iki yönlü eşitler. Kurallar da oradadır: bütün ajanlar için `rules/general.md`, her ajan için kendi notu (`rules/scriptwriter.md` gibi) hazır kuralları gösterir; kendi kurallarını altına yazarsın. `npm run notes -- sync` hemen eşitler; `vault` yanına `"autoSync": false` yazarsan otomatik eşitleme kapanır. Bir tarafta silinen not diğer tarafta kalır. İki ofis varsa klasör adları farklı olmalı: `"folder": "FrameCrew-Claude"`.
+- **Obsidian (isteğe bağlı):** `workspace/office.config.json` içine `"obsidian": { "vault": "<kasan>" }` yaz (ya da `Ofis ayarları` de ya da kasayı FrameCrew Desktop'ta Ayarlar'dan seç), açık ofis notları iki dakikada bir kasanla iki yönlü eşitler. Bütün kanalların takvimi de `Calendar.md` notu olarak oradadır; takvimin arkasındaki dosyaların bir kopyası da yedek olarak durur. Kurallar da oradadır: bütün ajanlar için `rules/general.md`, her ajan için kendi notu (`rules/scriptwriter.md` gibi) hazır kuralları gösterir; kendi kurallarını altına yazarsın. `npm run notes -- sync` hemen eşitler; `vault` yanına `"autoSync": false` yazarsan otomatik eşitleme kapanır. Bir tarafta silinen not diğer tarafta kalır. İki ofis varsa klasör adları farklı olmalı: `"folder": "FrameCrew-Claude"`.
 
 ## Gemini CLI ve Antigravity
 
@@ -256,7 +256,7 @@ Claude Desktop (senin hesabın)
 
 - `apps/web`: ofis ekranı (React, Tailwind CSS, shadcn/ui, three.js). Sunucu yokken örnek bir işi oynatır, böylece deneyebilirsin.
 - `apps/server`: yerel ofis sunucusu, Claude Code hook alıcısı, `office` MCP köprüsü, sürüm noktaları, master prompt'lar ve YouTube istemcisi.
-- `apps/render`: sahneleri, sesi ve altyazıyı `output/video.mp4` ve `captions.srt` olarak birleştiren Remotion şablonu.
+- `apps/render`: sahneleri, sesi ve altyazıyı `output/` içinde video başlığının adını taşıyan tek bir videoda ve `captions.srt` dosyasında birleştiren Remotion şablonu.
 - `setup/claude`: `Ofisi kur` komutunun `.claude/` klasörüne kopyaladığı ajanlar, izinler ve hook'lar.
 - `workspace/channels/<kanal>`: senin kanalların. Bu klasör depoya hiç girmez.
 

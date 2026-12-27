@@ -6,6 +6,8 @@ import { configFile, readConfig } from './officeConfig.js';
 import { readCalendar, videoPath } from './calendar.js';
 import { channelsDir } from './channels.js';
 import { removeDrafts } from './drafts.js';
+import { nameFinalVideo } from './finalVideo.js';
+import { releaseMedia } from './media.js';
 import { postDue } from './instagram.js';
 import { createPhone } from './phone.js';
 import { OfficeHub } from './officeHub.js';
@@ -66,7 +68,15 @@ function syncVault() {
     ruleProblems = synced?.problems ?? [];
   } catch (error) { console.error(`Notes were not synced: ${error.message}`); }
 }
+/** Finished videos get the name of their title as soon as there is one, also those of agents that forgot it. */
+function nameVideos() {
+  for (const { channel, video } of readCalendar().items) {
+    if (!video) continue;
+    try { nameFinalVideo(path.join(channelsDir, channel, videoPath(video)), { release: releaseMedia }); } catch (error) { console.error(`The video was not renamed: ${error.message}`); }
+  }
+}
 const everyTwoMinutes = () => {
+  nameVideos();
   void updates.check();
   void keepCalendar();
   syncVault();

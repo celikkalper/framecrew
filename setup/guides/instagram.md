@@ -5,7 +5,7 @@ For the Instagram strategist, copywriter, post designer and quality checker. Fac
 ## What Instagram rewards
 
 - Its head Adam Mosseri names three signals: watch time, likes and **sends** (someone passing the post on in a message). Likes count more with followers, sends more with people who do not follow yet. Ask of every post: who would send this to whom, and why?
-- **Original work.** Accounts that mostly post what others made are not recommended (Reels, and since 30 April 2026 also pictures and carousels). A visible watermark of another app hurts a Reel: always use the office's own `output/video.mp4`, never a download from TikTok or YouTube.
+- **Original work.** Accounts that mostly post what others made are not recommended (Reels, and since 30 April 2026 also pictures and carousels). A visible watermark of another app hurts a Reel: always use the office's own finished video in `output/`, never a download from TikTok or YouTube.
 - **AI label.** Since 2 December 2026 realistic AI-made pictures, videos and voices without the label are not recommended. The test: could someone reasonably take it for a real photo, video or recording? Then switch the label on when posting. Drawn, painted or clearly unreal pictures do not need it. An AI voice that sounds human does.
 - Reels over 3 minutes are not recommended to people who do not follow.
 

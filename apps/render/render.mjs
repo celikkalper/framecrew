@@ -6,6 +6,7 @@
 //   --no-cache  rebuild the Remotion bundle even if the code did not change
 // Reads scenes.json (and sound.json, if the sound designer wrote one) in the video folder;
 // joins visuals, voice, music and effects into output/video.mp4 and output/captions.srt.
+// Once publish.json has a title, the finished video is called output/<title>.mp4 instead (apps/server/src/finalVideo.js).
 import { bundle } from '@remotion/bundler';
 import { nodeReader } from '@remotion/media-parser/node';
 import { parseMedia } from '@remotion/media-parser';
@@ -16,6 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { msg } from '../../scripts/lang.mjs';
+import { nameFinalVideo } from '../server/src/finalVideo.js';
 import { readPorts } from '../server/src/ports.js';
 import { putInPlace } from './putInPlace.mjs';
 import { waitForTurn } from './renderQueue.mjs';
@@ -304,10 +306,11 @@ try {
   await report({ phase: 'failed', percent: 100, message });
   fail(`${message} (${error.code ?? error.message})`);
 }
+const doneFile = draft ? finalFile : nameFinalVideo(videoDir) ?? finalFile;
 try {
   const check = await checkVideo(videoDir, { draft, targetLoudness });
   console.log(`Measured: ${check.verdict}, ${check.findings.length} finding(s). See output/check/report.md`);
   for (const { level, id, at, text } of check.findings) console.log(`  ${level} [${id}]${at === undefined ? '' : ` ${at}s`} ${text}`);
 } catch (error) { console.log(`The video could not be measured (${String(error.message).split('\n')[0].slice(0, 160)}).`); }
-console.log(`Done in ${Math.round((Date.now() - startedAt) / 1000)}s: ${finalFile}`);
+console.log(`Done in ${Math.round((Date.now() - startedAt) / 1000)}s: ${doneFile}`);
 await report({ phase: 'done', percent: 100, elapsedSeconds: (Date.now() - startedAt) / 1000 });

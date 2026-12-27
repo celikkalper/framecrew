@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, s
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crc32, deflateSync } from 'node:zlib';
+import { finalVideo, nameFinalVideo } from '../server/src/finalVideo.js';
 import { readPorts } from '../server/src/ports.js';
 import { msg } from '../../scripts/lang.mjs';
 import { tooShort } from '../../scripts/readingTime.mjs';
@@ -37,6 +38,7 @@ export async function runFfmpeg(args) { await loadFfmpeg(); return ff('ffmpeg', 
 
 /** Decodes the video in one pass and hands over every small frame. */
 export async function eachFrame(file, { fps, width, height, pixelFormat }, onFrame) {
+  await loadFfmpeg();
   const bytes = width * height * (pixelFormat === 'gray' ? 1 : 3);
   const child = ff('ffmpeg', ['-v', 'error', '-i', file, '-an', '-r', String(fps), '-vf', `scale=${width}:${height}`, '-pix_fmt', pixelFormat, '-c:v', 'rawvideo', '-f', 'image2pipe', '-'], { buffer: false });
   let rest = Buffer.alloc(0);
@@ -220,7 +222,7 @@ const clock = (value) => `${Math.floor(value / 60)}:${(value % 60).toFixed(1).pa
 
 export async function checkVideo(videoDir, { draft = false, targetLoudness = DEFAULT_LOUDNESS } = {}) {
   await loadFfmpeg();
-  const file = path.join(videoDir, 'output', draft ? 'video-draft.mp4' : 'video.mp4');
+  const file = draft ? path.join(videoDir, 'output', 'video-draft.mp4') : finalVideo(videoDir) ?? path.join(videoDir, 'output', 'video.mp4');
   if (!existsSync(file)) throw new Error(`File not found: ${file}`);
   const plan = existsSync(path.join(videoDir, 'scenes.json')) ? JSON.parse(readFileSync(path.join(videoDir, 'scenes.json'), 'utf8')) : {};
   const srtFile = path.join(videoDir, 'output', 'captions.srt');
@@ -335,19 +337,22 @@ export async function checkVideo(videoDir, { draft = false, targetLoudness = DEF
   return result;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+async function main() {
   const args = process.argv.slice(2);
   const folder = args.find((arg) => !arg.startsWith('--'));
   if (!folder) { console.error('Usage: npm run check -- "<video folder>" [--draft]'); process.exit(1); }
   const videoDir = path.resolve(folder);
-  const draft = args.includes('--draft') || !existsSync(path.join(videoDir, 'output', 'video.mp4'));
+  const draft = args.includes('--draft') || !nameFinalVideo(videoDir);
   const result = await checkVideo(videoDir, { draft }).catch((error) => { console.error(error.message); process.exit(1); });
   console.log(readFileSync(path.join(videoDir, 'output', 'check', 'report.md'), 'utf8'));
   // If the last render had failed and this file is newer, the video was finished another way: the office screen should say so.
-  const madeAt = statSync(path.join(videoDir, 'output', draft ? 'video-draft.mp4' : 'video.mp4')).mtimeMs;
+  const madeAt = statSync(draft ? path.join(videoDir, 'output', 'video-draft.mp4') : finalVideo(videoDir)).mtimeMs;
   await fetch(`http://127.0.0.1:${readPorts(fileURLToPath(new URL('../..', import.meta.url))).server}/render-progress`, {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ phase: 'done', draft, video: path.basename(videoDir), folder: videoDir, madeAt }), signal: AbortSignal.timeout(1500),
   }).catch(() => {});
   process.exitCode = result.verdict === 'FAIL' ? 2 : 0;
 }
+
+// Not awaited here: visuals.mjs imports this file, and the two would wait for each other.
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) void main();

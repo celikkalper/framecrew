@@ -13,6 +13,7 @@
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { channelName, channelsDir } from './channels.js';
+import { finalVideo } from './finalVideo.js';
 import { findVideo, isPost, platformFolders, videoFolders } from './videoFolders.js';
 import { nextSlots, normalizeSchedule, zonedInstant } from './schedule.js';
 
@@ -114,7 +115,8 @@ function readVideo(slug, { dir, name, kind }, now, uploads) {
   const drawn = existsSync(file('output', '01.jpg'));
   const post = readJson(file('post.json'));
   const format = kind !== 'instagram' ? null : post?.format === 'reel-cover' ? 'reel' : postFormats.find((item) => item === (post?.format ?? publish?.format)) ?? 'reel';
-  const state = videoState({ publish, upload, youtube, posted, mark, rendered: existsSync(file('output', 'video.mp4')) || (drawn && format !== 'reel'), scripted: existsSync(file('script.md')) || Boolean(post), undrawn: Boolean(post) && !drawn && !existsSync(file('output', 'video.mp4')) }, now);
+  const finished = finalVideo(dir) !== null;
+  const state = videoState({ publish, upload, youtube, posted, mark, rendered: finished || (drawn && format !== 'reel'), scripted: existsSync(file('script.md')) || Boolean(post), undrawn: Boolean(post) && !drawn && !finished }, now);
   // Approved for its time: the office posts it, or could not and says why.
   if (auto && !mark && state.at) state.status = auto.problem ? 'notPosted' : 'scheduled';
   const cover = [publish?.thumbnail, 'covers/cover-1.png', 'output/01.jpg'].find((item) => typeof item === 'string' && !item.includes('..') && existsSync(file(item)));

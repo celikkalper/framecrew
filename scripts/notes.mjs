@@ -4,14 +4,17 @@
 // The vault is set in workspace/office.config.json: { "obsidian": { "vault": "C:/Users/me/Notes", "folder": "Framecrew" } }
 // The office does the same by itself every two minutes while it is open ("autoSync": false in "obsidian" turns that off).
 // The user's own rules (workspace/agent-settings.json) are kept the same way as notes in the folder "rules" (apps/server/src/ruleNotes.js).
-// Only .md files are synced (never audio, video or pictures). Nothing is ever deleted: a note deleted on one side stays on the
+// The vault also gets the calendar as a note and a copy of the files behind it (apps/server/src/vaultData.js).
+// Of the notes only .md files are synced (never audio, video or pictures). Nothing is ever deleted: a note deleted on one side stays on the
 // other and is not brought back until it changes there. When a note changed on both sides
 // since the last sync, the project's version is kept and the vault's version is saved next to it as "<name> (vault).md".
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { finalVideo } from '../apps/server/src/finalVideo.js';
 import { ruleFolder, syncRules } from '../apps/server/src/ruleNotes.js';
+import { calendarNote, isCalendarNote, syncData, writeCalendarNote } from '../apps/server/src/vaultData.js';
 import { videoFolders } from '../apps/server/src/videoFolders.js';
 import { msg } from './lang.mjs';
 
@@ -41,7 +44,7 @@ function writeIndex(channelsDir, target) {
     if (!channel.isDirectory()) continue;
     const rows = videoFolders(path.join(channelsDir, channel.name)).map(({ name, dir, kind }) => {
       const publish = readJson(path.join(dir, 'publish.json'), {});
-      const status = existsSync(path.join(dir, 'upload.json')) || existsSync(path.join(dir, 'posted.json')) || existsSync(path.join(dir, 'marked.json')) ? 'uploaded' : existsSync(path.join(dir, 'output', 'video.mp4')) ? 'rendered' : existsSync(path.join(dir, 'script.md')) ? 'script' : 'idea';
+      const status = existsSync(path.join(dir, 'upload.json')) || existsSync(path.join(dir, 'posted.json')) || existsSync(path.join(dir, 'marked.json')) ? 'uploaded' : finalVideo(dir) ? 'rendered' : existsSync(path.join(dir, 'script.md')) ? 'script' : 'idea';
       const link = existsSync(path.join(dir, 'script.md')) ? `[[videos/${name}/script\\|${publish.title ?? name}]]` : (publish.title ?? name);
       return `| ${link} | ${kind} | ${status} | ${publish.publishAt ?? ''} |`;
     });
@@ -69,6 +72,7 @@ export function syncNotes(projectDir, vaultDir, state = {}, { dryRun = false, se
   const projectFiles = markdownFiles(projectDir);
   const channelCalledRules = existsSync(path.join(projectDir, ruleFolder));
   const vaultFiles = markdownFiles(vaultDir).filter((file) => channelCalledRules || !file.startsWith(`${ruleFolder}/`));
+  if (isCalendarNote(path.join(vaultDir, calendarNote)) && vaultFiles.includes(calendarNote)) vaultFiles.splice(vaultFiles.indexOf(calendarNote), 1); // generated in the vault
   // An empty side was not emptied note by note (a new vault folder, a fresh copy of the office): fill it again.
   const canForget = projectFiles.length > 0 && vaultFiles.length > 0;
   const fresh = (file) => settledMs > 0 && existsSync(file) && Date.now() - statSync(file).mtimeMs < settledMs;
@@ -134,14 +138,16 @@ export function syncOffice(officeRoot, obsidian, options = {}) {
   // A channel folder of that name (made before 1.30.0) keeps its place in the vault.
   const { language } = readJson(path.join(officeRoot, 'workspace', 'office.config.json'), {});
   const rules = existsSync(path.join(channelsDir, ruleFolder)) ? null : syncRules(officeRoot, target, notes.state, { ...options, language });
-  const both = (key) => [...notes[key], ...(rules?.[key] ?? [])];
-  const result = { copiedToVault: both('copiedToVault'), copiedToProject: both('copiedToProject'), conflicts: both('conflicts'), problems: rules?.problems ?? [], state: rules?.state ?? notes.state };
+  const data = syncData(channelsDir, target, rules?.state ?? notes.state, options);
+  const both = (key) => [...notes[key], ...(rules?.[key] ?? []), ...(data[key] ?? [])];
+  const result = { copiedToVault: both('copiedToVault'), copiedToProject: both('copiedToProject'), conflicts: both('conflicts'), problems: rules?.problems ?? [], state: data.state };
   if (!options.dryRun) {
     if (JSON.stringify(before) !== JSON.stringify(result.state)) {
       mkdirSync(path.dirname(stateFile), { recursive: true });
       writeFileSync(stateFile, `${JSON.stringify(result.state, null, 2)}\n`);
     }
     writeIndex(channelsDir, target);
+    writeCalendarNote(channelsDir, target, { language });
   }
   return { ...result, target, toCompare: vaultCopies(target) };
 }

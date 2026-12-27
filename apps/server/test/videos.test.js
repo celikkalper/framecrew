@@ -39,7 +39,8 @@ test('tidy moves the Shorts with their plan, restore points and vault notes, and
   assert.equal(json(root, 'workspace/.versions/points/1.json').folder, 'hatch/videos/spino/shorts/spino-short-1');
   assert.equal(json(root, 'workspace/.versions/points/2.json').folder, 'hatch/videos/spino');
   const next = syncOffice(root, obsidian);
-  assert.deepEqual([next.copiedToVault, next.copiedToProject, next.conflicts], [[], [], []]);
+  // Only the calendar entry changed: it names the new place.
+  assert.deepEqual([next.copiedToVault, next.copiedToProject, next.conflicts], [['hatch/planned.json'], [], []]);
   assert.equal(existsSync(path.join(channel, 'videos', 'spino-short-1')), false);
   assert.ok(existsSync(path.join(root, 'vault/Framecrew/hatch/videos/spino/shorts/spino-short-1/script.md')));
   assert.deepEqual(tidyChannel(root, channel).moved, [{ from: 'spino-short-2', to: 'spino/shorts/spino-short-2' }]);
@@ -59,7 +60,7 @@ test('share gives each platform the file and its own text, and keeps what was ad
   const source = path.join(channel, 'videos', 'shorts', 'egg');
   shareVideo(source, ['instagram', 'tiktok']);
   const reel = path.join(channel, 'videos', 'instagram', 'egg');
-  assert.equal(readFileSync(path.join(reel, 'output', 'video.mp4'), 'utf8'), 'film');
+  assert.equal(readFileSync(path.join(reel, 'output', 'The egg.mp4'), 'utf8'), 'film');
   assert.deepEqual([json(reel, 'publish.json').title, json(reel, 'publish.json').madeFrom], ['The egg', 'videos/shorts/egg']);
   assert.match(readFileSync(path.join(reel, 'publish.md'), 'utf8'), /Look closer[\s\S]*#egg #dino/);
   writeFileSync(path.join(reel, 'publish.json'), JSON.stringify({ ...json(reel, 'publish.json'), publishAt: '2027-01-02T10:00:00Z' }));

@@ -7,6 +7,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { finalVideo, nameFinalVideo } from '../apps/server/src/finalVideo.js';
 import { readPorts } from '../apps/server/src/ports.js';
 import { channelOfVideo, isPost, platformFolders, rightPlace, videoFolders } from '../apps/server/src/videoFolders.js';
 import { msg } from './lang.mjs';
@@ -72,8 +73,8 @@ export function shareVideo(videoDir, platforms) {
   const channelDir = channelOfVideo(videoDir);
   const group = path.dirname(path.resolve(videoDir));
   const base = platformFolders.includes(path.basename(group)) ? path.dirname(group) : path.join(channelDir, 'videos');
-  const video = path.join(videoDir, 'output', 'video.mp4');
-  if (!existsSync(video)) throw new Error(msg('output/video.mp4 yok; önce son render alınmalı.', 'output/video.mp4 is missing; the final render comes first.'));
+  const video = finalVideo(videoDir);
+  if (!video) throw new Error(msg('Bitmiş video yok; önce son render alınmalı.', 'There is no finished video; the final render comes first.'));
   const publish = readJson(path.join(videoDir, 'publish.json'), {});
   return platforms.map((platform) => {
     const dir = path.join(base, platform, path.basename(videoDir));
@@ -88,6 +89,7 @@ export function shareVideo(videoDir, platforms) {
     writeJson(path.join(dir, 'publish.json'), { ...before, title, platform, madeFrom: path.relative(channelDir, path.resolve(videoDir)).split(path.sep).join('/'), ...(text ? { text } : {}), ...(cover ? { thumbnail: cover } : {}) });
     const lines = text === undefined ? [] : typeof text === 'string' ? [text] : Object.entries(text).map(([key, value]) => `**${key}**\n\n${Array.isArray(value) ? value.join(' ') : value}\n`);
     writeFileSync(path.join(dir, 'publish.md'), [`# ${title}`, '', ...(lines.length ? lines : [msg('Bu platform için metin yok; publish.json içindeki "platforms" alanına eklenmeli.', 'No text for this platform yet; it belongs under "platforms" in publish.json.')]), ''].join('\n'));
+    nameFinalVideo(dir);
     return dir;
   });
 }

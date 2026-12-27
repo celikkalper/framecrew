@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { projectRoot } from './config.js';
+import { finalVideo, RECORD } from './finalVideo.js';
 import { isVideoFolder, platformFolders } from './videoFolders.js';
 
 /**
@@ -43,8 +44,10 @@ export function createVersionStore({
 
   const relativeFolder = (absolute) => path.relative(channelsDir, absolute).split(path.sep).join('/');
 
-  /** What already happened on Instagram cannot be undone by going back, and forgetting it could post it twice. */
-  const outside = ['autopost.json', 'posting.json', 'posted.json'];
+  /** What already happened on Instagram cannot be undone by going back, and forgetting it could post it twice. The finished video stays too, and with it the note of its name. */
+  const outside = ['autopost.json', 'posting.json', 'posted.json', RECORD];
+  /** The finished video under its title is a render like output/video.mp4. */
+  const isNamedRender = (file) => /\.mp4$/i.test(file) && path.basename(path.dirname(file)) === 'output' && finalVideo(path.resolve(file, '..', '..')) === file;
   /** The Shorts in a long video's folder are videos of their own with their own points: going back in the long video leaves them alone. */
   function walk(root) {
     const own = isVideoFolder(relativeFolder(root));
@@ -54,7 +57,7 @@ export function createVersionStore({
         if (entry.name.startsWith('.') || (own && current === root && entry.isDirectory() && platformFolders.includes(entry.name))) continue;
         const full = path.join(current, entry.name);
         if (entry.isDirectory()) visit(full);
-        else if (entry.isFile() && !outside.includes(entry.name) && !isRender(path.relative(channelsDir, full).split(path.sep).join('/'), statSync(full).size)) files.push(full);
+        else if (entry.isFile() && !outside.includes(entry.name) && !isRender(path.relative(channelsDir, full).split(path.sep).join('/'), statSync(full).size) && !isNamedRender(full)) files.push(full);
       }
     };
     visit(root);

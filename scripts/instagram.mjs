@@ -40,7 +40,7 @@ const reasons = {
   hashtags: msg('Instagram en fazla 5 etikete izin veriyor.', 'Instagram allows at most 5 hashtags.'),
   longText: msg('Açıklama 2.200 karakterden uzun.', 'The caption is longer than 2,200 characters.'),
   aiLabel: msg('publish.json içinde aiLabel (true ya da false) yok; yapay zekâ etiketi bilinmeden paylaşılmaz.', 'publish.json has no aiLabel (true or false); nothing is posted without knowing about the AI label.'),
-  noVideo: msg('output/video.mp4 yok.', 'output/video.mp4 is missing.'),
+  noVideo: msg('Bitmiş video yok; önce son render alınmalı.', 'There is no finished video; the final render comes first.'),
   notDrawn: msg('Kareler çizilmemiş ya da sayısı post.json ile aynı değil: npm run post -- render "<gönderi klasörü>"', 'The slides are not drawn or do not match post.json: npm run post -- render "<post folder>"'),
   slides: msg('Carousel 2 ile 10 kare arasında olmalı.', 'A carousel has 2 to 10 slides.'),
   noDate: msg('Yayın zamanı yok: npm run schedule -- set "<kanal klasörü>" "<gönderi klasörü>"', 'There is no publish time: npm run schedule -- set "<channel folder>" "<post folder>"'),

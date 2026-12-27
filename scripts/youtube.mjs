@@ -2,7 +2,7 @@
 //   npm run youtube -- connect "<channel folder>"  connects that channel's own YouTube account (opens Google in the browser); every channel keeps its own connection
 //   npm run youtube -- status                  lists every channel connection; with "<channel folder>" it checks that one live
 //   npm run youtube -- brand "<channel folder>"  puts brand/banner.png, description and keywords from brand/brand.json on the channel
-//   npm run youtube -- upload "<video folder>"  uploads output/video.mp4 with publish.json, thumbnail and captions
+//   npm run youtube -- upload "<video folder>"  uploads the finished video with publish.json, thumbnail and captions
 //   npm run youtube -- videos "<channel folder>" saves the connected channel's videos and stats to research/my-videos.json and .md
 //   npm run youtube -- refresh ["<channel folder>"]  asks YouTube which videos are scheduled or public (dates can be changed in Studio); for the calendar, changes nothing on YouTube
 //   npm run youtube -- statistics ["<channel folder>"]  subscribers, views and watch time of the connected channels, for the Statistics tab; changes nothing on YouTube
@@ -11,6 +11,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { accessToken, addCaptions, adoptLegacyConnection, applyChannelBranding, authorize, hasLegacyConnection, listConnections, mayReadRevenue, mayReadStatistics, myVideos, readClient, rememberChannel, secretsDir, setThumbnail, uploadVideo, videoResource, whoAmI } from '../apps/server/src/youtube.js';
+import { finalVideo, nameFinalVideo } from '../apps/server/src/finalVideo.js';
 import { collectAll, collectChannel, readStatistics } from '../apps/server/src/statistics.js';
 import { refreshAll, refreshChannel } from '../apps/server/src/youtubeStatus.js';
 import { msg } from './lang.mjs';
@@ -188,9 +189,8 @@ if (command === 'connect') {
   if (folder === channelFolder) fail(msg('Bir video klasörü ver: workspace/channels/<kanal>/videos/<video>', 'Give a video folder: workspace/channels/<channel>/videos/<video>'));
   if (['instagram', 'tiktok'].includes(path.basename(path.dirname(folder)))) fail(msg('Bu klasör YouTube için değil. Kısa videonun YouTube sürümü yanındaki shorts/ klasöründedir.', 'This folder is not for YouTube. The YouTube version of a Short is in the shorts/ folder beside it.'));
   const metaFile = path.join(folder, 'publish.json');
-  const video = path.join(folder, 'output', 'video.mp4');
   if (!existsSync(metaFile)) fail(msg('publish.json yok; önce SEO uzmanı yayın paketini hazırlamalı.', 'publish.json is missing; the SEO specialist prepares it first.'));
-  if (!existsSync(video)) fail(msg('output/video.mp4 yok.', 'output/video.mp4 is missing.'));
+  if (!finalVideo(folder)) fail(msg('Bitmiş video yok; önce son render alınmalı.', 'There is no finished video; the final render comes first.'));
   const resultFile = path.join(folder, 'upload.json');
   if (existsSync(resultFile) && !flags.includes('--again')) {
     const previous = JSON.parse(readFileSync(resultFile, 'utf8'));
@@ -205,6 +205,7 @@ if (command === 'connect') {
   await activity(busyAgent, 'start', msg('Video YouTube\'a yükleniyor', 'Uploading the video to YouTube'));
   const resource = videoResource(meta);
   const { token, channel } = await connectionFor(channelFolder);
+  const video = nameFinalVideo(folder);
   console.log(msg(`Kanal: ${channel.title}`, `Channel: ${channel.title}`));
   console.log(msg(`Yükleniyor (${(statSync(video).size / 1e6).toFixed(0)} MB, ${resource.status.privacyStatus})...`, `Uploading (${(statSync(video).size / 1e6).toFixed(0)} MB, ${resource.status.privacyStatus})...`));
   let shown = -1;
