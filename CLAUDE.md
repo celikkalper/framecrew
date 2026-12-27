@@ -14,6 +14,7 @@ Settings live in `workspace/office.config.json`:
 - Talk to the user in `language` (`tr` Turkish, `en` English). If the file is missing, use the language the user writes in.
 - Everything the user reads on the office screen is written in that language too: job titles, stage labels, approval titles and bodies, office notes, reports and briefs. Stage ids stay short English words.
 - The video's own language (script, voiceover, captions, titles) is set in the channel's `profile.md` and is separate from the office language.
+- **Captions are not burned into the picture**, in long videos and in Shorts: the render writes them beside the video as `output/captions.srt`, and the upload gives that file to YouTube. Only when the user asks for captions in the picture write `"burnCaptions": true`, for one video in its `scenes.json`, for a channel in its `look.json`. Never switch it on by yourself.
 - Check verdicts start with `PASS` / `FIX` in an English office and `GEÇER` / `DÜZELT` in a Turkish one.
 - Tell every agent the office language in its brief: "Office language: English" / "Ofis dili: Türkçe".
 

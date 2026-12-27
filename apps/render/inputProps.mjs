@@ -119,7 +119,7 @@ export async function buildInputProps({ plan, sound, look = null, videoDir, fps,
     colors: fillColors(look?.colors, paletteRoles(videoDir)),
     fonts: Object.fromEntries(Object.entries(look?.fonts ?? {}).map(([role, { family, file }]) => [role, { family, src: stage(file) }])),
   } : undefined;
-  const inputProps = { scenes, ...(intro ? { intro } : {}), ...(music ? { music } : {}), captions: (plan.burnCaptions ?? look?.burnCaptions) !== false, captionStyle: treatment.captionStyle, grade: treatment.grade, ...(endScreen ? { endScreen } : {}), ...(style ? { style } : {}), ...size };
+  const inputProps = { scenes, ...(intro ? { intro } : {}), ...(music ? { music } : {}), captions: (plan.burnCaptions ?? look?.burnCaptions) === true, captionStyle: treatment.captionStyle, grade: treatment.grade, ...(endScreen ? { endScreen } : {}), ...(style ? { style } : {}), ...size };
   findings.push(...readingFindings(scenes, fps));
   return { inputProps, treatment, spokenFrames, endSeconds, findings, starts, cues: spoken };
 

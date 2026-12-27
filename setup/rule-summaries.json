@@ -51,8 +51,8 @@
   },
   "editor": {
     "name": ["Kurgucu", "Editor"],
-    "tr": ["Eksik görsel ya da ses varsa kurguya başlamaz, listeler.", "Önce hızlı taslak, kalite kontrolünden sonra tam boy video hazırlar.", "Ses düzeyini eşitler ve ölçüm raporunu okur.", "Eksik süreyi klibi uzatarak ya da tekrarlayarak kapatmaz."],
-    "en": ["Does not start when a visual or voice file is missing; lists it.", "Makes a fast draft first and the full video after the quality check.", "Evens out the loudness and reads the measurement report.", "Never fills missing time by stretching or repeating a clip."]
+    "tr": ["Eksik görsel ya da ses varsa kurguya başlamaz, listeler.", "Önce hızlı taslak, kalite kontrolünden sonra tam boy video hazırlar.", "Ses düzeyini eşitler ve ölçüm raporunu okur.", "Eksik süreyi klibi uzatarak ya da tekrarlayarak kapatmaz.", "Altyazıyı görüntüye gömmez, sen istemedikçe ayrı dosya olarak verir."],
+    "en": ["Does not start when a visual or voice file is missing; lists it.", "Makes a fast draft first and the full video after the quality check.", "Evens out the loudness and reads the measurement report.", "Never fills missing time by stretching or repeating a clip.", "Gives captions as a separate file, never in the picture unless you ask."]
   },
   "coverDesigner": {
     "name": ["Kapak ve marka tasarımcısı", "Thumbnail and brand designer"],

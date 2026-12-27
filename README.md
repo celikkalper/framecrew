@@ -138,7 +138,7 @@ Step-by-step setup (English and Turkish): [docs/instagram-setup.md](docs/instagr
 
 ## Every video is its own
 
-The scriptwriter plans each video (`treatment.md`: hook type, structure, pacing, angle) so that it differs from the channel's last videos, and the fact checker says FIX on repetition before you approve the script, while no credits are spent yet. The render also gives each video its own look: scene motion, transitions, caption style and colour grade are picked from the video's folder name unless `scenes.json` sets them, and written to `output/treatment.json`.
+The scriptwriter plans each video (`treatment.md`: hook type, structure, pacing, angle) so that it differs from the channel's last videos, and the fact checker says FIX on repetition before you approve the script, while no credits are spent yet. The render also gives each video its own look: scene motion, transitions, colour grade (and the caption style, if captions are burned in) are picked from the video's folder name unless `scenes.json` sets them, and written to `output/treatment.json`.
 
 ### Channel style (optional)
 
@@ -146,7 +146,8 @@ A channel with a look of its own writes it down once in `workspace/channels/<cha
 
 ## Short videos, speed, memory
 
-- **Shorts, Reels, TikTok:** say "Yeni kısa video: <topic>" or "Videodan kısalar". Vertical videos get big word-by-word captions and separate texts for each platform. They lie in the folder of the long video they come from: `videos/<video>/shorts/`, `instagram/` and `tiktok/`; a Short of its own goes to `videos/shorts/`. List the platforms in the channel's `profile.md`.
+- **Captions** come as a separate file (`output/captions.srt`) and are uploaded to YouTube with the video; they are not burned into the picture. If you want that, say so for a video or a whole channel (`"burnCaptions": true` in `scenes.json` or `look.json`); vertical videos then get big word-by-word captions.
+- **Shorts, Reels, TikTok:** say "Yeni kısa video: <topic>" or "Videodan kısalar". Vertical videos get separate texts for each platform. They lie in the folder of the long video they come from: `videos/<video>/shorts/`, `instagram/` and `tiktok/`; a Short of its own goes to `videos/shorts/`. List the platforms in the channel's `profile.md`.
 - **What is happening now:** the bar above the stages names the agent at work and its task, the render, or the card that waits for you, with the time left. Pictures and recordings are counted as they arrive; for other work the estimate comes from how long it took before in this office (`workspace/.office/durations.json`), so it gets better with every video.
 - **Media:** pictures, sounds and videos show up on the office screen as they are made. Click a picture or video to see it large; sounds play in place.
 - **Approve and go on:** in Claude Code and Antigravity the chat waits for your decision on the screen and goes on by itself; write "continue" there only if it was closed or stopped meanwhile. The idea and the script can also pass without a card (off at first): FrameCrew Desktop → Settings → Automatic progress, or `"autoApprove": true` in `workspace/office.config.json`. Production, credits, the finished video and uploads are always asked.

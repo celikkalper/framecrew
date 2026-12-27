@@ -41,7 +41,7 @@ The render is 1080 x 1920. Measured from the top:
 | --- | --- |
 | top 10 % | background only, the apps lay their own bar over it |
 | 10 to 50 % | **the face, the hand, the thing it is about** |
-| 50 to 70 % | body, table, ground: here the captions stand (`words`, in the middle, just below half) |
+| 50 to 70 % | body, table, ground: here captions stand if they are switched on (`words`, in the middle, just below half) |
 | bottom 20 % and the right edge | nothing important: title and buttons of the apps |
 
 - Say it in the prompt: "vertical picture, her face in the upper third, the lower half is her dark coat and the table".
