@@ -8,5 +8,13 @@ import { SharedCore } from "./shared.js";
 const core = new SharedCore();
 if ((await startServer(core)) !== "owner") process.exit(0);
 setInterval(() => {
-  if (core.idle && isQuiet()) process.exit(0);
+  if (core.idle && isQuiet()) void core.done().catch(() => undefined).then(() => core.idle && isQuiet() && process.exit(0));
 }, QUIET_MS / 4);
+// One look at a time; a failed one is repeated.
+let looking = false;
+setInterval(async () => {
+  if (looking) return;
+  looking = true;
+  await core.closeIfUnused().catch((err: Error) => console.error("closing the Flow window:", err.message));
+  looking = false;
+}, 5000);

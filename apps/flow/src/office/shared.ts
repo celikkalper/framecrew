@@ -1,6 +1,8 @@
+import { windowOpen } from "../chrome.js";
 import { LocalCore, type Args } from "../core.js";
 import { openProject, openProjectId, projectIn, projectUrl } from "./browser.js";
 import { STUDIO, as, caller } from "./caller.js";
+import { closeIfUnused, hasFinished, isDone } from "./closing.js";
 import { filmsIn, keepProject, projectOf } from "./projects.js";
 import { tabFree, withTab } from "./turns.js";
 
@@ -61,10 +63,17 @@ export class SharedCore extends LocalCore {
     );
   }
 
+  // Asking how the jobs are doing does not open a window that was closed after the work.
+  private async readStatus(a: Args<"status">, session: string) {
+    if ((!a.detailed || session === STUDIO || hasFinished(session)) && !(await windowOpen())) {
+      return { flow: { closed: true, hint: "The Flow window is closed. It opens by itself with the next work, still signed in." }, ...this.jobStatus() };
+    }
+    return a.detailed && tabFree() ? withTab(() => super.status(a)) : super.status({ ...a, detailed: false });
+  }
+
   override async status(a: Args<"status">) {
-    const read = (detailed: boolean) => super.status({ ...a, detailed });
-    const out = a.detailed && tabFree() ? await withTab(() => read(true)) : await read(false);
     const session = caller()?.session ?? "";
+    const out = await this.readStatus(a, session);
     const own = this.current.get(session);
     return {
       ...out,
@@ -92,6 +101,14 @@ export class SharedCore extends LocalCore {
   override async character(a: Args<"character">) { return this.inTab(undefined, () => super.character(a)); }
   override async character_edit(a: Args<"character_edit">) { return this.inTab(undefined, () => super.character_edit(a)); }
   override async characters() { return this.inTab(undefined, () => super.characters()); }
+
+  closeIfUnused = () => closeIfUnused(() => this.idle);
+
+  override async done() {
+    isDone(caller()?.session ?? "");
+    await this.closeIfUnused();
+    return (await windowOpen()) ? { flow_window: "open", note: "It closes by itself when the queued jobs and the other chats are done." } : { flow_window: "closed" };
+  }
 
   override async new_project(a: Args<"new_project">) {
     const made = await withTab(() => super.new_project(a));

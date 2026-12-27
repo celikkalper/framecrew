@@ -12,10 +12,13 @@ const fakes = {
       log, project: () => url.match(/project\\/([0-9a-f-]{36})/)?.[1]?.slice(0, 8),
       go: (to) => { url = to; },
       // Two at once in the one tab is what must never happen.
-      async work(what, ms) { users++; if (users > 1) log({ clash: what }); const at = tab.project(); await new Promise((r) => setTimeout(r, ms)); if (tab.project() !== at) log({ moved: what }); users--; log({ did: what, in: at }); },
+      async work(what, ms) { await getFlowPage(); users++; if (users > 1) log({ clash: what }); const at = tab.project(); await new Promise((r) => setTimeout(r, ms)); if (tab.project() !== at) log({ moved: what }); users--; log({ did: what, in: at }); },
     };
     const page = { url: () => url, goto: async (to) => { url = /dead0000/.test(to) ? "https://flow.google.com/" : to; }, waitForTimeout: async () => {}, getByRole: () => ({ first: () => ({ waitFor: async () => {} }) }) };
-    export const getFlowPage = async () => page;`,
+    let open = false;
+    export const windowOpen = async () => open;
+    export const closeFlow = async () => { if (users) log({ clash: "close" }); open = false; log({ window: "closed" }); return true; };
+    export const getFlowPage = async () => { if (!open) { open = true; url = process.env.FAKE_OPEN ?? "https://flow.google.com/"; log({ window: "opened" }); } return page; };`,
   "/dist/flow.js": `
     export * from "REAL";
     import { randomUUID } from "node:crypto";

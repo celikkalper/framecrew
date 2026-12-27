@@ -271,6 +271,18 @@ server.registerTool(
 );
 
 server.registerTool(
+  "flow_done",
+  {
+    title: "Done with Flow",
+    description:
+      "Say that this chat is done with Flow: every picture and clip it needs is saved and looked at. The Flow window then closes, or stays until the queued jobs and other chats are done. The next call that needs it opens it again. Free.",
+    inputSchema: shapes.done,
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  () => reply(core.done()),
+);
+
+server.registerTool(
   "flow_characters",
   {
     title: "List characters",

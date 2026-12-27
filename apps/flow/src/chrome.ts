@@ -32,6 +32,8 @@ const CHROME_PATHS = [
 
 let browser: Browser | null = null;
 
+export const windowOpen = (): Promise<boolean> => cdpUp();
+
 async function cdpUp(): Promise<boolean> {
   try {
     const res = await fetch(`${CDP_URL}/json/version`, { signal: AbortSignal.timeout(1500) });
@@ -104,6 +106,25 @@ export async function getFlowPage(): Promise<Page> {
   await page.goto(inEnglish(FLOW_URL), { waitUntil: "domcontentloaded" });
   await ensureEnglish(page);
   return page;
+}
+
+// Closes the window as its own menu would, so the sign-in is kept. Not while the user may be signing in; and tabs the
+// user opened next to Flow stay, only Flow's own go.
+export async function closeFlow(): Promise<boolean> {
+  const b = await getBrowser();
+  const pages = b.contexts().flatMap((c) => c.pages());
+  if (pages.some((p) => /accounts\.google\.com|^https:\/\/flow\.google\.com\/about/.test(p.url()))) return false;
+  const flow = pages.filter((p) => FLOW_HOSTS.test(p.url()));
+  if (pages.some((p) => /^(https?|file):/.test(p.url()) && !flow.includes(p))) {
+    for (const p of flow) await p.close();
+    return true;
+  }
+  const session = await b.newBrowserCDPSession();
+  // Chrome may be gone before it answers.
+  await session.send("Browser.close").catch(() => undefined);
+  for (let i = 0; i < 40 && (await cdpUp()); i++) await new Promise((r) => setTimeout(r, 250));
+  browser = null;
+  return true;
 }
 
 // Reloads Flow in English when it is showing in another language (a page the user opened by hand, or Flow redirecting

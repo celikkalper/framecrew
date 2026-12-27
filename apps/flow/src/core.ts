@@ -408,6 +408,7 @@ export const shapes = {
   new_project: {
     title: z.string().max(80).optional().describe("Name for the new project, e.g. 'Desk lamp UGC ad'. Default: Flow's own date-and-time name."),
   },
+  done: {},
   use_project: {
     project: z.string().min(1).describe("Folder name of the film, as in flow_generate."),
     flow_project: z.string().optional().describe("Address or id of an existing Flow project to keep this film in. Leave it out to go on in the one it already has."),
@@ -468,6 +469,7 @@ export interface Core {
   narrate(a: Args<"narrate">): Promise<unknown>;
   new_project(a: Args<"new_project">): Promise<unknown>;
   use_project(a: Args<"use_project">): Promise<unknown>;
+  done(): Promise<unknown>;
   character(a: Args<"character">): Promise<unknown>;
   characters(): Promise<unknown>;
   character_edit(a: Args<"character_edit">): Promise<unknown>;
@@ -536,9 +538,13 @@ export class LocalCore implements Core {
     return runGeneration(job);
   });
 
-  async status({ detailed }: Args<"status">) {
+  protected jobStatus() {
+    return { pacing: this.queue.pausedReason, output_root: OUTPUT_ROOT, jobs: this.queue.list().map(jobView) };
+  }
+
+  async status({ detailed }: Args<"status">): Promise<{ flow: object } & ReturnType<LocalCore["jobStatus"]>> {
     const flow = await getFlowState(detailed && !this.queue.busy);
-    return { flow, pacing: this.queue.pausedReason, output_root: OUTPUT_ROOT, jobs: this.queue.list().map(jobView) };
+    return { flow, ...this.jobStatus() };
   }
 
   async generate({ project, scenes, max_credits }: Args<"generate">) {
@@ -825,6 +831,9 @@ export class LocalCore implements Core {
 
   // Projects are looked after by office/shared.ts.
   async use_project(_: Args<"use_project">): Promise<unknown> {
+    throw new Error("Not available here.");
+  }
+  async done(): Promise<unknown> {
     throw new Error("Not available here.");
   }
 

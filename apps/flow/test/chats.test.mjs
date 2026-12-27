@@ -99,6 +99,32 @@ test("a chat never works in another film's project", async () => {
   assert.deepEqual(o.log().filter((l) => /^#/.test(l.did)).map((l) => [l.did, l.in]), [["#t1", "cccccccc"], ["#t3", "dddddddd"]]);
 });
 
+test("the window closes when the last chat is done, and opens again in the right project", async () => {
+  const o = await office("closing");
+  const [a, b] = [await o.chat(), await o.chat()];
+  await a.call("flow_new_project", { title: "aaaaaaaa" }); await b.call("flow_new_project", { title: "bbbbbbbb" });
+  const last = await b.call("flow_generate", { project: "two", scenes: images("#b1", "#b2") });
+  const windows = () => o.log().filter((l) => l.window).map((l) => l.window);
+  assert.equal((await a.call("flow_done")).flow_window, "open");
+  // Done is said before the jobs are: they are still made.
+  assert.equal((await b.call("flow_done")).flow_window, "open");
+  assert.deepEqual((await finish(b, last.jobs)).jobs.map((j) => j.status), ["done", "done"]);
+  await b.call("flow_done");
+  assert.ok(await until(() => windows().length === 2));
+  // Looking at the jobs leaves it closed.
+  assert.equal((await b.call("flow_status")).flow.closed, true);
+  assert.deepEqual(windows(), ["opened", "closed"]);
+  await finish(b, (await b.call("flow_generate", { project: "two", scenes: images("#b3") })).jobs);
+  assert.deepEqual([windows().length, o.log().find((l) => l.did === "#b3").in], [3, "bbbbbbbb"]);
+});
+
+test("a window nobody uses any more closes without being told", async () => {
+  const o = await office("unused", { FLOW_MCP_CLOSE_S: "1" });
+  const a = await o.chat();
+  await a.call("flow_new_project", { title: "aaaaaaaa" });
+  assert.ok(await until(() => o.log().some((l) => l.window === "closed"), 9000));
+});
+
 test("a project that does not open makes nothing", async () => {
   const o = await office("gone");
   const a = await o.chat();

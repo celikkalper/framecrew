@@ -8,6 +8,7 @@ What is different, all in `src/office/` with small hooks in the other files:
 - **Every chat is told apart** (`caller.ts`). Without a project of its own a chat is refused instead of working in another's. Waiting and retrying without ids cover its own jobs only.
 - **Calls wait their turn** (`turns.ts`) instead of failing while a job runs. Between chats the queue alternates.
 - **A process of its own works in the Flow window** (`window.ts`, started by `connection.ts`), so closing a chat ends nobody's jobs. It ends by itself when its jobs are done and no chat has been open for ten minutes.
+- **The Flow window closes after the work** (`closing.ts`): when every chat that used it has called `flow_done` and no job is left, or after ten minutes without work in it (`FLOW_MCP_CLOSE_S`). It stays while the user signs in, and only Flow's tab goes when the user has other tabs open there.
 - **Google's corner mark is never painted out.** That option of `flow_assemble` is gone (the notes still describe it). Where the plan allows it, the user turns "Visible watermark" off in Flow's own account menu.
 
 **Taking in a newer flow-mcp:** make a branch at the commit "Take in flow-mcp 58487db … unchanged", put the new files over `apps/flow` there, commit, and merge that branch. Then run the tests.

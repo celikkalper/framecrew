@@ -1,17 +1,21 @@
 import type { Job } from "../queue.js";
 import { openProject } from "./browser.js";
 import { as, caller } from "./caller.js";
+import { usesTab } from "./closing.js";
 
 let line: Promise<unknown> = Promise.resolve();
 let inLine = 0;
 export const tabFree = (): boolean => inLine === 0;
 
 // There is one Flow tab. Whoever wants to click in it waits here instead of being sent away.
-export function withTab<T>(work: () => Promise<T>): Promise<T> {
+export function withTab<T>(work: () => Promise<T>, isUse = true): Promise<T> {
   const who = caller();
   if (who?.hasTab) return work();
   inLine++;
-  const turn = line.then(() => as({ session: "", ...who, hasTab: true }, work));
+  if (isUse) usesTab();
+  const turn = line.then(() =>
+    as({ session: "", ...who, hasTab: true }, () => work().finally(() => isUse && usesTab())),
+  );
   line = turn.then(
     () => void inLine--,
     () => void inLine--,
