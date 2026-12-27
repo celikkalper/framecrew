@@ -2,6 +2,10 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.34.3
+
+- **Two chats of the same tool side by side:** the agents of a second chat no longer appear under the job of the first. They are shown in the job of the channel their brief names; when nothing tells the chats apart they are not shown rather than shown in the wrong place.
+
 ## 1.34.2
 
 - **An agent is shown in the right channel:** when a chat had not opened its job on the screen yet, its agent appeared under the last finished job, even one of another channel, and the screen changed to that channel. Now a finished job only gets an agent whose brief names its channel.

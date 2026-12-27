@@ -276,13 +276,21 @@ export class OfficeHub {
       if (session) this.sessions.set(session, named[0].job.id);
       return named[0].job;
     }
-    if (active.length === 1) return active[0];
-    // Two jobs of the same tool and nothing that tells them apart: better not shown than shown on the wrong job.
-    if (active.length > 1) return null;
-    const done = this.list().filter((job) => !platform || job.platform === platform);
+    const mentions = (job) => {
+      const channel = channelOf(this.folder(job));
+      return channel && new RegExp(`channels/${channel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`).test(text);
+    };
+    const here = active.filter(mentions);
+    if (here.length === 1) return here[0];
+    const elsewhere = !here.length && /channels\/\w/.test(text) && active.every((job) => this.folder(job));
+    if (active.length && !elsewhere) {
+      // Two jobs or two chats of the same tool and nothing that tells them apart: better not shown than shown on the wrong job.
+      const chats = this.clientList().filter((client) => client.platform === platform).length;
+      return active.length === 1 && chats < 2 ? active[0] : null;
+    }
     // Only finished jobs: the newest one of the channel the brief names, for a correction afterwards. Never the job of another channel.
-    const names = (channel) => channel && new RegExp(`channels/${channel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`).test(text);
-    return done.findLast((job) => names(channelOf(this.folder(job)))) ?? (done.length ? null : this.lobby);
+    const known = this.list().filter((job) => !platform || job.platform === platform);
+    return known.findLast(mentions) ?? (known.length ? null : this.lobby);
   }
 
   /** Other running jobs, for the warning a new job gets. */

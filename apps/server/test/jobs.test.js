@@ -97,6 +97,20 @@ test('an agent is not shown under the finished job of another channel', () => {
   assert.equal(hub.forHook(invoke('workspace/channels/margin-two/plan.md'), 'antigravity'), null);
 });
 
+test('the agents of a second chat do not appear under the job of the first', () => {
+  const hub = new OfficeHub();
+  const invoke = (prompt) => ({ hookEventName: 'PreToolUse', toolCall: { name: 'invoke_subagent', args: { agent: 'trend-analyst', prompt } } });
+  const nest = begin(hub, 'Nest', 'antigravity', 'c1', 'workspace/channels/nutmeg-and-nest/videos/sink');
+  assert.equal(hub.forHook(invoke('Find topics.'), 'antigravity'), nest, 'one chat, one job');
+  assert.equal(hub.forHook(invoke('workspace/channels/margin/plan.md'), 'antigravity'), null);
+  assert.equal(hub.forHook(invoke('workspace/channels/nutmeg-and-nest/plan.md'), 'antigravity'), nest);
+  hub.hello({ id: 'c2', platform: 'antigravity' });
+  assert.equal(hub.forHook(invoke('Find topics.'), 'antigravity'), null, 'it could be from either chat');
+  const margin = begin(hub, 'Margin', 'antigravity', 'c2', 'workspace/channels/margin');
+  assert.equal(hub.forHook(invoke('workspace/channels/margin/plan.md'), 'antigravity'), margin);
+  assert.equal(hub.forHook(invoke('workspace/channels/nutmeg-and-nest/videos/sink/script.md'), 'antigravity'), nest);
+});
+
 test('a caller with several possible jobs must name one; a reopened chat takes its job up again', () => {
   const hub = new OfficeHub();
   const one = begin(hub, 'One', 'claude', 'c1');
