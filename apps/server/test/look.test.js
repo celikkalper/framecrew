@@ -70,14 +70,23 @@ test('page-turn is never picked by chance, and is used when it is named', () => 
   assert.deepEqual(scenes.map(({ transition }) => transition), ['cut', 'page-turn', 'blur', 'page-turn']);
 });
 
+test('captions are in the picture only when the video or the channel asks for it', async () => {
+  const [{ plan: { burnCaptions, ...plan }, ...video }, short] = videos;
+  assert.equal(burnCaptions, true);
+  const captions = async (item, options) => (await build(item, options)).inputProps.captions;
+  assert.equal(await captions({ ...video, plan }), false);
+  assert.equal(await captions(short), false);
+  assert.equal(await captions({ ...video, plan }, { look: { burnCaptions: true } }), true);
+  assert.equal(await captions({ ...video, plan: { ...plan, burnCaptions: false } }, { look: { burnCaptions: true } }), false);
+});
+
 test('the look reaches scenes and shots; without shotTransition shots stay as they were', async () => {
   const { inputProps } = await build(videos[0], { look: { transition: 'page-turn' } });
   assert.deepEqual(inputProps.scenes.map(({ transition }) => transition), ['cut', 'blur', 'page-turn', 'page-turn', 'page-turn']);
   assert.deepEqual(inputProps.scenes[2].shots.map(({ transition }) => transition), [undefined, 'slide-up', undefined]);
   assert.match(inputProps.style.colors.accent, /^#/);
-  const turned = await build(videos[0], { look: { shotTransition: 'page-turn', burnCaptions: false } });
+  const turned = await build(videos[0], { look: { shotTransition: 'page-turn' } });
   assert.deepEqual(turned.inputProps.scenes[2].shots.map(({ transition }) => transition), ['page-turn', 'slide-up', 'page-turn']);
-  assert.equal(turned.inputProps.captions, false);
 });
 
 test('a sticker gets its time in frames and always leans the same way; a wrong one names its scene', () => {

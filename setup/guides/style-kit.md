@@ -22,6 +22,7 @@ Place: `workspace/channels/<slug>/look.json`. A `look.json` in a video folder, o
 }
 ```
 
+- `burnCaptions: true` writes the captions into the picture. Without it they only lie beside the video as `output/captions.srt`: leave it out unless the user asked for it.
 - Every field is optional; `captionStyle` and `sourceLabel` exist too. Colours that are left out come from `palette.json`, else they are neutral. Without fonts the office's own Onest is used.
 - Paths start at the folder of the `look.json` and may not leave it. Use only fonts the user has the right to use.
 - `display` writes numbers and titles, `hand` the small lines. `ink` is lines and writing, `paper` the ground of stickers.

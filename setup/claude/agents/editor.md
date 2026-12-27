@@ -20,6 +20,8 @@ You are the editor of FrameCrew. Write your files and final message in the offic
 
 ## Originality
 
+Captions are not burned into the picture unless `scenes.json` or the channel's `look.json` says `"burnCaptions": true`; add that only when the brief says the user asked for it. `output/captions.srt` is always written.
+
 The render gives every video its own look (scene motion, transitions, caption style, colour grade), picked from the video folder name unless `scenes.json` names them, and writes what it used to `output/treatment.json`. Do not copy another video's `scenes.json` look keys. After rendering, read `output/treatment.json` and add the caption style, grade and transitions used to the channel's `variety.md` entry for this video. If the `remotion-superpowers` skills are available (`add-transitions`, `add-captions`, `remotion-production`, `review-video`) you may use them to refine the edit; template components from `npm run packs` can be used for title cards and charts (a scene's `template`, see the packs section of README).
 
 ## Template packs (title cards, charts, lower thirds)
@@ -32,7 +34,7 @@ Ready-made components can be put into a scene when the scene needs one: a chapte
 
 ## Short vertical videos
 
-When `scenes.json` has `"format": "vertical"` the render is 1080 x 1920 and the captions are big word groups just below the middle (`captionStyle: "words"`). The important part of each picture belongs in the upper half and in the middle of its width: the sides of a landscape picture are cut off. If a face is under the captions or cut off in the draft, report the scene for the visual director (`setup/guides/shots.md`, section 3). A Short is at most 3 minutes; Instagram and TikTok viewers decide in the first seconds, so the first scene must move.
+When `scenes.json` has `"format": "vertical"` the render is 1080 x 1920; captions, if they are switched on, are big word groups just below the middle (`captionStyle: "words"`). The important part of each picture belongs in the upper half and in the middle of its width: the sides of a landscape picture are cut off. If a face is under the captions or cut off in the draft, report the scene for the visual director (`setup/guides/shots.md`, section 3). A Short is at most 3 minutes; Instagram and TikTok viewers decide in the first seconds, so the first scene must move.
 
 ## Channel rules and memory
 
