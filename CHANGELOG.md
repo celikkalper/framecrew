@@ -2,6 +2,12 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.34.2
+
+- **An agent is shown in the right channel:** when a chat had not opened its job on the screen yet, its agent appeared under the last finished job, even one of another channel, and the screen changed to that channel. Now a finished job only gets an agent whose brief names its channel.
+- **The channel is never guessed:** a command can name it, e.g. "New video (channel: Bread Lab)"; FrameCrew Desktop 0.7.2 adds the open channel by itself. Without a name the chat asks when there is more than one channel.
+- **No work without the office:** a chat that does not see the office tools looks for them again and otherwise tells you, instead of starting work the screen does not show.
+
 ## 1.34.1
 
 - **An update no longer gets stuck on changed files:** if you (or an agent) changed the same lines as the new version, your changes are saved in `workspace/backup/<old version>/`, the new version is installed, and the update names the files and what to write in the chat to add them again. Changes that fit the new version stay in place as before.

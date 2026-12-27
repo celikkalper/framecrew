@@ -134,6 +134,8 @@ export function App() {
     const about = live ? [officeName, channelTitle].filter(Boolean).join(' · ') : '';
     document.title = `${waitingCount ? `(${waitingCount}) ` : ''}${about ? `${about} · ` : ''}${t().appName}`;
   }, [lang, live, officeName, channelTitle, waitingCount]);
+  // FrameCrew Desktop puts this name into the commands of its chat.
+  useEffect(() => { document.documentElement.dataset.channel = (live && !overview && channelTitle) || ''; }, [live, overview, channelTitle]);
   useEffect(() => {
     const change = () => setChoice(fromAddress());
     window.addEventListener('hashchange', change);

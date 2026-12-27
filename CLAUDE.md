@@ -33,6 +33,9 @@ Settings live in `workspace/office.config.json`:
 
 The user may type these in either language.
 
+- **Which channel:** a command can name it, e.g. "New video (channel: Bread Lab)"; FrameCrew Desktop adds the channel that is open on the screen. Work in that channel only. When no channel is named and `workspace/channels/` has more than one, ask which one before anything else; never choose one yourself.
+- **Without the office tools** (`office_start_job` and the others) the screen shows nothing and no approval card can come. They may only be a moment late: look for them again before the first step. If they are still missing, start no work and no agent; tell the user in one sentence and suggest a new chat. Go on without them only when the user says so.
+
 | English | Türkçe | Flow |
 | --- | --- | --- |
 | Set up office | Ofisi kur | Setup |

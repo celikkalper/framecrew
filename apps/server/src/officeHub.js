@@ -279,7 +279,10 @@ export class OfficeHub {
     if (active.length === 1) return active[0];
     // Two jobs of the same tool and nothing that tells them apart: better not shown than shown on the wrong job.
     if (active.length > 1) return null;
-    return this.list().filter((job) => !platform || job.platform === platform).at(-1) ?? this.lobby;
+    const done = this.list().filter((job) => !platform || job.platform === platform);
+    // Only finished jobs: the newest one of the channel the brief names, for a correction afterwards. Never the job of another channel.
+    const names = (channel) => channel && new RegExp(`channels/${channel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`).test(text);
+    return done.findLast((job) => names(channelOf(this.folder(job)))) ?? (done.length ? null : this.lobby);
   }
 
   /** Other running jobs, for the warning a new job gets. */

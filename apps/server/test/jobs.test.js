@@ -85,6 +85,18 @@ test('hooks reach the job of their chat, or of the folder in the brief, and are 
   assert.equal(hub.forFolder('workspace/channels/trains/videos/new'), two);
 });
 
+test('an agent is not shown under the finished job of another channel', () => {
+  const hub = new OfficeHub();
+  const invoke = (prompt) => ({ hookEventName: 'PreToolUse', toolCall: { name: 'invoke_subagent', args: { agent: 'trend-analyst', prompt } } });
+  assert.equal(hub.forHook(invoke('x'), 'antigravity'), hub.lobby, 'nothing on the screen yet');
+  const nest = begin(hub, 'Nest', 'antigravity', 'c1', 'workspace/channels/nutmeg-and-nest');
+  const margin = begin(hub, 'Margin', 'antigravity', 'c2', 'workspace/channels/margin');
+  for (const job of [nest, margin]) job.store.emit({ type: 'job.finished' });
+  assert.equal(hub.forHook(invoke('Find topics.'), 'antigravity'), null);
+  assert.equal(hub.forHook(invoke('Channel: C:\\x\\workspace\\channels\\nutmeg-and-nest\\plan.md'), 'antigravity'), nest);
+  assert.equal(hub.forHook(invoke('workspace/channels/margin-two/plan.md'), 'antigravity'), null);
+});
+
 test('a caller with several possible jobs must name one; a reopened chat takes its job up again', () => {
   const hub = new OfficeHub();
   const one = begin(hub, 'One', 'claude', 'c1');
