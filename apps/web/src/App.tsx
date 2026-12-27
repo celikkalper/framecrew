@@ -248,7 +248,7 @@ export function App() {
         {!simple && <StageStrip office={office} />}
       </section>
 
-      <main className={cn('relative order-2 overflow-hidden lg:order-none lg:mb-3 lg:h-auto lg:min-h-0 lg:[grid-area:2/1] [&_canvas]:touch-pan-y! lg:[&_canvas]:touch-none!', !simple && 'mx-3 h-[clamp(270px,82vw,480px)] rounded-xl border sm:h-[clamp(380px,60vw,560px)] lg:mr-0 lg:ml-4')}>
+      <main className={cn('relative order-2 overflow-hidden lg:order-none lg:mb-3 lg:h-auto lg:min-h-0 lg:[grid-area:2/1] [&_canvas]:touch-pan-y! lg:[&_canvas]:touch-none!', !simple && 'mx-3 h-[clamp(210px,54vw,300px)] rounded-xl border sm:h-[clamp(300px,38vw,380px)] lg:mr-0 lg:ml-4')}>
         {simple
           ? <SimpleOffice office={office} selected={selected} onSelect={openAgent} />
           : (
@@ -283,6 +283,13 @@ export function App() {
             <Title>{s.notesCompare}</Title>
             <Hint>{s.notesCompareHelp}</Hint>
             <ul className="mt-2 list-disc pl-4.5 text-[13px] wrap-anywhere">{liveAll.news.notesToCompare.slice(0, 5).map((note) => <li key={note}>{note}</li>)}</ul>
+          </Panel>
+        )}
+        {!selected && live && liveAll.news.ruleProblems.length > 0 && (
+          <Panel>
+            <Title>{s.ruleNotes}</Title>
+            <Hint>{s.ruleNotesHelp}</Hint>
+            <ul className="mt-2 list-disc pl-4.5 text-[13px] wrap-anywhere">{liveAll.news.ruleProblems.slice(0, 5).map(({ note, problem }) => <li key={note}>{note}: {problem === 'long' ? s.ruleNoteLong : s.ruleNoteUnknown}</li>)}</ul>
           </Panel>
         )}
         {!selected && !office.approval && live && liveJob?.info.unheard && <Panel className="border-2 border-primary" role="status"><Title>{s.decisionKept}</Title><Hint>{s.decisionKeptHelp}</Hint></Panel>}

@@ -9,6 +9,7 @@ import { locale } from '../i18n/lang';
 import { t } from '../i18n/strings';
 import { channelColours } from './channelColours';
 import { Hint, Panel, Title } from './kit';
+import { Sideways } from './Sideways';
 
 export const platformNames: Record<Platform, string> = { claude: 'Claude', gemini: 'Gemini CLI', antigravity: 'Antigravity', codex: 'Codex (ChatGPT)' };
 
@@ -44,7 +45,7 @@ export function ChannelTabs({ tabs, selected, onSelect }: { tabs: ChannelTab[]; 
   const colour = channelColours(tabs.flatMap((tab) => tab.channel ?? []));
   useEffect(() => { current.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [selected]);
   return (
-    <nav className="-mx-3 flex gap-2 overflow-x-auto p-0.5 px-3 [scrollbar-width:none] lg:mx-0 lg:px-0.5 lg:[scrollbar-width:thin]" aria-label={s.channels}>
+    <nav aria-label={s.channels}><Sideways className="gap-2 p-0.5">
       <button ref={selected === calendarTab ? current : undefined} type="button" className={cn(tabClass, viewClass, 'bg-calendar')} aria-current={selected === calendarTab ? 'page' : undefined} onClick={() => onSelect(calendarTab)}>
         <CalendarDays className="size-4.5 flex-none" aria-hidden="true" />
         <span><strong className="block truncate font-semibold">{s.calendar.title}</strong><small className="block text-xs whitespace-nowrap">{s.calendar.allChannels}</small></span>
@@ -69,7 +70,7 @@ export function ChannelTabs({ tabs, selected, onSelect }: { tabs: ChannelTab[]; 
           </button>
         );
       })}
-    </nav>
+    </Sideways></nav>
   );
 }
 

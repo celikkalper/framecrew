@@ -3,13 +3,15 @@
 //   npm run notes -- status    show the vault and what would change
 // The vault is set in workspace/office.config.json: { "obsidian": { "vault": "C:/Users/me/Notes", "folder": "Framecrew" } }
 // The office does the same by itself every two minutes while it is open ("autoSync": false in "obsidian" turns that off).
+// The user's own rules (workspace/agent-settings.json) are kept the same way as notes in the folder "rules" (apps/server/src/ruleNotes.js).
 // Only .md files are synced (never audio, video or pictures). Nothing is ever deleted: a note deleted on one side stays on the
 // other and is not brought back until it changes there. When a note changed on both sides
 // since the last sync, the project's version is kept and the vault's version is saved next to it as "<name> (vault).md".
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ruleFolder, syncRules } from '../apps/server/src/ruleNotes.js';
 import { videoFolders } from '../apps/server/src/videoFolders.js';
 import { msg } from './lang.mjs';
 
@@ -65,7 +67,8 @@ function writeIndex(channelsDir, target) {
 export function syncNotes(projectDir, vaultDir, state = {}, { dryRun = false, settledMs = 0 } = {}) {
   const result = { copiedToVault: [], copiedToProject: [], conflicts: [], state: { ...state } };
   const projectFiles = markdownFiles(projectDir);
-  const vaultFiles = markdownFiles(vaultDir);
+  const channelCalledRules = existsSync(path.join(projectDir, ruleFolder));
+  const vaultFiles = markdownFiles(vaultDir).filter((file) => channelCalledRules || !file.startsWith(`${ruleFolder}/`));
   // An empty side was not emptied note by note (a new vault folder, a fresh copy of the office): fill it again.
   const canForget = projectFiles.length > 0 && vaultFiles.length > 0;
   const fresh = (file) => settledMs > 0 && existsSync(file) && Date.now() - statSync(file).mtimeMs < settledMs;
@@ -127,7 +130,12 @@ export function syncOffice(officeRoot, obsidian, options = {}) {
   const channelsDir = path.join(officeRoot, 'workspace', 'channels');
   const stateFile = path.join(officeRoot, 'workspace', '.office', 'notes-sync.json');
   const before = readJson(stateFile, {});
-  const result = syncNotes(channelsDir, target, before, options);
+  const notes = syncNotes(channelsDir, target, before, options);
+  // A channel folder of that name (made before 1.30.0) keeps its place in the vault.
+  const { language } = readJson(path.join(officeRoot, 'workspace', 'office.config.json'), {});
+  const rules = existsSync(path.join(channelsDir, ruleFolder)) ? null : syncRules(officeRoot, target, notes.state, { ...options, language });
+  const both = (key) => [...notes[key], ...(rules?.[key] ?? [])];
+  const result = { copiedToVault: both('copiedToVault'), copiedToProject: both('copiedToProject'), conflicts: both('conflicts'), problems: rules?.problems ?? [], state: rules?.state ?? notes.state };
   if (!options.dryRun) {
     if (JSON.stringify(before) !== JSON.stringify(result.state)) {
       mkdirSync(path.dirname(stateFile), { recursive: true });
@@ -145,6 +153,47 @@ export function autoSync(officeRoot) {
   return syncOffice(officeRoot, obsidian, { settledMs: 20_000 });
 }
 
+/** The vault of this office, for the settings of FrameCrew Desktop. 'away': set, but the folder is not there now. */
+export function readVault(officeRoot) {
+  const { obsidian } = readJson(path.join(officeRoot, 'workspace', 'office.config.json'), {});
+  if (!obsidian?.vault) return { status: 'off', vault: null, target: null };
+  const status = !existsSync(path.join(obsidian.vault, '.obsidian')) ? 'away' : obsidian.autoSync === false ? 'manual' : 'on';
+  return { status, vault: obsidian.vault, target: targetOf(obsidian) };
+}
+
+const filled = (dir) => existsSync(dir) && readdirSync(dir).some((name) => !name.startsWith('.'));
+
+/**
+ * Chooses the vault, or none (null): then the notes stay where they are and are no longer synced. A vault may already hold the notes of
+ * an office: `notes` says whether they are this one's ('same', e.g. after a move) or another's ('separate': a folder of its own is used).
+ * Returns { error: 'notVault' | 'taken' } when nothing was changed.
+ */
+export function chooseVault(officeRoot, { vault, notes } = {}) {
+  const file = path.join(officeRoot, 'workspace', 'office.config.json');
+  const config = readJson(file, {});
+  const { vault: now, lastVault, folder } = config.obsidian ?? {};
+  const before = now ?? lastVault;
+  // Turned off, the office remembers its folder in that vault.
+  let obsidian = { ...(before && { lastVault: before }), ...(folder && { folder }) };
+  if (vault !== null) {
+    if (typeof vault !== 'string' || !path.isAbsolute(vault) || !existsSync(path.join(vault, '.obsidian'))) return { error: 'notVault' };
+    if (before && path.resolve(before) === path.resolve(vault)) obsidian = { vault: before, ...(folder && { folder }) };
+    else {
+      let target = targetOf({ vault });
+      if (filled(target) && notes !== 'same') {
+        if (notes !== 'separate') return { error: 'taken' };
+        for (let number = 2; filled(target); number += 1) target = path.join(vault, `Framecrew ${number}`);
+      }
+      obsidian = { vault, folder: path.basename(target) };
+      // What was the same in another vault says nothing about this one: where the two differ, both texts are kept.
+      rmSync(path.join(officeRoot, 'workspace', '.office', 'notes-sync.json'), { force: true });
+    }
+  }
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, `${JSON.stringify({ ...config, obsidian }, null, 2)}\n`);
+  return readVault(officeRoot);
+}
+
 function main([command]) {
   const config = readJson(path.join(root, 'workspace', 'office.config.json'), {});
   const vault = config.obsidian?.vault;
@@ -160,7 +209,8 @@ function main([command]) {
   line(msg('Kasaya', 'To the vault'), result.copiedToVault);
   line(msg('Projeye', 'To the project'), result.copiedToProject);
   line(msg('İki tarafta da değişmiş (kasa sürümü "(vault).md" olarak saklandı)', 'Changed on both sides (vault version kept as "(vault).md")'), result.conflicts);
-  if (!result.copiedToVault.length && !result.copiedToProject.length && !result.conflicts.length) console.log(msg('Her şey güncel.', 'Everything is up to date.'));
+  line(msg('Kullanılamayan kural notları (çok uzun ya da adı bir ajanın adı değil)', 'Rule notes that cannot be used (too long, or not named after an agent)'), result.problems.map(({ note }) => note));
+  if (!result.problems.length && !result.copiedToVault.length && !result.copiedToProject.length && !result.conflicts.length) console.log(msg('Her şey güncel.', 'Everything is up to date.'));
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main(process.argv.slice(2));

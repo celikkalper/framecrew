@@ -2,6 +2,12 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.30.0
+
+- **Narrow windows and phones:** the channels move sideways with the mouse wheel, by dragging and by finger, and an arrow shows on which side there are more. The channel buttons in the statistics do the same. The 3D office is smaller there, so more of the channel fits on the screen.
+- **Your own rules in Obsidian:** with a vault, the rules you added are notes there too, `rules/general.md` for all agents and `rules/<agent>.md` for one, and can be changed on either side. Deleting a note does not delete the rule; emptying it does. When both sides changed, the office's text counts and the other one is kept beside it.
+- **The vault can be chosen in FrameCrew Desktop** (0.5.1, Settings). If the vault already holds the notes of an office, it asks whether to go on with them or to use a folder of its own.
+
 ## 1.29.0
 
 - **Things are easier to find by colour:** the buttons in the top row have a clear outline, by day and by night. Every card that names a channel is outlined in the colour of that channel: its tab, its summary, its entries in the calendar and its buttons in the statistics. In the calendar the icon and the time still show the state. Calendar and Statistics have a colour of their own.

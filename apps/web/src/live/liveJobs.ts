@@ -22,9 +22,9 @@ export interface ChannelVideo { slug: string; title: string; status: 'idea' | 'p
 export interface Channel { slug: string; name: string; logo: string | null; connected: boolean; videoCount: number; videos: ChannelVideo[] }
 /** Everything the office server knows: this folder's channels and tool, and each job with its own desks, feed and approvals. */
 export interface LiveOffice { platform: Platform; channels: Channel[]; jobs: LiveJob[]; lobby: OfficeState; clients: LiveClient[]; news: News }
-/** A newer version on GitHub, and Obsidian notes that were changed on both sides. */
-export interface News { newVersion: string | null; notesToCompare: string[] }
-const newsOf = (message: Partial<News>): News => ({ newVersion: message.newVersion ?? null, notesToCompare: message.notesToCompare ?? [] });
+/** A newer version on GitHub, Obsidian notes that were changed on both sides, and notes with own rules that cannot be used. */
+export interface News { newVersion: string | null; notesToCompare: string[]; ruleProblems: { note: string; problem: 'long' | 'unknown' }[] }
+const newsOf = (message: Partial<News>): News => ({ newVersion: message.newVersion ?? null, notesToCompare: message.notesToCompare ?? [], ruleProblems: message.ruleProblems ?? [] });
 
 export type LiveMessage =
   | { type: 'snapshot'; platform: Platform; channels: Channel[]; jobs: (JobInfo & { events: TimedEvent[] })[]; lobby: TimedEvent[]; clients: LiveClient[] } & Partial<News>

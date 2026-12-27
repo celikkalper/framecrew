@@ -10,6 +10,7 @@ import { loadStatistics, refreshStatistics } from '../live/liveConnection';
 import type { Channel } from '../live/liveJobs';
 import { channelColours } from './channelColours';
 import { Empty, Hint, Notice, Segmented, Title } from './kit';
+import { Sideways } from './Sideways';
 
 const box = 'block gap-0 p-4 shadow-none';
 const frame = 'mx-3 mb-3 grid content-start gap-3 lg:mx-0 lg:mb-0 lg:overflow-y-auto lg:px-4 lg:pb-4 lg:[grid-area:2/1/4/3] lg:[scrollbar-width:thin]';
@@ -167,7 +168,7 @@ export function StatisticsView({ version, source = officeSource }: { version: Ch
         <Button disabled={asking || !data.channels.some((channel) => channel.connected)} title={s.refreshHint} onClick={refresh}><RefreshCw className={cn(asking && 'animate-spin')} aria-hidden="true" />{asking ? t().calendar.refreshing : s.refresh}</Button>
       </div>
       {data.channels.length > 1 && (
-        <div role="group" aria-label={s.pickChannel} className="-mx-3 flex gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
+        <div role="group" aria-label={s.pickChannel}><Sideways className="gap-1.5 lg:flex-wrap">
           <Button aria-pressed={!picked} onClick={() => setChosen(null)}>{s.allChannels}</Button>
           {data.channels.map((channel) => (
             <Button key={channel.slug} style={colour[channel.slug]} aria-pressed={picked?.slug === channel.slug} onClick={() => setChosen(channel.slug)}
@@ -175,7 +176,7 @@ export function StatisticsView({ version, source = officeSource }: { version: Ch
               {picked?.slug !== channel.slug && <i aria-hidden="true" className="size-2 rounded-full bg-channel" />}{channel.name}
             </Button>
           ))}
-        </div>
+        </Sideways></div>
       )}
       <div role="status" className="text-[13px] text-muted-foreground empty:hidden">
         {lastCheck && end && <p>{s.upTo(dayText(end))} {t().calendar.lastCheck(new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(lastCheck)))}</p>}

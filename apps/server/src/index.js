@@ -19,6 +19,7 @@ import { refreshAll } from './youtubeStatus.js';
 const { version } = JSON.parse(readFileSync(path.join(projectRoot, 'package.json'), 'utf8'));
 const updates = createUpdateCheck({ version, enabled: () => readConfig().updateCheck !== false });
 let notesToCompare = [];
+let ruleProblems = [];
 const hub = new OfficeHub({ dataDir: officeDataDir });
 const phone = createPhone({ configFile, stateFile: path.join(officeDataDir, 'phone.json'), calendar: () => readCalendar() });
 let askedYouTube = 0;
@@ -58,10 +59,17 @@ async function postToInstagram() {
     });
   } catch (error) { console.error(`Instagram: ${error.message}`); } finally { posting = false; }
 }
+function syncVault() {
+  try {
+    const synced = autoSync(projectRoot);
+    notesToCompare = synced?.toCompare ?? [];
+    ruleProblems = synced?.problems ?? [];
+  } catch (error) { console.error(`Notes were not synced: ${error.message}`); }
+}
 const everyTwoMinutes = () => {
   void updates.check();
   void keepCalendar();
-  try { notesToCompare = autoSync(projectRoot)?.toCompare ?? []; } catch (error) { console.error(`Notes were not synced: ${error.message}`); }
+  syncVault();
 };
 
 const versions = createVersionStore();
@@ -72,7 +80,7 @@ async function tidyDisk() {
     if (freed > 1e6) console.log(`Disk space freed: ${(freed / 1e9).toFixed(1)} GB`);
   } catch (error) { console.error(`Old files were not cleaned: ${error.message}`); }
 }
-const server = createOfficeServer(hub, { versions, news: () => ({ newVersion: updates.newer(), notesToCompare }), phone });
+const server = createOfficeServer(hub, { versions, news: () => ({ newVersion: updates.newer(), notesToCompare, ruleProblems }), phone, syncVault });
 server.on('error', (error) => {
   if (error.code === 'EADDRINUSE') console.error(`The office server already seems to be running (port ${serverPort}).`);
   else console.error(error);

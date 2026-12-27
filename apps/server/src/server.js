@@ -17,6 +17,7 @@ import { applyModelToAgentFile, platformIds as platforms, toPlatform } from './p
 import { releaseMedia, serveMedia, toMediaPath } from './media.js';
 import { createPromptLibrary } from './prompts.js';
 import { readRules, saveRules } from './rules.js';
+import { chooseVault, readVault } from '../../../scripts/notes.mjs';
 import { createVersionStore } from './versions.js';
 import { configFile as defaultConfigFile, configLanguage, readConfig, updateConfig } from './officeConfig.js';
 
@@ -54,7 +55,7 @@ const version = (() => { try { return JSON.parse(readFileSync(path.join(projectR
 const text = (value, limit) => (typeof value === 'string' ? value.slice(0, limit) : '');
 
 /** Office server reachable only from this computer. Requests from other sites through the browser are refused. */
-export function createOfficeServer(source, { configFile = defaultConfigFile, agentSettingsFile = defaultAgentSettingsFile, agentsRoot = projectRoot, channelsRoot = channelsDir, promptsDir, versions = createVersionStore(), news = () => ({}), refresh = refreshAll, collect = collectAll, statisticsFolder, phone = null } = {}) {
+export function createOfficeServer(source, { configFile = defaultConfigFile, agentSettingsFile = defaultAgentSettingsFile, agentsRoot = projectRoot, channelsRoot = channelsDir, promptsDir, versions = createVersionStore(), news = () => ({}), refresh = refreshAll, collect = collectAll, statisticsFolder, phone = null, vaultRoot = projectRoot, syncVault = () => {} } = {}) {
   // A single store (tests) becomes the lobby of a hub that is not written to disk.
   const hub = source instanceof OfficeHub ? source : new OfficeHub({ lobby: source });
   const prompts = createPromptLibrary({ dir: promptsDir, configFile });
@@ -124,6 +125,14 @@ export function createOfficeServer(source, { configFile = defaultConfigFile, age
       if (request.method === 'POST' && url.pathname === '/rules') {
         const saved = saveRules(await readJson(request), agentSettingsFile);
         return saved ? send(response, 200, saved, origin) : send(response, 400, { error: 'These rules cannot be saved' }, origin);
+      }
+      if (request.method === 'GET' && url.pathname === '/obsidian') return send(response, 200, readVault(vaultRoot), origin);
+      if (request.method === 'POST' && url.pathname === '/obsidian') {
+        const chosen = chooseVault(vaultRoot, await readJson(request));
+        if (chosen.error) return send(response, chosen.error === 'taken' ? 409 : 400, chosen, origin);
+        syncVault();
+        sendPlace();
+        return send(response, 200, chosen, origin);
       }
       if (request.method === 'GET' && url.pathname === '/calendar') return send(response, 200, withPhone(readCalendar(channelsRoot)), origin);
       if (request.method === 'POST' && url.pathname === '/calendar/refresh') {
