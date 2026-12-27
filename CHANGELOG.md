@@ -7,6 +7,14 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 - **No more "continue":** in Claude Code and Antigravity a question stays open until you decide on the office screen, and the chat goes on by itself. Only if the chat was closed or stopped meanwhile do you still write "continue" there. In Antigravity this counts from the first new chat after the update.
 - **Media:** the pictures, sounds and videos of a job show up on the office screen while they are made. A picture or video opens large, a sound plays in place. Without a job the newest files of the channel are shown. An upright video on an approval card no longer grows past the screen.
 - **Automatic approval (off at first):** the idea and the script of a new video can pass without a card. Production, anything that spends credits, the finished video and every upload are still asked. It is turned on in FrameCrew Desktop under Settings, or with `"autoApprove": true` in `workspace/office.config.json`.
+- **Style kit:** a channel writes its look down once in `look.json` (fonts, colours, transition, motion, captions, intro, music level) and every video is built in it. Without the file videos look as before.
+- **New transition `page-turn`**, only used where it is named.
+- **Writing on the scenes:** `overlays` in `scenes.json` with stickers, a chalkboard, a counter and a source strip. Text that does not fit stops the render instead of being cut; too little reading time and pieces on each other are reported, and `output/check/overlays-*.png` shows each of them.
+- **Timed by the spoken word:** `say` for overlays, board lines, shots and closer framings, from the `.srt` beside the recording.
+- **`reframe`** cuts to a closer framing of the same picture, **`hold`** lets the last picture of a clip stand for up to 4 seconds.
+- **Channel intro** after the scene named in `introAfter`.
+- **Several pieces of music** in one video, and `underVoice`: the render measures voice and music and sets the level.
+- **`captions.srt`** has the voice's own lines when the provider gave an `.srt`; the scene times are in `output/scene-times.json`.
 
 ## 1.33.0
 

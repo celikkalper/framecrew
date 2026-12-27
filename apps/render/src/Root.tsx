@@ -1,6 +1,8 @@
 import React from 'react';
 import { Composition } from 'remotion';
 import { ChannelVideo } from './ChannelVideo';
+import { measureOverlays } from './overlays/layout';
+import { sceneStarts } from './timing';
 import type { VideoProps } from './types';
 import { Post, POST_SIZES, PostSheet, sheetHeight, type PostProps, type SheetProps } from './Post';
 import { BANNER, BannerPreview, ChannelBanner, DEVICES } from './Banner';
@@ -32,11 +34,12 @@ export function Root() {
       width={1920}
       height={1080}
       durationInFrames={90}
-      calculateMetadata={({ props }) => ({
-        durationInFrames: Math.max(1, props.scenes.reduce((sum, scene) => sum + scene.durationInFrames, 0) + (props.endScreen?.durationInFrames ?? 0)),
-        width: Number(props.width ?? 1920),
-        height: Number(props.height ?? 1080),
-      })}
+      calculateMetadata={async ({ props }) => {
+        const width = Number(props.width ?? 1920);
+        const height = Number(props.height ?? 1080);
+        const overlayBoxes = props.style && props.scenes.some((scene) => scene.overlays) ? await measureOverlays(props, props.style, width, height) : undefined;
+        return { ...(overlayBoxes ? { props: { ...props, overlayBoxes } } : {}), durationInFrames: Math.max(1, sceneStarts(props.scenes, props.intro).at(-1)! + (props.endScreen?.durationInFrames ?? 0)), width, height };
+      }}
     />
     </>
   );

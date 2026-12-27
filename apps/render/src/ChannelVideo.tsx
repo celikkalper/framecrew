@@ -1,10 +1,14 @@
 import React from 'react';
-import { AbsoluteFill, Audio, Img, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
-import type { CaptionStyle, EndScreen, Grade, Motion, Music, Scene, Transition, VideoProps } from './types';
+import { AbsoluteFill, Audio, Easing, Freeze, Img, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { OverlayLayer } from './overlays/OverlayLayer';
+import { sceneStarts } from './timing';
+import type { CaptionStyle, EndScreen, Grade, Intro, Motion, Music, MusicPiece, Scene, ShotExtras, Transition, VideoProps } from './types';
 import { packRegistry } from './packs/registry';
 
 /** Frames a scene takes to come in. The scene before it stays underneath for the same time. */
 const TRANSITION_FRAMES = 14;
+/** A turned page is quicker than the other transitions. */
+const PAGE_TURN_FRAMES = 8;
 const isVideo = (file: string) => /\.(mp4|mov|webm|m4v)$/i.test(file);
 
 const GRADES: Record<Grade, string> = {
@@ -31,11 +35,31 @@ function motionStyle(motion: Motion, progress: number): React.CSSProperties {
   }
 }
 
-function SingleVisual({ file, motion, durationInFrames, playbackRate = 1 }: { file?: string; motion: Motion; durationInFrames: number; playbackRate?: number }) {
+/** A closer framing with (x, y) in the middle, as far as the picture reaches: its edge never comes into view. */
+function closer({ x, y, scale }: { x: number; y: number; scale: number }): React.CSSProperties {
+  const shift = (at: number) => (0.5 - Math.min(1 - 0.5 / scale, Math.max(0.5 / scale, at / 100))) * scale * 100;
+  return { transform: `translate(${shift(x)}%, ${shift(y)}%) scale(${scale})` };
+}
+
+function SingleVisual({ file, motion, durationInFrames, playbackRate = 1, holdFrom, reframe }: { file?: string; motion: Motion; durationInFrames: number; playbackRate?: number } & ShotExtras) {
   const frame = useCurrentFrame();
   const progress = Math.min(1, frame / Math.max(1, durationInFrames));
   if (!file) return <AbsoluteFill style={{ backgroundColor: '#10282f' }} />;
   const style: React.CSSProperties = { width: '100%', height: '100%', objectFit: 'cover', ...motionStyle(motion, progress) };
+  // After the cut to the closer framing the picture goes on moving very slowly.
+  if (reframe && frame >= reframe.from) Object.assign(style, closer({ ...reframe, scale: reframe.scale + interpolate(frame, [reframe.from, Math.max(reframe.from + 1, durationInFrames)], [0, 0.05]) }));
+  // The clip is stopped inside, the movement goes on outside, so nothing jumps when it stops.
+  if (holdFrom && file && isVideo(file)) {
+    return (
+      <AbsoluteFill style={{ overflow: 'hidden', backgroundColor: '#000' }}>
+        <AbsoluteFill style={style}>
+          <Freeze frame={holdFrom} active={(now) => now >= holdFrom}>
+            <OffthreadVideo src={staticFile(file)} muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          </Freeze>
+        </AbsoluteFill>
+      </AbsoluteFill>
+    );
+  }
   return (
     <AbsoluteFill style={{ overflow: 'hidden', backgroundColor: '#000' }}>
       {isVideo(file)
@@ -46,8 +70,8 @@ function SingleVisual({ file, motion, durationInFrames, playbackRate = 1 }: { fi
 }
 
 /** The picture of a scene, or its shots one after another under the same narration. */
-function Visual({ scene, overlap }: { scene: Scene; overlap: number }) {
-  if (!scene.shots?.length) return <SingleVisual file={scene.visual} motion={scene.motion ?? 'zoom-in'} durationInFrames={scene.durationInFrames} playbackRate={scene.playbackRate} />;
+function Visual({ scene, overlap, index: sceneIndex, accent }: { scene: Scene; overlap: number; index: number; accent?: string }) {
+  if (!scene.shots?.length) return <SingleVisual file={scene.visual} motion={scene.motion ?? 'zoom-in'} durationInFrames={scene.durationInFrames} playbackRate={scene.playbackRate} holdFrom={scene.holdFrom} reframe={scene.reframe} />;
   let cursor = 0;
   return (
     <AbsoluteFill style={{ overflow: 'hidden', backgroundColor: '#000' }}>
@@ -57,8 +81,8 @@ function Visual({ scene, overlap }: { scene: Scene; overlap: number }) {
         const length = shot.durationInFrames + (index < scene.shots!.length - 1 ? TRANSITION_FRAMES : overlap);
         return (
           <Sequence key={index} from={from} durationInFrames={length} layout="none">
-            <Enter transition={index === 0 ? 'cut' : shot.transition ?? 'fade'}>
-              <SingleVisual file={shot.visual} motion={shot.motion ?? scene.motion ?? 'zoom-in'} durationInFrames={length} playbackRate={shot.playbackRate} />
+            <Enter transition={index === 0 ? 'cut' : shot.transition ?? 'fade'} mirrored={(sceneIndex + index) % 2 === 0} accent={accent}>
+              <SingleVisual file={shot.visual} motion={shot.motion ?? scene.motion ?? 'zoom-in'} durationInFrames={length} playbackRate={shot.playbackRate} holdFrom={shot.holdFrom} reframe={shot.reframe} />
             </Enter>
           </Sequence>
         );
@@ -67,9 +91,24 @@ function Visual({ scene, overlap }: { scene: Scene; overlap: number }) {
   );
 }
 
-/** Plays a scene's picture in with its own transition; the first scene (and "cut") just appears. */
-function Enter({ transition, children }: { transition: Transition; children: React.ReactNode }) {
+/** The new picture comes in from the side behind a slanted edge with a thin line, like a turned page. Which side changes from one to the next. */
+function PageTurn({ mirrored, accent, children }: { mirrored: boolean; accent: string; children: React.ReactNode }) {
   const frame = useCurrentFrame();
+  const edge = interpolate(frame, [0, PAGE_TURN_FRAMES], [0, 112], { extrapolateRight: 'clamp', easing: Easing.bezier(0.16, 1, 0.3, 1) });
+  const shape = (...points: [number, number][]) => `polygon(${points.map(([x, y]) => `${mirrored ? 100 - x : x}% ${y}%`).join(', ')})`;
+  if (frame >= PAGE_TURN_FRAMES) return <AbsoluteFill>{children}</AbsoluteFill>;
+  return (
+    <AbsoluteFill>
+      <AbsoluteFill style={{ clipPath: shape([0, 0], [edge, 0], [edge - 12, 100], [0, 100]) }}>{children}</AbsoluteFill>
+      <AbsoluteFill style={{ backgroundColor: accent, clipPath: shape([edge - 1.6, 0], [edge, 0], [edge - 12, 100], [edge - 13.6, 100]) }} />
+    </AbsoluteFill>
+  );
+}
+
+/** Plays a scene's picture in with its own transition; the first scene (and "cut") just appears. */
+function Enter({ transition, mirrored = false, accent = '#ffffff', children }: { transition: Transition; mirrored?: boolean; accent?: string; children: React.ReactNode }) {
+  const frame = useCurrentFrame();
+  if (transition === 'page-turn') return <PageTurn mirrored={mirrored} accent={accent}>{children}</PageTurn>;
   if (transition === 'cut') return <AbsoluteFill>{children}</AbsoluteFill>;
   const t = interpolate(frame, [0, TRANSITION_FRAMES], [0, 1], { extrapolateRight: 'clamp' });
   const eased = 1 - (1 - t) * (1 - t);
@@ -150,6 +189,27 @@ function BackgroundMusic({ music, total }: { music: Music; total: number }) {
   return <Audio src={staticFile(music.src)} volume={volume} loop />;
 }
 
+/** Frames the music takes to make room for the channel's intro and to come back. */
+const INTRO_FADE_FRAMES = 15;
+/** One piece of music in its place, silent while the channel's intro plays. */
+function MusicPart({ piece, quiet }: { piece: MusicPiece; quiet?: { from: number; to: number } }) {
+  const ends = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
+  const { from, durationInFrames: length, fadeInFrames, fadeOutFrames } = piece;
+  const volume = (frame: number) => piece.volume
+    * interpolate(frame, [0, Math.max(1, fadeInFrames)], [0, 1], ends)
+    * interpolate(frame, [length - Math.max(1, fadeOutFrames), length], [1, 0], ends)
+    * (quiet ? Math.max(interpolate(from + frame, [quiet.from - INTRO_FADE_FRAMES, quiet.from], [1, 0], ends), interpolate(from + frame, [quiet.to, quiet.to + INTRO_FADE_FRAMES], [0, 1], ends)) : 1);
+  return (
+    <Sequence from={from} durationInFrames={length} name="Music" layout="none">
+      <Audio src={staticFile(piece.src)} volume={volume} loop loopVolumeCurveBehavior="extend" />
+    </Sequence>
+  );
+}
+
+function IntroView({ intro }: { intro: Intro }) {
+  return <AbsoluteFill style={{ backgroundColor: '#000' }}><OffthreadVideo src={staticFile(intro.src)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /></AbsoluteFill>;
+}
+
 const TEMPLATE_FADE_FRAMES = 10;
 
 /** Fades its children out over the last frames of the sequence it sits in, so a template never vanishes in one frame. */
@@ -210,23 +270,26 @@ function EndScreenView({ endScreen }: { endScreen: EndScreen }) {
   );
 }
 
-export function ChannelVideo({ scenes, music, captions, captionStyle = 'box', grade = 'none', endScreen }: VideoProps) {
-  const spoken = scenes.reduce((sum, scene) => sum + scene.durationInFrames, 0);
+export function ChannelVideo({ scenes, music, captions, captionStyle = 'box', grade = 'none', endScreen, style, intro }: VideoProps) {
+  const starts = sceneStarts(scenes, intro);
+  const spoken = starts.at(-1)!;
   const total = spoken + (endScreen?.durationInFrames ?? 0);
-  let start = 0;
+  const introFrom = intro ? starts[intro.after]! + scenes[intro.after]!.durationInFrames : 0;
+  const quiet = intro ? { from: introFrom, to: introFrom + intro.durationInFrames } : undefined;
+  // One piece without an intro is played as it always was.
+  const pieces: MusicPiece[] = Array.isArray(music) ? music : music && intro ? [{ ...music, from: 0, durationInFrames: total }] : [];
   return (
     <AbsoluteFill style={{ backgroundColor: '#000' }}>
       <AbsoluteFill style={{ filter: GRADES[grade] ?? 'none' }}>
         {scenes.map((scene, index) => {
-          const from = start;
-          start += scene.durationInFrames;
+          const from = starts[index]!;
           // The scene stays a little longer under the next one so slides and wipes have something to cover.
           const overlap = index < scenes.length - 1 || endScreen ? TRANSITION_FRAMES : 0;
           return (
             <Sequence key={scene.id} from={from} durationInFrames={scene.durationInFrames + overlap} name={`Scene ${scene.id}`} layout="none">
               <AbsoluteFill>
-                <Enter transition={scene.transition ?? (index === 0 ? 'cut' : 'fade')}>
-                  <Visual scene={scene} overlap={overlap} />
+                <Enter transition={scene.transition ?? (index === 0 ? 'cut' : 'fade')} mirrored={index % 2 === 0} accent={style?.colors.accent}>
+                  <Visual scene={scene} overlap={overlap} index={index} accent={style?.colors.accent} />
                   <TemplateLayer scene={scene} available={scene.durationInFrames + overlap} />
                 </Enter>
               </AbsoluteFill>
@@ -234,8 +297,9 @@ export function ChannelVideo({ scenes, music, captions, captionStyle = 'box', gr
           );
         })}
       </AbsoluteFill>
+      {style && scenes.some((scene) => scene.overlays) && <OverlayLayer scenes={scenes} starts={starts} style={style} captions={captions} captionStyle={captionStyle} />}
       {scenes.map((scene, index) => {
-        const from = scenes.slice(0, index).reduce((sum, item) => sum + item.durationInFrames, 0);
+        const from = starts[index]!;
         return (
           <Sequence key={`sound-${scene.id}`} from={from} durationInFrames={scene.durationInFrames} name={`Sound ${scene.id}`}>
             {scene.audio && <Audio src={staticFile(scene.audio)} />}
@@ -248,8 +312,10 @@ export function ChannelVideo({ scenes, music, captions, captionStyle = 'box', gr
           </Sequence>
         );
       })}
+      {intro && <Sequence from={introFrom} durationInFrames={intro.durationInFrames} name="Intro"><IntroView intro={intro} /></Sequence>}
       {endScreen && <Sequence from={spoken} durationInFrames={endScreen.durationInFrames} name="End screen"><EndScreenView endScreen={endScreen} /></Sequence>}
-      {music && <BackgroundMusic music={music} total={total} />}
+      {music && !Array.isArray(music) && !intro && <BackgroundMusic music={music} total={total} />}
+      {pieces.map((piece, index) => <MusicPart key={index} piece={piece} quiet={quiet} />)}
     </AbsoluteFill>
   );
 }

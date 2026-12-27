@@ -108,6 +108,13 @@ export function readSceneTimes(srt) {
   return [...srt.matchAll(/(\d+:\d+:\d+,\d+) --> (\d+:\d+:\d+,\d+)/g)].map(([, from, to]) => ({ start: seconds(from), end: seconds(to) }));
 }
 
+/** Where the scenes and the channel's intro lie: from scene-times.json, or from the caption file of an older render. */
+export function sceneTimes(videoDir) {
+  const read = (name) => { const file = path.join(videoDir, 'output', name); return existsSync(file) ? readFileSync(file, 'utf8') : null; };
+  try { const { scenes, intro } = JSON.parse(read('scene-times.json')); if (Array.isArray(scenes)) return { times: scenes, intro }; } catch { /* an older render */ }
+  return { times: readSceneTimes(read('captions.srt') ?? '') };
+}
+
 /** Scenes cut on a timer: all nearly the same length. */
 export function isMetronome(times) {
   if (times.length < 6) return false;
@@ -213,29 +220,53 @@ export function shortWriting(videoDir, scenes, times) {
     const pieces = scene.visual ? notes.get(path.resolve(videoDir, scene.visual)) : null;
     if (!Array.isArray(pieces)) return [];
     const start = times[index]?.start ?? null;
-    const sceneSeconds = times[index] ? (times[index + 1]?.start ?? times[index].end) - start : undefined;
+    const sceneSeconds = times[index] ? times[index].end - start : undefined;
     return tooShort(pieces, { sceneSeconds }).map(({ text, from, shown, needed }) => ({ index, at: start === null ? null : start + from, text, shown, needed }));
   });
 }
 
 const clock = (value) => `${Math.floor(value / 60)}:${(value % 60).toFixed(1).padStart(4, '0')}`;
 
+/** One frame of every overlay when it is complete, large enough to read: [{ file, frames: [{ scene, type, text, at }] }]. */
+async function drawOverlaySheets(file, overlays, vertical, outDir) {
+  if (!overlays.length) return [];
+  const cell = vertical ? { width: 270, height: 480, columns: 6 } : { width: 640, height: 360, columns: 3 };
+  const fps = 4;
+  const cells = overlays.map(() => Buffer.alloc(cell.width * cell.height * 3, 24));
+  const wanted = new Map();
+  // Rounded up: a frame too early would show a line half written.
+  overlays.forEach(({ at }, index) => { const key = Math.ceil(at * fps) + 1; wanted.set(key, [...(wanted.get(key) ?? []), index]); });
+  await eachFrame(file, { fps, width: cell.width, height: cell.height, pixelFormat: 'rgb24' }, (frame, index) => { for (const at of wanted.get(index) ?? []) cells[at] = Buffer.from(frame); });
+  const sheets = [];
+  for (let from = 0; from < cells.length; from += 12) {
+    const name = `overlays-${sheets.length + 1}.png`;
+    writeSheet(cells.slice(from, from + 12), cell, path.join(outDir, name));
+    sheets.push({ file: name, frames: overlays.slice(from, from + 12) });
+  }
+  return sheets;
+}
+
 export async function checkVideo(videoDir, { draft = false, targetLoudness = DEFAULT_LOUDNESS } = {}) {
   await loadFfmpeg();
   const file = draft ? path.join(videoDir, 'output', 'video-draft.mp4') : finalVideo(videoDir) ?? path.join(videoDir, 'output', 'video.mp4');
   if (!existsSync(file)) throw new Error(`File not found: ${file}`);
   const plan = existsSync(path.join(videoDir, 'scenes.json')) ? JSON.parse(readFileSync(path.join(videoDir, 'scenes.json'), 'utf8')) : {};
-  const srtFile = path.join(videoDir, 'output', 'captions.srt');
   const outDir = path.join(videoDir, 'output', 'check');
   mkdirSync(outDir, { recursive: true });
-  for (const old of readdirSync(outDir)) if (/^(scenes-\d+|hook)\.png$/.test(old)) rmSync(path.join(outDir, old));
+  for (const old of readdirSync(outDir)) if (/^(scenes-\d+|overlays-\d+|hook)\.png$/.test(old)) rmSync(path.join(outDir, old));
 
   // The end screen is quiet on purpose.
-  let endFrom = Infinity;
-  try { endFrom = JSON.parse(readFileSync(path.join(videoDir, 'output', 'treatment.json'), 'utf8')).endScreen?.from ?? Infinity; } catch { /* rendered before end screens */ }
+  let treatment = {};
+  try { treatment = JSON.parse(readFileSync(path.join(videoDir, 'output', 'treatment.json'), 'utf8')); } catch { /* rendered before it was written */ }
+  const endFrom = treatment.endScreen?.from ?? Infinity;
+  const { times, intro } = sceneTimes(videoDir);
+  // The channel's intro is as the channel made it: what happens in it is not judged.
+  const inIntro = (from, to) => Boolean(intro) && from >= intro.start - 0.3 && to <= intro.end + 0.3;
   const findings = [];
   const add = (level, id, at, text) => findings.push({ level, id, ...(at === null ? {} : { at: Number(at.toFixed(2)) }), text });
   const info = await probe(file);
+  // What the render itself found about the channel's look, the overlays, the spoken moments and the music
+  for (const { level, id, at, text } of treatment.findings ?? []) add(level, id, at ?? null, text);
 
   // Format and length
   const vertical = plan.format === 'vertical';
@@ -249,13 +280,12 @@ export async function checkVideo(videoDir, { draft = false, targetLoudness = DEF
   const frames = [];
   await eachFrame(file, { fps: SAMPLE_FPS, width: WIDTH, height: HEIGHT, pixelFormat: 'gray' }, (frame) => frames.push(Uint8Array.from(frame)));
   const picture = measureFrames(frames);
-  for (const { start, end } of picture.black) add('FAIL', 'black', start, msg(`${(end - start).toFixed(1)} saniye siyah ekran.`, `Black picture for ${(end - start).toFixed(1)} seconds.`));
-  for (const { start, end } of picture.still) if (start < endFrom - 1) add('WARN', 'still', start, msg(`Görüntü ${(end - start).toFixed(1)} saniye hiç değişmiyor.`, `Nothing in the picture changes for ${(end - start).toFixed(1)} seconds.`));
-  if (picture.flashAt !== null) add('FAIL', 'flash', picture.flashAt, msg('Saniyede 3\'ten fazla parlama var (ışığa duyarlı izleyiciler için riskli).', 'More than 3 flashes in a second (a risk for photosensitive viewers).'));
+  for (const { start, end } of picture.black) if (!inIntro(start, end)) add('FAIL', 'black', start, msg(`${(end - start).toFixed(1)} saniye siyah ekran.`, `Black picture for ${(end - start).toFixed(1)} seconds.`));
+  for (const { start, end } of picture.still) if (start < endFrom - 1 && !inIntro(start, end)) add('WARN', 'still', start, msg(`Görüntü ${(end - start).toFixed(1)} saniye hiç değişmiyor.`, `Nothing in the picture changes for ${(end - start).toFixed(1)} seconds.`));
+  if (picture.flashAt !== null && !inIntro(picture.flashAt, picture.flashAt)) add('FAIL', 'flash', picture.flashAt, msg('Saniyede 3\'ten fazla parlama var (ışığa duyarlı izleyiciler için riskli).', 'More than 3 flashes in a second (a risk for photosensitive viewers).'));
   if (picture.hookChange < limits.hookStep) add('WARN', 'hook', 0, msg('İlk 2 saniyede görüntü neredeyse hiç hareket etmiyor.', 'The picture hardly moves in the first 2 seconds.'));
 
   // Rhythm and repeated pictures
-  const times = existsSync(srtFile) ? readSceneTimes(readFileSync(srtFile, 'utf8')) : [];
   if (isMetronome(times)) add('WARN', 'rhythm', null, msg('Bütün sahneler neredeyse aynı uzunlukta; kurgu metronom gibi hissettirir.', 'All scenes are nearly the same length; the edit feels like a metronome.'));
   if (Array.isArray(plan.scenes)) {
     const { checkVisuals } = await import('./visuals.mjs');
@@ -285,6 +315,7 @@ export async function checkVideo(videoDir, { draft = false, targetLoudness = DEF
     starts.forEach((start, index) => {
       if (start >= endFrom - 1) return;
       const end = ends[index] ?? info.audio;
+      if (inIntro(start, end)) return;
       add('WARN', 'silence', start, msg(`${(end - start).toFixed(1)} saniye sessizlik.`, `Silence for ${(end - start).toFixed(1)} seconds.`));
     });
     if (!Number.isFinite(loudness)) add('FAIL', 'loudness', null, msg('Ses kanalı tamamen sessiz.', 'The sound track is completely silent.'));
@@ -314,10 +345,12 @@ export async function checkVideo(videoDir, { draft = false, targetLoudness = DEF
   }
   if (hookCells.length) writeSheet(hookCells, { ...cell, columns: vertical ? 6 : 3 }, path.join(outDir, 'hook.png'));
 
+  const overlaySheets = await drawOverlaySheets(file, treatment.overlays ?? [], vertical, outDir);
+
   const failed = findings.some((finding) => finding.level === 'FAIL');
   const result = {
     verdict: failed ? 'FAIL' : 'PASS', video: path.basename(file), seconds: Number(info.video.toFixed(1)), size: `${info.width}x${info.height}`,
-    loudness: Number.isFinite(loudness) ? loudness : null, truePeak: Number.isFinite(truePeak) ? truePeak : null, scenes: times.length, findings, sheets,
+    loudness: Number.isFinite(loudness) ? loudness : null, truePeak: Number.isFinite(truePeak) ? truePeak : null, scenes: times.length, findings, sheets, ...(overlaySheets.length ? { overlaySheets } : {}),
   };
   writeFileSync(path.join(outDir, 'report.json'), JSON.stringify(result, null, 2));
   const lines = [
@@ -330,6 +363,8 @@ export async function checkVideo(videoDir, { draft = false, targetLoudness = DEF
     '', `## ${msg('Bakılacak resimler', 'Pictures to look at')}`, '',
     `- hook.png: ${msg('ilk 2,5 saniye, yarım saniyede bir (soldan sağa)', 'the first 2.5 seconds, one every half second (left to right)')}`,
     ...sheets.map(({ file: name, first, last }) => `- ${name}: ${msg(`sahne ${first}-${last}, her sahnenin ortası`, `scenes ${first}-${last}, the middle of each`)} (${cell.columns} ${msg('sütun, soldan sağa, yukarıdan aşağı', 'columns, left to right, top to bottom')})`),
+    ...overlaySheets.flatMap(({ file: name, frames }) => [`- ${name}: ${msg('her katman tamamlandığı anda (3 sütun, dikeyde 6): yüz kapanıyor mu, yazı doğru mu?', 'every overlay when it is complete (3 columns, 6 in a vertical video): is a face covered, is the writing right?')}`,
+      ...frames.map(({ scene, type, text, at }, index) => `  ${index + 1}. ${msg('sahne', 'scene')} ${scene}, ${clock(at)}, ${type}: ${text}`)]),
     ...(existsSync(path.join(outDir, 'clips-1.png')) ? [`- clips-*.png: ${msg('her satır bir klip, baştan sona 8 kare (hangi satır hangi sahne: visuals.md)', 'every row is one clip, 8 frames from start to end (which row is which scene: visuals.md)')}`] : []),
     '', msg('Ölçülmeyenler: sesin tonu ve telaffuz, resmin anlatıma uyması, yazı hataları, mizah. Bunlara bakmak ve dinlemek gerekir.', 'Not measured: tone and pronunciation, whether a picture fits the words, typos, humour. Those need looking and listening.'), '',
   ];

@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { endScreenSeconds, shareTime, shotsOf, SLOWEST } from '../../render/shots.mjs';
-import { startsOver, turnsBack } from '../../render/visuals.mjs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { encodePng } from '../../render/quality.mjs';
+import { endScreenSeconds, holdOf, LONGEST_HOLD, planShots, shareTime, shotsOf, SLOWEST } from '../../render/shots.mjs';
+import { checkVisuals, startsOver, turnsBack } from '../../render/visuals.mjs';
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 0.02, `${a} is not ${b}`);
 // A bright block that crosses the picture: position 0 to 1.
@@ -42,4 +46,31 @@ test('long videos end with an end screen, Shorts and very short ones do not', ()
   assert.equal(endScreenSeconds({ endScreen: false }, 300), 0);
   assert.equal(endScreenSeconds({ format: 'vertical' }, 60), 0);
   assert.equal(endScreenSeconds({}, 5), 0);
+});
+
+test('a clip with "hold" plays at its own speed and its last picture stands at most four seconds', () => {
+  assert.deepEqual(planShots([{ clip: 6, hold: 3 }], 8), { shots: [{ seconds: 8, rate: 1 }], missing: 0, skipped: [] });
+  assert.ok(planShots([{ clip: 6 }], 8).missing > 0.4, 'without it the clip is too short, as before');
+  assert.ok(planShots([{ clip: 6, hold: 3 }], 12).missing > 0.4, 'a hold that is not enough is still too short');
+  assert.equal(holdOf({ hold: 9 }), LONGEST_HOLD);
+  assert.equal(holdOf({}), 0);
+});
+
+test('a shot comes in at its word, the others share what is left', () => {
+  const { shots, skipped } = planShots([{}, { start: 3 }, {}], 10);
+  assert.deepEqual(shots.map(({ seconds }) => seconds), [3, 3.5, 3.5]);
+  assert.deepEqual(skipped, []);
+  assert.deepEqual(planShots([{}, { start: 5 }, { start: 2 }], 10).skipped, [2], 'a word before the shot in front of it is passed over');
+  assert.deepEqual(planShots([{ clip: 5 }, {}, { seconds: 4 }], 20).shots, shareTime([{ clip: 5 }, {}, { seconds: 4 }], 20).shots);
+});
+
+test('a closer framing is one use of a picture; the same file in another scene is still refused', async (t) => {
+  const folder = mkdtempSync(path.join(os.tmpdir(), 'reframe-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const rgb = Buffer.from(Array.from({ length: 64 * 36 * 3 }, (_, index) => (index * 7) % 256));
+  writeFileSync(path.join(folder, 'a.png'), encodePng(rgb, 64, 36));
+  const check = async (scenes) => { writeFileSync(path.join(folder, 'scenes.json'), JSON.stringify({ look: { maxShotSeconds: 6 }, scenes })); return (await checkVisuals(folder)).findings.map(({ id }) => id); };
+  assert.deepEqual(await check([{ id: 1, visual: 'a.png', durationInSeconds: 9, reframe: { at: 4, scale: 1.4 } }]), []);
+  assert.deepEqual(await check([{ id: 1, visual: 'a.png', durationInSeconds: 9 }]), ['long']);
+  assert.deepEqual(await check([{ id: 1, visual: 'a.png', durationInSeconds: 5 }, { id: 2, visual: 'a.png', durationInSeconds: 5 }]), ['repeat']);
 });
