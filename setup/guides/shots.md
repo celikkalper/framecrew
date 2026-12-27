@@ -1,6 +1,6 @@
 # Shots: camera, light and framing
 
-Read this before you write the prompts of a video. For hands, tools and animals in motion `clip-prompts.md` comes on top, for a character who comes back `characters.md`.
+Read this before you write the prompts of a video. For hands, tools and animals in motion `clip-prompts.md` comes on top, for characters, objects and places that come back `characters.md`.
 
 ## 1. Write what can be seen
 

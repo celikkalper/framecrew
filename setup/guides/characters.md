@@ -1,6 +1,6 @@
-# A character who comes back
+# Characters, objects and places that come back
 
-Read this when the same invented person, animal or mascot is seen in more than one shot. Image and video models draw everybody anew each time: hair changes colour, a scarf disappears, a scar moves to the other cheek. Viewers notice the one shot in which it is somebody else. So: fix the look once, repeat it word for word, compare every result.
+Read this when the same invented person, animal or mascot, the same object or the same place is seen in more than one shot. Sections 1 to 4 are about characters; section 5 says what is different for objects and places. Image and video models draw everybody anew each time: hair changes colour, a scarf disappears, a scar moves to the other cheek. Viewers notice the one shot in which it is somebody else. So: fix the look once, repeat it word for word, compare every result.
 
 Not needed for people who are seen once, crowds, hands or figures seen from far away. Never for a real person: no recognisable people, also not "someone who looks like".
 
@@ -50,6 +50,33 @@ Lay every result beside the reference pictures. For a clip look at the first, a 
 - The same face at the end of the clip as at its start?
 
 If one is wrong, make the shot again with that feature named earlier and more exactly, within the two tries and the approved credits. After that take a shot in which the feature cannot be seen (from behind, hands, the place without the person). It is never "close enough".
+
+## 5. Objects and places
+
+**List first.** Before you write prompts go through all scenes and write down what is seen in more than one: characters, objects (the pan, the knife, the car, the product the video is about) and places (the kitchen, the workshop). Things in the background that nobody would miss don't belong on the list.
+
+**Fix the look.** Each gets a folder like a character, `characters/<name>/look.md`, with three to five features and one identity sentence of 15 to 30 words:
+
+| Feature | Object: a pan | Place: a kitchen |
+| --- | --- | --- |
+| Shape and size | round, about a hand and a half wide, low rim | narrow, window on the left, worktop along the back wall |
+| Material and colour | black cast iron, dull | pale green tiles, light oak |
+| Number of parts, with their side | one long handle, one small lip on the left rim | three shelves, one lamp over the worktop |
+| Wear or mark | a light scratch near the handle | a copper kettle on the stove |
+
+"The same pan in every picture: round black cast iron, ..." Leave out logos and writing. Size is told by comparison ("as long as her forearm"), otherwise it grows and shrinks from shot to shot.
+
+**One reference picture** is enough: the object alone on a plain light background, from slightly above; the place empty, in a wide shot. Save it as `front.png`. In `flow_agent_images` its `kind` is `object` or `place`.
+
+**States.** When the story changes the object, write the states in order into `look.md` ("1 whole, 2 halved, 3 grated") and name the state in every prompt. Shape, colour and material stay; a later scene never shows an earlier state again, unless the narration goes back in time.
+
+**In every scene keep:** which hand holds it, how many there are, where things stand in the place, and the time of day while the scene plays on.
+
+**More than ten references** don't fit into one `flow_agent_images` call: put the scenes with the same references together and make one call for each group.
+
+**Compare** all pictures of one object side by side, not one after the other: shape, colour, number of parts, size next to the hand, state. If one is wrong, make it again as in section 4; after that take a shot in which the object is not seen.
+
+---
 
 This makes a character very similar, not identical. Say so when the user asks for exactly the same face.
 
