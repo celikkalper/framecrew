@@ -5,7 +5,7 @@ import path from 'node:path';
 import { msg } from '../../scripts/lang.mjs';
 import { fillColors } from './look.mjs';
 import { readingFindings, readOverlays } from './overlays.mjs';
-import { endScreenSeconds, shareTime, shotsOf } from './shots.mjs';
+import { CLOSEST, endScreenSeconds, holdOf, LONGEST_HOLD, planShots, shotsOf } from './shots.mjs';
 import { compareWithScript, readCues, sceneClock } from './speech.mjs';
 import { MOTIONS, NAMED_TRANSITIONS, resolveTreatment } from './treatment.mjs';
 
@@ -53,17 +53,6 @@ export async function buildInputProps({ plan, sound, look = null, videoDir, fps,
       from: Math.max(0, Math.round((Number(scene.template.at) || 0) * fps)),
       ...(Number(scene.template.seconds) > 0 ? { durationInFrames: Math.round(Number(scene.template.seconds) * fps) } : {}),
     } : undefined;
-    // One picture or several shots share the narration; a clip may play a little slower, never twice and never backwards.
-    const sources = shotsOf(scene);
-    const clips = await Promise.all(sources.map(async ({ visual }) => (/\.(mp4|mov|webm|m4v)$/i.test(visual) && hasFile(visual) ? durationOf(visual) : 0)));
-    const shared = shareTime(sources.map(({ seconds: wanted }, at) => ({ seconds: Number(wanted) || 0, clip: clips[at] })), seconds).shots;
-    let used = 0;
-    const shots = sources.length > 1 ? sources.map((shot, at) => {
-      const length = at === sources.length - 1 ? durationInFrames - used : Math.round(shared[at].seconds * fps);
-      used += length;
-      const motion = MOTIONS.includes(shot.motion) ? shot.motion : clips[at] ? 'still' : at === 0 ? treated.motion : treatment.motionSet[(index + at) % treatment.motionSet.length];
-      return { visual: stage(shot.visual), durationInFrames: Math.max(1, length), motion, playbackRate: shared[at].rate, ...(shot.transition ?? look?.shotTransition ? { transition: shot.transition ?? look.shotTransition } : {}) };
-    }) : undefined;
     // Moments named by a word: from the .srt beside the voice, else guessed from the text.
     const cues = readCues(videoDir, scene.audio);
     const find = (level, kind, at, text) => findings.push({ level, id: kind, scene: id, ...(at === undefined ? {} : { at }), text });
@@ -71,10 +60,44 @@ export async function buildInputProps({ plan, sound, look = null, videoDir, fps,
       if (kind === 'missing') find('WARN', 'say', undefined, msg(`Sahne ${id}: "${say}" ${cues ? 'seslendirmede' : 'sahne metninde'} geçmiyor; "at" ya da sahne başı kullanıldı.`, `Scene ${id}: "${say}" is not in the ${cues ? 'voiceover' : 'text of the scene'}; "at" or the start of the scene was used.`));
       else find('INFO', 'say', at, msg(`Sahne ${id}: "${say}" için zaman tahmini (sesin yanında .srt yok).`, `Scene ${id}: the time of "${say}" is estimated (no .srt beside the voice).`));
     } });
+    // One picture or several shots share the narration; a clip may play a little slower, never twice and never backwards.
+    const sources = shotsOf(scene);
+    const clips = await Promise.all(sources.map(async ({ visual }) => (/\.(mp4|mov|webm|m4v)$/i.test(visual) && hasFile(visual) ? durationOf(visual) : 0)));
+    const timing = planShots(sources.map((shot, at) => ({ seconds: Number(shot.seconds) || 0, clip: clips[at], hold: holdOf(shot), start: at > 0 && shot.say ? clock({ say: shot.say, nth: shot.nth }) : undefined })), seconds);
+    const shared = timing.shots;
+    for (const at of timing.skipped) find('WARN', 'say', undefined, msg(`Sahne ${id}: "${sources[at].say}" sözünde gelecek çekim için yer yok (önceki çekime çok yakın ya da sahnenin sonunda).`, `Scene ${id}: there is no room for the shot that should come at "${sources[at].say}" (too close to the one before it, or at the end of the scene).`));
+    /** The held last picture of a clip and the second, closer framing: from which frame of the shot. */
+    const shotExtras = (shot, { clip, from, to }) => {
+      const extra = {};
+      if (shot.hold !== undefined) {
+        if (!clip) find('WARN', 'look', from, msg(`Sahne ${id}: "hold" yalnızca klipte işe yarar (${shot.visual}).`, `Scene ${id}: "hold" only works on a clip (${shot.visual}).`));
+        if (Number(shot.hold) > LONGEST_HOLD) find('FAIL', 'look', from, msg(`Sahne ${id}: "hold" en çok ${LONGEST_HOLD} saniye olabilir (${shot.visual}).`, `Scene ${id}: "hold" may be ${LONGEST_HOLD} seconds at most (${shot.visual}).`));
+        // A frame before the last: the very last one can come out black.
+        if (clip && holdOf(shot) > 0) extra.holdFrom = Math.max(1, Math.floor(clip * fps) - 2);
+      }
+      if (shot.reframe) {
+        const { x = 50, y = 50, scale = 1.35 } = shot.reframe;
+        if (![x, y, scale].every(Number.isFinite) || scale < 1 || x < 0 || x > 100 || y < 0 || y > 100) throw new Error(msg(`Sahne ${id}: "reframe" için x ve y 0-100, scale 1-${CLOSEST} arasında bir sayı olmalı.`, `Scene ${id}: "reframe" needs x and y from 0 to 100 and scale from 1 to ${CLOSEST}.`));
+        if (scale > CLOSEST) find('FAIL', 'look', from, msg(`Sahne ${id}: "reframe" en çok ${CLOSEST} kat yakınlaşabilir, ${scale} yazılmış.`, `Scene ${id}: "reframe" may go ${CLOSEST} times closer at most, it says ${scale}.`));
+        const when = clock(shot.reframe) ?? (from + to) / 2;
+        if (when < from + 0.4 || when > to - 0.4) find('WARN', 'look', from, msg(`Sahne ${id}: yakın kadraj ${when.toFixed(1)}. saniyede, ama ${shot.visual} o anda ekranda değil; kullanılmadı.`, `Scene ${id}: the closer framing comes at ${when.toFixed(1)} seconds, but ${shot.visual} is not on the screen then; it was not used.`));
+        else extra.reframe = { from: Math.round((when - from) * fps), x, y, scale: Math.min(CLOSEST, scale) };
+      }
+      return extra;
+    };
+    let begins = 0;
+    const extras = sources.map((shot, at) => { const from = begins; begins += shared[at].seconds; return shotExtras(shot, { clip: clips[at], from, to: begins }); });
+    let used = 0;
+    const shots = sources.length > 1 ? sources.map((shot, at) => {
+      const length = at === sources.length - 1 ? durationInFrames - used : Math.round(shared[at].seconds * fps);
+      used += length;
+      const motion = MOTIONS.includes(shot.motion) ? shot.motion : clips[at] ? (extras[at].holdFrom ? 'zoom-in' : 'still') : at === 0 ? treated.motion : treatment.motionSet[(index + at) % treatment.motionSet.length];
+      return { visual: stage(shot.visual), durationInFrames: Math.max(1, length), motion, playbackRate: shared[at].rate, ...(shot.transition ?? look?.shotTransition ? { transition: shot.transition ?? look.shotTransition } : {}), ...extras[at] };
+    }) : undefined;
     const strange = cues && scene.text ? compareWithScript(cues, scene.text) : [];
     if (strange.length) find('WARN', 'say', undefined, msg(`Sahne ${id}: seslendirme dosyasında senaryoda olmayan kelimeler var: ${strange.slice(0, 6).join(', ')}.`, `Scene ${id}: the voiceover's .srt has words that are not in the script: ${strange.slice(0, 6).join(', ')}.`));
     const overlays = readOverlays(scene, { id, fps, durationInFrames, clock, sourceLabel: sourceLabel(plan, look) });
-    scenes.push({ id, visual: stage(sources[0]?.visual), ...(shots ? { shots } : shared[0]?.rate < 1 ? { playbackRate: shared[0].rate } : {}), audio: stage(scene.audio), text: scene.text, durationInFrames, motion: treated.motion, transition: treated.transition, ...(template ? { template } : {}), ...(sfx.length ? { sfx } : {}), ...(overlays.length ? { overlays } : {}) });
+    scenes.push({ id, visual: stage(sources[0]?.visual), ...(shots ? { shots } : { ...(shared[0]?.rate < 1 ? { playbackRate: shared[0].rate } : {}), ...extras[0] }), audio: stage(scene.audio), text: scene.text, durationInFrames, motion: extras[0]?.holdFrom && treated.motion === 'still' && scene.motion !== 'still' ? 'zoom-in' : treated.motion, transition: treated.transition, ...(template ? { template } : {}), ...(sfx.length ? { sfx } : {}), ...(overlays.length ? { overlays } : {}) });
   }
   if (!scenes.length) throw new Error('scenes.json has no scenes.');
   const spokenFrames = scenes.reduce((sum, scene) => sum + scene.durationInFrames, 0);

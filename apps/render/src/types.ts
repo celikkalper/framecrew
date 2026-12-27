@@ -45,8 +45,14 @@ export type Overlay = StickerOverlay | BoardOverlay | CounterOverlay | SourceOve
 /** Where an overlay lies on the screen in pixels, measured before the first frame. */
 export interface OverlayBox { scene: string; index: number; left: number; top: number; right: number; bottom: number }
 
+/** How a shot goes on: a clip may stand on its last picture, and the same picture may be shown closer from a moment on. Frames count from the start of the shot. */
+export interface ShotExtras {
+  holdFrom?: number;
+  reframe?: { from: number; x: number; y: number; scale: number };
+}
+
 /** One of several pictures or clips under the narration of a scene. */
-export interface SceneShot {
+export interface SceneShot extends ShotExtras {
   visual: string;
   durationInFrames: number;
   motion?: Motion;
@@ -62,7 +68,7 @@ export interface EndScreen {
   colors: { bg: string; ink: string; accent: string; accent2: string };
 }
 
-export interface Scene {
+export interface Scene extends ShotExtras {
   id: string;
   /** Path under public/: an image or a video */
   visual?: string;

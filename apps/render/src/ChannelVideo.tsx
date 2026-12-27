@@ -1,7 +1,7 @@
 import React from 'react';
-import { AbsoluteFill, Audio, Easing, Img, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Audio, Easing, Freeze, Img, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { OverlayLayer } from './overlays/OverlayLayer';
-import type { CaptionStyle, EndScreen, Grade, Motion, Music, Scene, Transition, VideoProps } from './types';
+import type { ShotExtras, CaptionStyle, EndScreen, Grade, Motion, Music, Scene, Transition, VideoProps } from './types';
 import { packRegistry } from './packs/registry';
 
 /** Frames a scene takes to come in. The scene before it stays underneath for the same time. */
@@ -34,11 +34,31 @@ function motionStyle(motion: Motion, progress: number): React.CSSProperties {
   }
 }
 
-function SingleVisual({ file, motion, durationInFrames, playbackRate = 1 }: { file?: string; motion: Motion; durationInFrames: number; playbackRate?: number }) {
+/** A closer framing with (x, y) in the middle, as far as the picture reaches: its edge never comes into view. */
+function closer({ x, y, scale }: { x: number; y: number; scale: number }): React.CSSProperties {
+  const shift = (at: number) => (0.5 - Math.min(1 - 0.5 / scale, Math.max(0.5 / scale, at / 100))) * scale * 100;
+  return { transform: `translate(${shift(x)}%, ${shift(y)}%) scale(${scale})` };
+}
+
+function SingleVisual({ file, motion, durationInFrames, playbackRate = 1, holdFrom, reframe }: { file?: string; motion: Motion; durationInFrames: number; playbackRate?: number } & ShotExtras) {
   const frame = useCurrentFrame();
   const progress = Math.min(1, frame / Math.max(1, durationInFrames));
   if (!file) return <AbsoluteFill style={{ backgroundColor: '#10282f' }} />;
   const style: React.CSSProperties = { width: '100%', height: '100%', objectFit: 'cover', ...motionStyle(motion, progress) };
+  // After the cut to the closer framing the picture goes on moving very slowly.
+  if (reframe && frame >= reframe.from) Object.assign(style, closer({ ...reframe, scale: reframe.scale + interpolate(frame, [reframe.from, Math.max(reframe.from + 1, durationInFrames)], [0, 0.05]) }));
+  // The clip is stopped inside, the movement goes on outside, so nothing jumps when it stops.
+  if (holdFrom && file && isVideo(file)) {
+    return (
+      <AbsoluteFill style={{ overflow: 'hidden', backgroundColor: '#000' }}>
+        <AbsoluteFill style={style}>
+          <Freeze frame={holdFrom} active={(now) => now >= holdFrom}>
+            <OffthreadVideo src={staticFile(file)} muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          </Freeze>
+        </AbsoluteFill>
+      </AbsoluteFill>
+    );
+  }
   return (
     <AbsoluteFill style={{ overflow: 'hidden', backgroundColor: '#000' }}>
       {isVideo(file)
@@ -50,7 +70,7 @@ function SingleVisual({ file, motion, durationInFrames, playbackRate = 1 }: { fi
 
 /** The picture of a scene, or its shots one after another under the same narration. */
 function Visual({ scene, overlap, index: sceneIndex, accent }: { scene: Scene; overlap: number; index: number; accent?: string }) {
-  if (!scene.shots?.length) return <SingleVisual file={scene.visual} motion={scene.motion ?? 'zoom-in'} durationInFrames={scene.durationInFrames} playbackRate={scene.playbackRate} />;
+  if (!scene.shots?.length) return <SingleVisual file={scene.visual} motion={scene.motion ?? 'zoom-in'} durationInFrames={scene.durationInFrames} playbackRate={scene.playbackRate} holdFrom={scene.holdFrom} reframe={scene.reframe} />;
   let cursor = 0;
   return (
     <AbsoluteFill style={{ overflow: 'hidden', backgroundColor: '#000' }}>
@@ -61,7 +81,7 @@ function Visual({ scene, overlap, index: sceneIndex, accent }: { scene: Scene; o
         return (
           <Sequence key={index} from={from} durationInFrames={length} layout="none">
             <Enter transition={index === 0 ? 'cut' : shot.transition ?? 'fade'} mirrored={(sceneIndex + index) % 2 === 0} accent={accent}>
-              <SingleVisual file={shot.visual} motion={shot.motion ?? scene.motion ?? 'zoom-in'} durationInFrames={length} playbackRate={shot.playbackRate} />
+              <SingleVisual file={shot.visual} motion={shot.motion ?? scene.motion ?? 'zoom-in'} durationInFrames={length} playbackRate={shot.playbackRate} holdFrom={shot.holdFrom} reframe={shot.reframe} />
             </Enter>
           </Sequence>
         );

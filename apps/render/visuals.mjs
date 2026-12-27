@@ -7,7 +7,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { msg } from '../../scripts/lang.mjs';
 import { eachFrame, probe, writeSheet } from './quality.mjs';
-import { shareTime, shotsOf } from './shots.mjs';
+import { readLook } from './look.mjs';
+import { holdOf, planShots, shotsOf } from './shots.mjs';
+import { readCues, sceneClock } from './speech.mjs';
 
 const isClip = (file) => /\.(mp4|mov|webm|m4v)$/i.test(file);
 const FPS = 6;
@@ -60,6 +62,7 @@ function drawnClips(videoDir) {
 export async function checkVisuals(videoDir) {
   const plan = JSON.parse(readFileSync(path.join(videoDir, 'scenes.json'), 'utf8'));
   const isDrawn = drawnClips(videoDir);
+  const mostSeconds = readLook(videoDir, plan)?.maxShotSeconds;
   const findings = [];
   const add = (level, id, scene, text) => findings.push({ level, id, scene, text });
   const uses = [];
@@ -71,20 +74,30 @@ export async function checkVisuals(videoDir) {
       const file = path.resolve(videoDir, shot.visual);
       if (!existsSync(file)) continue;
       const clip = isClip(file) ? (await probe(file)).video : 0;
-      shots.push({ scene: id, name: shot.visual, file, clip, seconds: Number(shot.seconds) || 0, drawn: isClip(file) && isDrawn(scene, file) });
+      shots.push({ scene: id, name: shot.visual, file, clip, seconds: Number(shot.seconds) || 0, hold: holdOf(shot), reframe: shot.reframe, say: shot.say, nth: shot.nth, drawn: isClip(file) && isDrawn(scene, file) });
     }
     uses.push(...shots);
     const voice = scene.audio ? path.resolve(videoDir, scene.audio) : null;
     const total = Number(scene.durationInSeconds) || (voice && existsSync(voice) ? (await probe(voice)).audio + 0.35 : 0);
     if (!total || !shots.length) continue;
-    const { shots: plans, missing } = shareTime(shots, total);
+    const clock = sceneClock({ cues: readCues(videoDir, scene.audio), text: scene.text, spoken: voice ? Math.max(0, total - 0.35) : total });
+    shots.forEach((shot, at) => { if (at > 0 && shot.say) shot.start = clock({ say: shot.say, nth: shot.nth }); });
+    const { shots: plans, missing } = planShots(shots, total);
     if (missing > 0.4) {
       const more = Math.max(1, Math.ceil(missing / 8));
       add(shots.at(-1).drawn ? 'WARN' : 'FAIL', 'short', id, msg(`Sahne ${id} ${total.toFixed(0)} saniye, klipleri ${missing.toFixed(0)} saniye kısa kalıyor. ${more} yeni çekim daha ekle ("shots"); klibi başa sarma ya da ters oynatma.`,
         `Scene ${id} lasts ${total.toFixed(0)} seconds and its clips are ${missing.toFixed(0)} seconds too short. Add ${more} more new shot(s) ("shots"); do not loop or reverse a clip.`));
     }
+    let begins = 0;
     plans.forEach(({ seconds }, at) => {
-      if (!shots[at].clip && seconds > LONGEST_PICTURE) add('WARN', 'long', id, msg(`Sahne ${id}: ${shots[at].name} ${seconds.toFixed(0)} saniye ekranda kalıyor; başka bir çekimle böl.`, `Scene ${id}: ${shots[at].name} stands for ${seconds.toFixed(0)} seconds; break it up with another shot.`));
+      const from = begins;
+      begins += seconds;
+      const { reframe, clip } = shots[at];
+      // The channel's own limit; a cut to a closer framing of the same picture answers it.
+      if (mostSeconds && !reframe && seconds > mostSeconds + 0.05) { add('WARN', 'long', id, msg(`Sahne ${id}: ${shots[at].name} ${seconds.toFixed(1)} saniye duruyor, kanalın sınırı ${mostSeconds}. "reframe" ile yakın bir kadraja kes ya da yeni bir çekim ekle.`, `Scene ${id}: ${shots[at].name} stands for ${seconds.toFixed(1)} seconds, the channel's limit is ${mostSeconds}. Cut to a closer framing with "reframe" or add another shot.`)); return; }
+      const cut = reframe ? (clock(reframe) ?? from + seconds / 2) - from : 0;
+      if (cut > 0 && cut < seconds) seconds = Math.max(cut, seconds - cut);
+      if (!clip && seconds > LONGEST_PICTURE) add('WARN', 'long', id, msg(`Sahne ${id}: ${shots[at].name} ${seconds.toFixed(0)} saniye ekranda kalıyor; başka bir çekimle böl.`, `Scene ${id}: ${shots[at].name} stands for ${seconds.toFixed(0)} seconds; break it up with another shot.`));
     });
   }
 

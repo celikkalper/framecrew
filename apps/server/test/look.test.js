@@ -134,3 +134,17 @@ test('writing that is gone too soon and pieces that cover each other are reporte
   assert.equal(found.length, 2);
   assert.equal(overlapFindings(scenes, [box(0, 0), box(1, 200), box(2, 0)], 30).length, 0);
 });
+
+test('the closer framing and the held last picture reach the render in frames; going too far is a failure', async () => {
+  const video = { folder: 'videos/x', plan: { scenes: [
+    { id: 1, visual: 'assets/01.png', durationInSeconds: 8, text: 'aaaa bbbb', reframe: { say: 'bbbb', x: 64, y: 38, scale: 1.45 } },
+    { id: 2, visual: 'assets/02.mp4', durationInSeconds: 8, hold: 3 },
+    { id: 3, visual: 'assets/03.png', durationInSeconds: 6, reframe: { at: 2, scale: 2 } },
+    { id: 4, visual: 'assets/02.mp4', durationInSeconds: 8, hold: 5 }] } };
+  const { inputProps: { scenes }, findings } = await build(video);
+  assert.deepEqual(scenes[0].reframe, { from: 120, x: 64, y: 38, scale: 1.45 });
+  assert.equal(scenes[1].holdFrom, 178);
+  assert.equal(scenes[1].playbackRate, undefined);
+  assert.equal(scenes[2].reframe.scale, 1.6);
+  assert.deepEqual(findings.filter(({ level }) => level === 'FAIL').map(({ id, scene }) => [id, scene]), [['look', '03'], ['look', '04']]);
+});
