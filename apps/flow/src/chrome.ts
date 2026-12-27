@@ -112,10 +112,21 @@ export async function getFlowPage(): Promise<Page> {
 
 // Closes the window as its own menu would, so the sign-in is kept. Not while the user may be signing in; and tabs the
 // user opened next to Flow stay, only Flow's own go.
+// Google's sign-in, or Flow's front page: since late 2026 it stands at the same address as the home page of somebody
+// who is signed in, so the address alone said "signed in" in a new window.
+export async function signedOut(page: Page): Promise<boolean> {
+  if (/accounts\.google\.com|^https:\/\/flow\.google\.com\/about/.test(page.url())) return true;
+  if (!/^https:\/\/flow\.google\.com\/(\?|#|$)/.test(page.url())) return false;
+  const front = page.getByText("Create with Google Flow").first();
+  const home = page.getByRole("button", { name: /new project/i }).or(page.getByRole("tablist", { name: "Homepage sections" })).first();
+  await front.or(home).first().waitFor({ state: "visible", timeout: 10_000 }).catch(() => undefined);
+  return (await front.isVisible().catch(() => false)) && !(await home.isVisible().catch(() => false));
+}
+
 export async function closeFlow(): Promise<boolean> {
   const b = await getBrowser();
   const pages = b.contexts().flatMap((c) => c.pages());
-  if (pages.some((p) => /accounts\.google\.com|^https:\/\/flow\.google\.com\/about/.test(p.url()))) return false;
+  for (const p of pages) if (await signedOut(p)) return false;
   const flow = pages.filter((p) => FLOW_HOSTS.test(p.url()));
   if (pages.some((p) => /^(https?|file):/.test(p.url()) && !flow.includes(p))) {
     for (const p of flow) await p.close();

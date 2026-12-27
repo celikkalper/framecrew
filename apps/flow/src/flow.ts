@@ -2,7 +2,7 @@ import { closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, 
 import { homedir, tmpdir } from "node:os";
 import { basename, extname, join } from "node:path";
 import type { Locator, Page } from "playwright-core";
-import { HOME_DIR, getFlowPage, inEnglish } from "./chrome.js";
+import { HOME_DIR, getFlowPage, signedOut, inEnglish } from "./chrome.js";
 import type { Job } from "./queue.js";
 import { caller } from "./office/caller.js";
 import { extractZip } from "./platform.js";
@@ -27,11 +27,10 @@ const pause = (page: Page, ms: number) => page.waitForTimeout(ms);
 export async function getFlowState(detailed = false): Promise<FlowState> {
   const page = await getFlowPage();
   const url = page.url();
-  // Signed-out visitors are bounced to the marketing page or Google's sign-in.
-  const signedIn = !/\/about|accounts\.google\.com/.test(url);
+  const signedIn = !(await signedOut(page));
   const inProject = /\/project\//.test(url);
   const state: FlowState = { url, signedIn, inProject };
-  if (!signedIn) state.hint = "Not signed in. Run `npm run login` and sign in to Google in the Flow Chrome window.";
+  if (!signedIn) state.hint = "Not signed in. The user has to sign in to Google in the FrameCrewFlow Chrome window that is open now (`Create with Google Flow`). Wait for them; nothing was done.";
   else if (!inProject) state.hint = "Signed in, but no project is open. Open or create a project in the Flow Chrome window.";
   else if (detailed) {
     state.plan = await page.getByRole("button", { name: "Account details" }).innerText().then((t) => t.trim().split("\n")[0], () => undefined);
@@ -2688,8 +2687,8 @@ export async function createProject(title?: string): Promise<{ id: string; url: 
     await projects.click({ timeout: 5000 });
     await page.waitForTimeout(1000);
   }
-  await button.waitFor({ state: "visible", timeout: 30_000 }).catch(() => {
-    throw new Error("Flow's home page shows no \"New project\" button. Check the Flow window is signed in.");
+  await button.waitFor({ state: "visible", timeout: 30_000 }).catch(async () => {
+    throw new Error((await signedOut(page)) ? "Not signed in. The user has to sign in to Google in the FrameCrewFlow Chrome window that is open now. Nothing was done." : "Flow's home page shows no \"New project\" button.");
   });
   await button.click();
   await page.waitForURL(/\/project\/[0-9a-f-]{36}/, { timeout: 30_000 }).catch(() => {
