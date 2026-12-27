@@ -22,7 +22,7 @@ import { readPorts } from '../server/src/ports.js';
 import { captionLines, writeSrt } from './captions.mjs';
 import { buildInputProps } from './inputProps.mjs';
 import { readLook } from './look.mjs';
-import { fitMessage } from './overlays.mjs';
+import { fitMessage, overlapFindings, piecesOf, seenAt } from './overlays.mjs';
 import { putInPlace } from './putInPlace.mjs';
 import { waitForTurn } from './renderQueue.mjs';
 import { checkVideo, DEFAULT_LOUDNESS, loudnessOf, normalizeLoudness } from './quality.mjs';
@@ -134,10 +134,14 @@ const durationOf = async (file) => {
 const sound = existsSync(path.join(videoDir, 'sound.json')) ? JSON.parse(readFileSync(path.join(videoDir, 'sound.json'), 'utf8')) : {};
 const { inputProps, treatment, spokenFrames, endSeconds, findings, starts, cues } = await orFail(() => buildInputProps({ plan, sound, look, videoDir, fps, stage, durationOf, loudnessOf: async (file) => (await loudnessOf(path.resolve(videoDir, file))).loudness, hasFile: (file) => existsSync(path.resolve(videoDir, file)) }));
 const { scenes, endScreen } = inputProps;
-// What was picked is written down, so the next video's planning can avoid repeating it.
-const outputDirEarly = path.join(videoDir, 'output');
-mkdirSync(outputDirEarly, { recursive: true });
-writeFileSync(path.join(outputDirEarly, 'treatment.json'), JSON.stringify({ captionStyle: treatment.captionStyle, grade: treatment.grade, motionSet: treatment.motionSet, transitionSet: treatment.transitionSet, ...(endScreen ? { endScreen: { from: spokenFrames / fps, seconds: endSeconds } } : {}), scenes: scenes.map((scene) => ({ id: scene.id, motion: scene.motion, transition: scene.transition, template: scene.template?.id })) }, null, 2));
+// Findings of the look, with their time in the whole video. A failure stops the final render, never a draft.
+const inVideo = ({ at, scene, ...finding }) => { const index = scenes.findIndex(({ id }) => id === scene); return { ...finding, ...(scene ? { scene } : {}), ...(at === undefined || index < 0 ? {} : { at: Number((starts[index] / fps + at).toFixed(2)) }) }; };
+for (const { level, id, text } of findings) if (level !== 'INFO') console.log(`  ${level} [${id}] ${text}`);
+if (findings.some(({ level }) => level === 'FAIL') && !draft && !args.includes('--allow-visuals')) {
+  const message = `${msg('Son render başlamadı:', 'The final render did not start:')} ${findings.filter(({ level }) => level === 'FAIL').map(({ text }) => text).join(' ')}`;
+  await report({ phase: 'failed', percent: 0, message });
+  fail(message);
+}
 console.log(`${scenes.length} scenes, ${(spokenFrames / fps).toFixed(1)} seconds${endScreen ? ` and an end screen of ${endSeconds} seconds from ${clock(spokenFrames / fps)}` : ''}. Rendering...`);
 
 // Render settings from workspace/office.config.json: { "render": { "cores": 4, "gpu": true, "priority": "low" } }.
@@ -173,6 +177,13 @@ const browserExecutable = process.env.REMOTION_BROWSER || null;
 const composition = await orFail(() => selectComposition({ serveUrl, id: 'ChannelVideo', inputProps, browserExecutable, ...(useGpu ? { chromiumOptions: { gl: 'angle' } } : {}) }));
 const outputDir = path.join(videoDir, 'output');
 mkdirSync(outputDir, { recursive: true });
+// Overlays were measured with the real fonts just now: which of them cover each other?
+const covered = overlapFindings(scenes, composition.props.overlayBoxes ?? [], fps);
+for (const { level, id, text } of covered) console.log(`  ${level} [${id}] ${text}`);
+const lookFindings = [...findings, ...covered].map(inVideo);
+const overlayMoments = scenes.flatMap((scene, index) => (scene.overlays ?? []).map((overlay) => ({ scene: scene.id, type: overlay.type, text: piecesOf(overlay)[0].text, at: Number(((starts[index] + seenAt(overlay)) / fps).toFixed(2)) })));
+// What was picked is written down, so the next video's planning can avoid repeating it; the check after the render reads the rest.
+writeFileSync(path.join(outputDir, 'treatment.json'), JSON.stringify({ captionStyle: treatment.captionStyle, grade: treatment.grade, motionSet: treatment.motionSet, transitionSet: treatment.transitionSet, ...(look ? { fixedByLook: Object.keys(look) } : {}), ...(endScreen ? { endScreen: { from: spokenFrames / fps, seconds: endSeconds } } : {}), scenes: scenes.map((scene) => ({ id: scene.id, motion: scene.motion, transition: scene.transition, template: scene.template?.id })), ...(lookFindings.length ? { findings: lookFindings } : {}), ...(overlayMoments.length ? { overlays: overlayMoments } : {}) }, null, 2));
 const finalFile = path.join(outputDir, draft ? 'video-draft.mp4' : 'video.mp4');
 // The old video may be open on the approval card or in a player: the new one is written next to it and takes its place at the end.
 const outputLocation = finalFile.replace(/\.mp4$/, '.rendering.mp4');

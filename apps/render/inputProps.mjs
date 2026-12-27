@@ -149,6 +149,7 @@ export async function buildInputProps({ plan, sound, look = null, videoDir, fps,
       const note = (kind, tr, en) => findings.push({ level: kind, id: 'music', text: msg(tr, en) });
       if (voice === null || !Number.isFinite(own)) { note('WARN', `${file}: seslendirme ya da müzik ölçülemedi, seviye 0.15 alındı.`, `${file}: the voice or the music could not be measured, volume 0.15 was used.`); return 0.15; }
       const wanted = volumeUnder(voice, own, under);
+      if (wanted > 1) { note('WARN', `${file} çok kısık kaydedilmiş (${own.toFixed(1)} LUFS): tam seste bile anlatımın ${under} dB altına çıkamıyor.`, `${file} was recorded too quietly (${own.toFixed(1)} LUFS): even at full volume it stays more than ${under} dB under the voice.`); return 1; }
       note('INFO', `${file}: anlatım ${voice.toFixed(1)} LUFS, müzik ${own.toFixed(1)} LUFS; anlatımın ${under} dB altı için seviye ${wanted.toFixed(3)}.`, `${file}: voice ${voice.toFixed(1)} LUFS, music ${own.toFixed(1)} LUFS; volume ${wanted.toFixed(3)} puts it ${under} dB under the voice.`);
       return Number(wanted.toFixed(4));
     };

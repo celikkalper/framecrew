@@ -5,8 +5,8 @@ import { msg } from '../../scripts/lang.mjs';
 /** Seconds in which one piece goes over into the next. */
 export const CROSSFADE = 1.5;
 
-/** The volume (0 to 1) that puts music `under` dB below the voice. Loudness in LUFS. */
-export const volumeUnder = (voice, music, under) => Math.min(1, 10 ** ((voice - under - music) / 20));
+/** The volume that puts music `under` dB below the voice. Loudness in LUFS. Above 1 the piece itself is too quiet. */
+export const volumeUnder = (voice, music, under) => 10 ** ((voice - under - music) / 20);
 
 /** Loudness of several recordings together: [{ loudness, seconds }]. Null without a sound. */
 export function together(parts) {

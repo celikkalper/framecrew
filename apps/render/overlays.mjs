@@ -115,3 +115,9 @@ export function overlapFindings(scenes, boxes, fps) {
   }
   return findings;
 }
+
+/** The frame of its scene in which an overlay is complete: every line written, not yet leaving. */
+export function seenAt(overlay) {
+  const written = overlay.type === 'board' ? Math.max(...piecesOf(overlay).map(({ at }) => at)) + 20 : overlay.type === 'counter' ? 72 : 20;
+  return overlay.from + Math.max(0, Math.min(written, overlay.durationInFrames - 27));
+}
