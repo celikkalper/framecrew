@@ -2,6 +2,10 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.30.1
+
+- **The agents' rules in Obsidian:** `rules/` in the vault now has a note for every agent. A box at the top shows the built-in rules, in the language of the office and renewed with every update; your own rules stand below it. What is changed inside the box becomes your own rule.
+
 ## 1.30.0
 
 - **Narrow windows and phones:** the channels move sideways with the mouse wheel, by dragging and by finger, and an arrow shows on which side there are more. The channel buttons in the statistics do the same. The 3D office is smaller there, so more of the channel fits on the screen.

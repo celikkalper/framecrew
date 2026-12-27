@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { autoSync, chooseVault, readVault, syncOffice } from '../../../scripts/notes.mjs';
+import { agentIdByName } from '../src/agentNames.js';
 import { rulesLimit } from '../src/agentSettings.js';
 import { OfficeStore } from '../src/officeStore.js';
 import { readRules, saveRules } from '../src/rules.js';
@@ -12,19 +13,22 @@ import { createOfficeServer } from '../src/server.js';
 const temp = (name) => mkdtempSync(path.join(tmpdir(), `${name}-`));
 const write = (file, text) => { mkdirSync(path.dirname(file), { recursive: true }); writeFileSync(file, text); };
 const read = (file) => readFileSync(file, 'utf8');
+const heading = /^## (Senin kuralların|Your rules)$/m;
 const newVault = () => { const vault = temp('vault'); mkdirSync(path.join(vault, '.obsidian')); return vault; };
 
 function office() {
   const [root, vault] = [temp('office'), newVault()];
+  mkdirSync(path.join(root, 'setup'));
+  copyFileSync(new URL('../../../setup/rule-summaries.json', import.meta.url), path.join(root, 'setup', 'rule-summaries.json'));
   const file = path.join(root, 'workspace', 'agent-settings.json');
   const note = (name) => path.join(vault, 'Framecrew', 'rules', `${name}.md`);
   return {
     root, vault, note,
     save: (id, text) => saveRules({ id, text }, file),
     own: (id) => readRules({ file }).items.find((item) => item.id === id).own,
-    /** The rules of a note, as written below its explanation. */
-    body: (name) => read(note(name)).split('%%\n').at(-1).trim(),
-    type: (name, text) => write(note(name), read(note(name)).replace(/(%%\n[\s\S]*?%%\n)[\s\S]*/, `$1\n${text}\n`)),
+    /** The rules of a note, as written below the heading. */
+    body: (name) => read(note(name)).split(heading).at(-1).trim(),
+    type: (name, text) => write(note(name), `${read(note(name)).split(heading)[0]}## Your rules\n\n${text}\n`),
     sync: (options) => syncOffice(root, { vault }, options),
   };
 }
@@ -33,10 +37,9 @@ test('own rules go to the vault and come back from it', () => {
   const o = office();
   o.save('general', 'Plain words');
   o.save('factChecker', 'Two sources');
-  assert.deepEqual(o.sync().copiedToVault, ['rules/general.md', 'rules/fact-checker.md']);
+  assert.deepEqual(o.sync().copiedToVault, Object.keys({ general: 0, ...agentIdByName }).map((name) => `rules/${name}.md`));
   assert.deepEqual([o.body('general'), o.body('fact-checker')], ['Plain words', 'Two sources']);
-  assert.match(read(o.note('general')), /scriptwriter: /);
-  assert.deepEqual(readdirSync(path.join(o.vault, 'Framecrew', 'rules')).sort(), ['fact-checker.md', 'general.md']);
+  assert.match(read(o.note('general')), /\[Scriptwriter\]\(scriptwriter\.md\)/);
   assert.equal(existsSync(path.join(o.root, 'workspace', 'channels', 'rules')), false);
   o.type('general', 'Plain words\n\nShort sentences');
   assert.deepEqual(o.sync().copiedToProject, ['rules/general.md']);
@@ -58,7 +61,49 @@ test('a rule can be written in Obsidian first, with properties and Windows line 
   assert.deepEqual([o.own('general'), o.own('editor')], ['First rule', 'No whoosh\nHard cuts']);
   o.save('editor', 'Soft cuts');
   o.sync();
-  assert.equal(read(o.note('editor')), '---\ntags: [a]\n---\n\nSoft cuts\n');
+  assert.match(read(o.note('editor')), /^---\ntags: \[a\]\n---\n\n> \[!info\] Editor[\s\S]*## Your rules\n\nSoft cuts\n$/);
+});
+
+test('every agent has a note with its built-in rules, which are not taken for the user\'s', () => {
+  const o = office();
+  const summaries = JSON.parse(read(path.join(o.root, 'setup', 'rule-summaries.json')));
+  o.sync();
+  for (const [name, id] of Object.entries({ general: 'general', ...agentIdByName })) {
+    for (const rule of summaries[id].en) assert.ok(read(o.note(name)).includes(`> - ${rule}\n`), `${name}: ${rule}`);
+    assert.equal(o.own(id), '');
+  }
+  // Another language, and an update that changes a rule: the box is renewed and nothing becomes the user's.
+  write(path.join(o.root, 'workspace', 'office.config.json'), '{"language":"tr"}');
+  o.save('editor', 'No whoosh');
+  o.sync();
+  assert.match(read(o.note('editor')), /Kurgucu: hazır kurallar[\s\S]*## Senin kuralların\n\nNo whoosh\n$/);
+  summaries.editor.tr[0] = 'Yeni kural.';
+  write(path.join(o.root, 'setup', 'rule-summaries.json'), JSON.stringify(summaries));
+  o.sync();
+  assert.match(read(o.note('editor')), /> - Yeni kural\.\n/);
+  assert.equal(o.own('editor'), 'No whoosh');
+});
+
+test('what is written into the box or without the heading is kept as a rule of the user', () => {
+  const o = office();
+  o.save('editor', 'No whoosh');
+  o.sync();
+  const before = read(o.note('editor'));
+  write(o.note('editor'), before.replace('\n\n## Your rules', '\n> - Added in the box\n\n## Your rules'));
+  o.sync();
+  assert.equal(o.own('editor'), 'Added in the box\nNo whoosh');
+  write(o.note('editor'), read(o.note('editor')).replace('## Your rules\n', ''));
+  o.sync();
+  assert.equal(o.own('editor'), 'Added in the box\nNo whoosh');
+  assert.equal(read(o.note('editor')), before.replace('No whoosh', 'Added in the box\nNo whoosh'));
+});
+
+test('a note of 1.30.0 keeps its rule and gets the box', () => {
+  const o = office();
+  write(o.note('general'), '%%\nBütün ajanların uyacağı kuralların. Bu açıklamanın altına yaz.\nEn fazla 4000 karakter. Kuralı kaldırmak için metni sil; notun kendisini silersen geri gelir.\n\nTek bir ajan için bu klasörde şu adla bir not aç:\neditor: Kurgucu\nseo-specialist: SEO uzmanı\n%%\n\nton: samimi\nKısa cümle\n');
+  o.sync();
+  assert.equal(o.own('general'), 'ton: samimi\nKısa cümle');
+  assert.doesNotMatch(read(o.note('general')), /%%|bu klasörde/);
 });
 
 test('deleting the note keeps the rule, emptying it takes the rule back', () => {
@@ -129,7 +174,7 @@ test('the vault is chosen, and notes of another office in it are not mixed with 
   assert.deepEqual(chooseVault(o.root, { vault: o.vault }), { status: 'on', vault: o.vault, target: path.join(o.vault, 'Framecrew') });
   assert.deepEqual(JSON.parse(read(config)), { language: 'tr', providers: { voice: 'ai33' }, obsidian: { vault: o.vault, folder: 'Framecrew' } });
   autoSync(o.root);
-  assert.match(read(o.note('general')), /Bütün ajanların/);
+  assert.match(read(o.note('general')), /## Senin kuralların/);
 
   const second = office();
   second.save('general', 'Mine');
