@@ -2,6 +2,12 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.36.2
+
+- **Same character, same object, same place** is now a general rule for every channel: whoever or whatever is seen in more than one shot looks the same in all of them. The visual director lists what comes back before the first picture, fixes each look once, uses reference pictures and makes a picture that differs again.
+- **Objects and places** have rules of their own in `setup/guides/characters.md`: size, material, parts, and their state in the order of the story (whole, cut, cooked).
+- **The quality checker** compares objects and places too and says FIX when one differs.
+
 ## 1.36.1
 
 - **Pictures from Flow are made in Agent mode**, all pictures of a step together instead of one by one. This is now a general rule for every channel and also covers thumbnails and the channel identity. Returning characters and objects go along as references. One by one only when Agent mode has failed twice for a picture. Clips are made as before.
