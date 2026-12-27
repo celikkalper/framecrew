@@ -2,6 +2,13 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.35.0
+
+- **Music window:** the sound designer searches the YouTube Audio Library and downloads tracks and effects itself, in a Chrome window of its own. The first time run `npm run music -- open` and sign in to YouTube there; the sign-in is kept on this computer. The window is only used to search and download, never to upload or change anything. YouTube's terms restrict automated access, so an account without your channels is the safer choice.
+- **One music library for all channels:** tracks and effects are kept in `workspace/library/` with the videos that used them. The agent looks there first and does not download the same track twice. `npm run music -- keep "<video folder>"` adds Audio Library music a video already has.
+- **Credits:** a track that needs credit is marked, and its credit line is saved with it.
+- **No made-up music:** agents no longer synthesize music with code.
+
 ## 1.34.4
 
 - **Captions are no longer burned into the picture**, in long videos and in Shorts. They are still written beside the video as `output/captions.srt` and uploaded to YouTube with it. To have them in the picture, ask for it for a video or a whole channel, or write `"burnCaptions": true` in `scenes.json` or the channel's `look.json`.

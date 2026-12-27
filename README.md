@@ -104,7 +104,7 @@ Pick them during setup or later with `Office settings`. They are saved in `works
 | [Higgsfield](https://higgsfield.ai/mcp) | Images, clips | Custom connector to `https://mcp.higgsfield.ai/mcp` |
 | Canva (Claude Connectors) | Images, thumbnails, title cards | Settings → Connectors → Canva |
 | [Topview](https://topview.ai/mcp) | Images, clips | Custom connector to `https://mcp.topview.ai/mcp` |
-| YouTube Audio Library | Music, effects | Claude in Chrome signed in to your YouTube account |
+| YouTube Audio Library | Music, effects | Google Chrome. `npm run music -- open` opens a window of its own; sign in to YouTube there once. The office searches and downloads one fitting track per video and reuses what it has. YouTube's terms restrict automated access: use an account without your channels, or download by hand |
 | Own library | Music, effects | Put files in `workspace/library/music/` and `workspace/library/sfx/` |
 | Manual | Anything | Put your own files in the video's `audio/`, `assets/` and `sound/` folders |
 
