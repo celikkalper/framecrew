@@ -7,6 +7,7 @@ import { applyEvent, createOfficeState } from './domain/officeState';
 import { applyLive, calendarTab, createLiveOffice, lobbyId, onScreen, statisticsTab, type ChannelTab, type Choice, type LiveJob } from './live/liveJobs';
 import { CalendarView } from './ui/CalendarView';
 import { StatisticsView } from './ui/StatisticsView';
+import { channelColours } from './ui/channelColours';
 import { ChannelSummary, ChannelTabs, CloseJob, JobPicker, platformNames, ToolBadge } from './ui/ChannelTabs';
 import { canUseLive, closeJob, connectLive, loadConfig, saveLanguage, sendDecision, type LiveStatus } from './live/liveConnection';
 import type { OfficeState } from './domain/officeState';
@@ -209,8 +210,8 @@ export function App() {
           {live
             ? <ToolBadge platform={liveAll.platform} connected={liveAll.clients.length > 0} />
             : <span className="rounded-sm border bg-card px-2 py-1 text-xs font-medium text-muted-foreground">{s.sampleData}</span>}
-          <Button className="ml-auto lg:hidden" aria-expanded={menuOpen} aria-controls="menu" onClick={() => setMenuOpen(!menuOpen)}>{s.menu}</Button>
-          <div id="menu" className={cn('w-full flex-wrap items-center gap-2 lg:ml-auto lg:[&_[data-slot=button]:not([aria-pressed=true])]:bg-card lg:flex lg:w-auto', menuOpen ? 'flex' : 'hidden')}>
+          <Button className="ml-auto border-edge lg:hidden" aria-expanded={menuOpen} aria-controls="menu" onClick={() => setMenuOpen(!menuOpen)}>{s.menu}</Button>
+          <div id="menu" className={cn('w-full flex-wrap items-center gap-2 [&_[data-slot=button]]:border-edge [&_[data-slot=toggle-group]]:border-edge lg:ml-auto lg:[&_[data-slot=button]:not([aria-pressed=true])]:bg-card lg:flex lg:w-auto', menuOpen ? 'flex' : 'hidden')}>
             <Button aria-pressed={view === 'prompts'} onClick={() => (view === 'prompts' ? setView('office') : openPrompts())}>
               <SlidersHorizontal aria-hidden="true" />{s.masterPrompt}
               {prompts.activeId && <span className="size-2 rounded-full bg-[#2fa583]" aria-label={s.promptChosen} />}
@@ -285,7 +286,7 @@ export function App() {
           </Panel>
         )}
         {!selected && !office.approval && live && liveJob?.info.unheard && <Panel className="border-2 border-primary" role="status"><Title>{s.decisionKept}</Title><Hint>{s.decisionKeptHelp}</Hint></Panel>}
-        {(live || quiet) && !office.jobTitle && !selected && channelTab.channel && <ChannelSummary channel={channelTab.channel} />}
+        {(live || quiet) && !office.jobTitle && !selected && channelTab.channel && <ChannelSummary channel={channelTab.channel} style={channelColours(tabs.flatMap((item) => item.channel ?? []))[channelTab.channel.slug]} />}
         {(!office.jobTitle || office.jobFinished) && !selected && !quiet && (live
           ? <LiveWelcome finished={office.jobFinished} prompts={prompts} onOpenPrompts={openPrompts} />
           : <NewJob finished={office.jobFinished} prompts={prompts} onStart={start} onOpenPrompts={openPrompts} />)}
@@ -307,10 +308,10 @@ export function App() {
       )}
       {showChannels && (
         <nav aria-label={s.views} className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-3 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
-          {([[null, Box, s.office], [calendarTab, CalendarDays, s.calendar.title], [statisticsTab, ChartLine, s.statistics.title]] as const).map(([key, Icon, name]) => (
+          {([[null, Box, s.office, ''], [calendarTab, CalendarDays, s.calendar.title, 'text-calendar'], [statisticsTab, ChartLine, s.statistics.title, 'text-statistics']] as const).map(([key, Icon, name, colour]) => (
             <button key={name} type="button" aria-current={(key ?? null) === (overview ? choice.channel : null) ? 'page' : undefined} onClick={() => choose({ channel: key ?? lastChannel.current, job: null })}
               className="relative grid min-h-15 place-items-center content-center gap-1 text-xs font-medium text-muted-foreground aria-[current]:text-foreground">
-              <Icon className="size-5" aria-hidden="true" />{name}
+              <Icon className={cn('size-5', colour)} aria-hidden="true" />{name}
               {key === null && tabs.some((item) => item.waiting > 0) && <i className="absolute top-2 left-[calc(50%+10px)] size-2.5 rounded-full border-2 border-card bg-primary"><span className="sr-only">{s.waitingForYou}</span></i>}
             </button>
           ))}

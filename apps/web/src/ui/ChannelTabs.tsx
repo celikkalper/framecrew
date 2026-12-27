@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { BellRing, CalendarDays, ChartLine, CircleCheck, CircleDashed } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
@@ -25,7 +25,11 @@ export function ToolBadge({ platform, connected }: { platform: Platform; connect
 }
 
 const initial = 'grid size-7 flex-none place-content-center rounded-sm bg-cell text-[13px] font-bold';
-const tabClass = 'group flex min-h-12 max-w-56 flex-none items-center gap-2 rounded-lg border bg-card px-3 py-1.5 text-left text-[13px] leading-tight transition-colors hover:bg-accent aria-[current]:border-strong aria-[current]:bg-selected data-waiting:border-primary data-waiting:ring-1 data-waiting:ring-primary';
+const tabClass = 'group flex min-h-12 max-w-56 flex-none items-center gap-2 rounded-lg border-2 px-3 py-1.5 text-left text-[13px] leading-tight transition-colors data-waiting:ring-2 data-waiting:ring-primary';
+/** Outlined in the colour of the channel; the open one is tinted with it as well. */
+const channelClass = 'border-channel-ink bg-card hover:bg-accent aria-[current]:bg-[color-mix(in_srgb,var(--channel)_24%,var(--card))]';
+/** Calendar and statistics are no channels, so they are filled. The open one has a ring. */
+const viewClass = 'border-transparent text-white hover:opacity-90 aria-[current]:ring-2 aria-[current]:ring-foreground dark:text-background max-lg:hidden';
 
 function Logo({ channel, name }: { channel: Channel | null; name: string }) {
   const [broken, setBroken] = useState(false);
@@ -41,13 +45,13 @@ export function ChannelTabs({ tabs, selected, onSelect }: { tabs: ChannelTab[]; 
   useEffect(() => { current.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [selected]);
   return (
     <nav className="-mx-3 flex gap-2 overflow-x-auto p-0.5 px-3 [scrollbar-width:none] lg:mx-0 lg:px-0.5 lg:[scrollbar-width:thin]" aria-label={s.channels}>
-      <button ref={selected === calendarTab ? current : undefined} type="button" className={cn(tabClass, 'max-lg:hidden')} aria-current={selected === calendarTab ? 'page' : undefined} onClick={() => onSelect(calendarTab)}>
-        <CalendarDays className="size-4.5 flex-none text-muted-foreground group-aria-[current]:text-foreground" aria-hidden="true" />
-        <span><strong className="block truncate font-semibold">{s.calendar.title}</strong><small className="block text-xs whitespace-nowrap text-muted-foreground">{s.calendar.allChannels}</small></span>
+      <button ref={selected === calendarTab ? current : undefined} type="button" className={cn(tabClass, viewClass, 'bg-calendar')} aria-current={selected === calendarTab ? 'page' : undefined} onClick={() => onSelect(calendarTab)}>
+        <CalendarDays className="size-4.5 flex-none" aria-hidden="true" />
+        <span><strong className="block truncate font-semibold">{s.calendar.title}</strong><small className="block text-xs whitespace-nowrap">{s.calendar.allChannels}</small></span>
       </button>
-      <button ref={selected === statisticsTab ? current : undefined} type="button" className={cn(tabClass, 'max-lg:hidden')} aria-current={selected === statisticsTab ? 'page' : undefined} onClick={() => onSelect(statisticsTab)}>
-        <ChartLine className="size-4.5 flex-none text-muted-foreground group-aria-[current]:text-foreground" aria-hidden="true" />
-        <span><strong className="block truncate font-semibold">{s.statistics.title}</strong><small className="block text-xs whitespace-nowrap text-muted-foreground">{s.calendar.allChannels}</small></span>
+      <button ref={selected === statisticsTab ? current : undefined} type="button" className={cn(tabClass, viewClass, 'bg-statistics')} aria-current={selected === statisticsTab ? 'page' : undefined} onClick={() => onSelect(statisticsTab)}>
+        <ChartLine className="size-4.5 flex-none" aria-hidden="true" />
+        <span><strong className="block truncate font-semibold">{s.statistics.title}</strong><small className="block text-xs whitespace-nowrap">{s.calendar.allChannels}</small></span>
       </button>
       <i aria-hidden="true" className="mx-1 my-2 flex-none border-r max-lg:hidden" />
       {tabs.map((tab) => {
@@ -55,7 +59,7 @@ export function ChannelTabs({ tabs, selected, onSelect }: { tabs: ChannelTab[]; 
         const state = tab.waiting ? s.waitingForYou : tab.running ? s.jobStateRunning : tab.key === generalTab ? '' : s.videoCount(tab.channel?.videoCount ?? 0);
         const active = tab.key === selected;
         return (
-          <button key={tab.key} ref={active ? current : undefined} type="button" className={tabClass} style={colour[tab.key]} data-waiting={tab.waiting > 0 || undefined} aria-current={active ? 'page' : undefined}
+          <button key={tab.key} ref={active ? current : undefined} type="button" className={cn(tabClass, tab.channel ? channelClass : 'border-edge bg-card hover:bg-accent aria-[current]:bg-selected')} style={colour[tab.key]} data-waiting={tab.waiting > 0 || undefined} aria-current={active ? 'page' : undefined}
             onClick={() => onSelect(tab.key)}>
             <Logo channel={tab.channel} name={name} />
             <span>
@@ -101,10 +105,10 @@ export function CloseJob({ job, onClose }: { job: LiveJob; onClose: () => void }
 }
 
 /** What a channel has so far, while no job runs in it. */
-export function ChannelSummary({ channel }: { channel: Channel }) {
+export function ChannelSummary({ channel, style }: { channel: Channel; style?: CSSProperties }) {
   const s = t();
   return (
-    <Panel>
+    <Panel className="border-2 border-channel-ink" style={style}>
       <Title>{channel.name}</Title>
       <Hint>{s.videoCount(channel.videoCount)}. {channel.connected ? s.youtubeOn : s.youtubeOff}</Hint>
       {channel.videos.length > 0 && (

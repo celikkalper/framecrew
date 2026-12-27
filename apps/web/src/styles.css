@@ -28,6 +28,9 @@
   --color-accent: var(--accent);
   --color-selected: var(--selected);
   --color-strong: var(--strong);
+  --color-edge: var(--edge);
+  --color-calendar: var(--calendar);
+  --color-statistics: var(--statistics);
   --color-primary-soft: var(--primary-soft);
   --color-primary-ink: var(--primary-ink);
   --color-danger: var(--danger);
@@ -56,15 +59,16 @@
 
 @layer base {
   /* Three steps of depth: the page, cards on it, and `cell` for the boxes set into a card. `accent` is a raised button, `selected` what is chosen.
-     `primary` belongs to approvals alone; errors and falling numbers have `danger`. */
+     `primary` belongs to approvals alone; errors and falling numbers have `danger`. `edge` outlines the buttons that stand on the page itself.
+     A card that names a channel has the channel's colour as its outline; the calendar and the statistics have a colour of their own. */
   :root {
-    --background: #a9d5d8; --foreground: #10282f; --card: #ffffff; --panel: #ffffff; --cell: #eef7f8; --accent: #e3f1f2; --selected: #c9e4e6; --strong: #7ea8ad;
+    --background: #a9d5d8; --foreground: #10282f; --card: #ffffff; --panel: #ffffff; --cell: #eef7f8; --accent: #e3f1f2; --selected: #c9e4e6; --strong: #7ea8ad; --edge: #2f6b74; --calendar: #24509c; --statistics: #8a2c63;
     --primary: #c9301f; --primary-foreground: #fff; --primary-soft: #ffedea; --primary-ink: #7a1408; --danger: #b3261e; --muted: #e6f2f3; --muted-foreground: #40585e; --border: #b8d6d9;
     --pass: #176b4d; --work: #7a5200;
     color-scheme: light;
   }
   :root[data-time='night'] {
-    --background: #0d2a33; --foreground: #f1f7f5; --card: #163842; --panel: #163842; --cell: #11313b; --accent: #1d4550; --selected: #25525f; --strong: #346270;
+    --background: #0d2a33; --foreground: #f1f7f5; --card: #163842; --panel: #163842; --cell: #11313b; --accent: #1d4550; --selected: #25525f; --strong: #346270; --edge: #7fb0b8; --calendar: #8db4f5; --statistics: #f0a3c8;
     --primary: #ff6a5b; --primary-foreground: #10282f; --primary-soft: #3a2328; --primary-ink: #ffdad5; --danger: #ffb4ab; --muted: #1d4550; --muted-foreground: #b3c9cb; --border: #224a56;
     --pass: #7fe0b4; --work: #f0ab2e;
     color-scheme: dark;

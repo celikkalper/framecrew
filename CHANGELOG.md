@@ -2,6 +2,10 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.29.0
+
+- **Things are easier to find by colour:** the buttons in the top row have a clear outline, by day and by night. Every card that names a channel is outlined in the colour of that channel: its tab, its summary, its entries in the calendar and its buttons in the statistics. In the calendar the icon and the time still show the state. Calendar and Statistics have a colour of their own.
+
 ## 1.28.0
 
 - **Characters stay the same person.** When an invented person, animal or mascot is in more than one shot, the visual director fixes the look once, makes reference pictures, repeats the same description in every prompt and compares every result; the quality checker looks again. A character of the channel can come back in later videos. The reference pictures are in the estimate you approve.

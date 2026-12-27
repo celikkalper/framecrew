@@ -171,7 +171,7 @@ export function StatisticsView({ version, source = officeSource }: { version: Ch
           <Button aria-pressed={!picked} onClick={() => setChosen(null)}>{s.allChannels}</Button>
           {data.channels.map((channel) => (
             <Button key={channel.slug} style={colour[channel.slug]} aria-pressed={picked?.slug === channel.slug} onClick={() => setChosen(channel.slug)}
-              className={cn(picked?.slug === channel.slug && 'border-transparent bg-channel text-white hover:border-transparent hover:bg-channel hover:opacity-90 aria-pressed:border-transparent aria-pressed:bg-channel')}>
+              className={cn('border-channel-ink', picked?.slug === channel.slug && 'border-transparent bg-channel text-white hover:border-transparent hover:bg-channel hover:opacity-90 aria-pressed:border-transparent aria-pressed:bg-channel')}>
               {picked?.slug !== channel.slug && <i aria-hidden="true" className="size-2 rounded-full bg-channel" />}{channel.name}
             </Button>
           ))}
@@ -213,7 +213,7 @@ export function StatisticsView({ version, source = officeSource }: { version: Ch
               const views = numbers && end ? change(numbers, 'views', end, period) : null;
               return (
                 <li key={channel.slug} style={colour[channel.slug]}>
-                  <button type="button" disabled={!numbers} className="grid min-h-11 w-full gap-1 rounded-lg border bg-cell px-3 py-2.5 text-left text-[13px] hover:border-strong" onClick={() => choose(channel.slug)}>
+                  <button type="button" disabled={!numbers} className="grid min-h-11 w-full gap-1 rounded-lg border-2 border-channel-ink bg-cell px-3 py-2.5 text-left text-[13px] hover:bg-accent" onClick={() => choose(channel.slug)}>
                     <span className="flex items-center gap-2 text-sm font-semibold"><i aria-hidden="true" className="size-2 flex-none rounded-full bg-channel" /><span className="flex-auto wrap-anywhere">{channel.name}</span>{views && <Trend value={views} />}</span>
                     {numbers && end && views
                       ? <span className="flex flex-wrap justify-between gap-x-3 text-muted-foreground tabular-nums"><span>{t().calendar.views(show('views', views.now))}</span><span>{show('minutes', change(numbers, 'minutes', end, period).now)}</span>{paidAll && <span>{show('revenue', change(numbers, 'revenue', paidAll, period).now)}</span>}</span>
