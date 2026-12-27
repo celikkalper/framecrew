@@ -22,7 +22,7 @@ export function sampleStatistics(now = new Date()): Statistics {
     const days = Array.from({ length: 180 }, (_, index): DayNumbers => {
       const wave = 1 + 0.18 * Math.sin((index + order * 2) * 0.9) + 0.12 * Math.sin(index * 0.23 + order) + (index % 7 === order + 2 ? 0.35 : 0);
       const views = Math.round(size.views * wave * size.growth ** ((index - 90) / 60));
-      return { date: shiftDay(end, index - 179), views, minutes: Math.round(views * 4.6), percentage: size.percentage, gained: Math.round(views / 85), lost: Math.round(views / 420), ...(size.rpm && index < 179 ? { revenue: Math.round(views * size.rpm / 10) / 100 } : {}) };
+      return { date: shiftDay(end, index - 179), views, minutes: Math.round(views * 4.6), percentage: size.percentage, gained: Math.round(views / 85), lost: Math.round(views / 420), likes: Math.round(views / 23), comments: Math.round(views / 200), ...(size.rpm && index < 179 ? { revenue: Math.round(views * size.rpm / 10) / 100 } : {}) };
     });
     const videos = items.filter((item) => item.channel === slug && item.status === 'published' && item.views !== null).map((item): VideoNumbers => ({ id: item.id.replace(/\W+/g, '-'), title: item.title, publishedAt: item.at, short: item.short, views: item.views!, likes: Math.round(item.views! / 22), comments: Math.round(item.views! / 190) }));
     older()[slug]!.forEach(([title, back, views], index) => videos.push({ id: `${slug}-older-${index}`, title, publishedAt: `${shiftDay(end, -back)}T15:00:00Z`, short: false, views, likes: Math.round(views / 24), comments: Math.round(views / 210) }));

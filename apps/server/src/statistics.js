@@ -1,6 +1,6 @@
 // The numbers of the connected YouTube channels, for the Statistics tab. Only reads from YouTube.
 // Two sources: the ordinary connection gives subscribers, views and videos (the office writes them down once a day, so a course builds up);
-// YouTube Analytics gives watch time, subscribers won and lost, revenue and the days before, when the connection has the permission for it.
+// YouTube Analytics gives watch time, subscribers won and lost, likes, comments, revenue and the days before, when the connection has the permission for it.
 // Kept in workspace/.office/statistics/<channel>.json, outside the channel folder, so going back to a restore point does not lose days.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -68,8 +68,8 @@ export async function collectChannel(slug, { dir = statisticsDir, fetchImpl = fe
     };
     try {
       const today = now().toISOString().slice(0, 10);
-      const rows = await report({ startDate: dayBefore(today, 2 * periods.at(-1) + 5), endDate: today, dimensions: 'day', sort: 'day', metrics: 'views,estimatedMinutesWatched,averageViewPercentage,subscribersGained,subscribersLost' });
-      days = rows.map((row) => ({ date: row.day, views: row.views, minutes: row.estimatedMinutesWatched, percentage: Math.round(row.averageViewPercentage * 10) / 10, gained: row.subscribersGained, lost: row.subscribersLost }));
+      const rows = await report({ startDate: dayBefore(today, 2 * periods.at(-1) + 5), endDate: today, dimensions: 'day', sort: 'day', metrics: 'views,estimatedMinutesWatched,averageViewPercentage,subscribersGained,subscribersLost,likes,comments' });
+      days = rows.map((row) => ({ date: row.day, views: row.views, minutes: row.estimatedMinutesWatched, percentage: Math.round(row.averageViewPercentage * 10) / 10, gained: row.subscribersGained, lost: row.subscribersLost, likes: row.likes, comments: row.comments }));
       const end = days.at(-1)?.date;
       if (end) for (const length of periods) {
         const top = await report({ startDate: dayBefore(end, length - 1), endDate: end, dimensions: 'video', sort: '-views', maxResults: 25, metrics: 'views,estimatedMinutesWatched,averageViewPercentage,subscribersGained' });

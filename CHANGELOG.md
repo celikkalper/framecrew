@@ -2,6 +2,10 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.32.0
+
+- **Likes and comments in the statistics:** both have a card with the change against the period before, a line day by day and a column in the table of the channels.
+
 ## 1.31.0
 
 - **The finished video is named after its title:** once the title is there, `output/video.mp4` becomes `output/<title>.mp4`. There is only one file, so it takes no extra space, and a new render or a new title replaces it. Uploading, the calendar, Instagram and the approval cards find it by itself. Videos finished earlier are renamed too.

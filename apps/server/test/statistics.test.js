@@ -37,12 +37,13 @@ test('with the old connection the totals are written down once a day', async () 
 test('with the permission the days and the best videos of each period come too', async () => {
   const dir = temp();
   const analytics = (query) => [query.get('dimensions') === 'day'
-    ? { columnHeaders: ['day', 'views', 'estimatedMinutesWatched', 'averageViewPercentage', 'subscribersGained', 'subscribersLost'].map((name) => ({ name })), rows: [['2026-12-22', 10, 50, 41.234, 3, 1], ['2026-12-23', 20, 90, 44, 4, 0]] }
+    ? { columnHeaders: ['day', 'views', 'estimatedMinutesWatched', 'averageViewPercentage', 'subscribersGained', 'subscribersLost', 'likes', 'comments'].map((name) => ({ name })), rows: [['2026-12-22', 10, 50, 41.234, 3, 1, 6, 2], ['2026-12-23', 20, 90, 44, 4, 0, 0, 0]] }
     : { columnHeaders: ['video', 'views', 'estimatedMinutesWatched', 'averageViewPercentage', 'subscribersGained'].map((name) => ({ name })), rows: [['video1111', 25, 100, 40, 2]] }];
   const { fetchImpl, asked } = youtube({ analytics });
   assert.deepEqual(await collectChannel('a', { dir, connections, tokenFor: async () => 't', now: () => new Date('2026-12-26T10:00:00Z'), fetchImpl }), { channel: 'a', analytics: 'ok' });
   const file = saved(dir);
-  assert.deepEqual(file.days[0], { date: '2026-12-22', views: 10, minutes: 50, percentage: 41.2, gained: 3, lost: 1 });
+  assert.deepEqual(file.days[0], { date: '2026-12-22', views: 10, minutes: 50, percentage: 41.2, gained: 3, lost: 1, likes: 6, comments: 2 });
+  assert.match(new URL(asked.find((url) => url.includes('dimensions=day'))).searchParams.get('metrics'), /likes,comments/);
   assert.deepEqual(Object.keys(file.best), ['7', '28', '90']);
   const week = new URL(asked.find((url) => url.includes('dimensions=video'))).searchParams;
   assert.deepEqual([week.get('startDate'), week.get('endDate')], ['2026-12-17', '2026-12-23'], 'seven days up to the last day YouTube knows');

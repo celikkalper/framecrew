@@ -1,7 +1,7 @@
 /** The numbers of the channels as the office server keeps them (apps/server/src/statistics.js). */
 export type Period = 7 | 28 | 90;
-export type Metric = 'views' | 'minutes' | 'subscribers' | 'revenue';
-export interface DayNumbers { date: string; views: number; minutes: number; percentage: number; gained: number; lost: number; /** US dollars; missing where YouTube has not settled it. */ revenue?: number }
+export type Metric = 'views' | 'minutes' | 'subscribers' | 'likes' | 'comments' | 'revenue';
+export interface DayNumbers { date: string; views: number; minutes: number; percentage: number; gained: number; lost: number; /** Missing in numbers read before the office asked for them. */ likes?: number; comments?: number; /** US dollars; missing where YouTube has not settled it. */ revenue?: number }
 export interface Snapshot { date: string; subscribers: number | null; views: number }
 export interface VideoNumbers { id: string; title: string; publishedAt: string | null; short: boolean; views: number; likes: number; comments: number }
 export interface BestVideo { id: string; views: number; minutes: number; percentage: number; gained: number; revenue?: number }
@@ -48,6 +48,10 @@ export function daily(numbers: Numbers, metric: Metric, end: string, length: num
       for (const day of known) values.set(day.date, day.revenue!);
       from = '';
     }
+  } else if (metric === 'likes' || metric === 'comments') {
+    const known = measured(numbers) ? numbers.days.filter((day) => day[metric] !== undefined) : [];
+    if (known.length) from = '';
+    for (const day of known) values.set(day.date, day[metric]!);
   } else if (measured(numbers)) {
     from = ''; // YouTube was asked for the whole time: a day it leaves out had no views
     for (const day of numbers.days) values.set(day.date, metric === 'views' ? day.views : metric === 'minutes' ? day.minutes : day.gained - day.lost);

@@ -26,6 +26,14 @@ describe('statistics', () => {
     expect(change(numbers({ analytics: 'noPermission', snapshots: value.snapshots.slice(0, 1) }), 'views', end, 7).now).toBeNull();
   });
 
+  it('counts likes and comments, and leaves them open where YouTube has not told them', () => {
+    const value = numbers({ days: [{ ...day(8, 50), likes: 4, comments: 1 }, { ...day(2, 60), likes: 6, comments: 0 }, { ...day(0, 40), likes: 2, comments: 3 }] });
+    expect(change(value, 'likes', end, 7)).toEqual({ now: 8, before: 4 });
+    expect(change(value, 'comments', end, 7)).toEqual({ now: 3, before: 1 });
+    expect(change(numbers({ days: [day(0, 40)] }), 'likes', end, 7)).toEqual({ now: null, before: null });
+    expect(change(numbers({ analytics: 'noPermission', snapshots: [{ date: shiftDay(end, -1), subscribers: 1, views: 1 }, { date: end, subscribers: 2, views: 9 }] }), 'comments', end, 7).now).toBeNull();
+  });
+
   it('compares channels together only when all of them have a time before', () => {
     expect(together([{ now: 5, before: 4 }, { now: null, before: null }])).toEqual({ now: 5, before: 4 });
     expect(together([{ now: 5, before: 4 }, { now: 5, before: null }])).toEqual({ now: 10, before: null });

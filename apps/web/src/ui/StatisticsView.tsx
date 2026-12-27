@@ -31,8 +31,8 @@ function Trend({ value, long = false }: { value: Change; long?: boolean }) {
   if (by === null) return long ? <span className="text-xs text-muted-foreground">{s.noComparison}</span> : <span className="text-muted-foreground">–</span>;
   const Arrow = by < 0 ? ArrowDown : ArrowUp;
   return (
-    <span className={cn('inline-flex items-center gap-0.5 whitespace-nowrap', long && 'text-xs', by > 0 ? 'text-pass' : by < 0 ? 'text-danger' : 'text-muted-foreground')}>
-      {by !== 0 && <Arrow className="size-3" aria-hidden="true" />}<span className="sr-only">{by < 0 ? '−' : '+'}</span>{percent(Math.abs(by))}{long && <span className="ml-1 text-muted-foreground">{s.before}</span>}
+    <span className={cn('inline-flex items-center gap-0.5 whitespace-nowrap', long && 'flex-wrap text-xs', by > 0 ? 'text-pass' : by < 0 ? 'text-danger' : 'text-muted-foreground')}>
+      {by !== 0 && <Arrow className="size-3" aria-hidden="true" />}<span className="sr-only">{by < 0 ? '−' : '+'}</span>{percent(Math.abs(by))}{long && <span className="text-muted-foreground lg:ml-1">{s.before}</span>}
     </span>
   );
 }
@@ -47,7 +47,7 @@ function DayChart({ values, end, metric, style }: { values: (number | null)[]; e
   const s = t().statistics;
   const [at, setAt] = useState<number | null>(null);
   const known = values.flatMap((value, index) => (value === null ? [] : [{ value, index }]));
-  if (known.length < 2) return <Empty>{metric === 'minutes' ? s.needsPermission : s.collecting}</Empty>;
+  if (known.length < 2) return <Empty>{metric === 'minutes' || metric === 'likes' || metric === 'comments' ? s.needsPermission : s.collecting}</Empty>;
   // Hours are what is read; the axis must be round in hours too.
   const unit = metric === 'minutes' ? 60 : 1;
   const top = ceiling(Math.max(...known.map((point) => point.value)) / unit, metric === 'revenue' ? 0.01 : 1) * unit;
@@ -147,7 +147,9 @@ export function StatisticsView({ version, source = officeSource }: { version: Ch
   const endOf = (id: Metric) => (id === 'revenue' ? paidEnd : end);
   const metric = wanted === 'revenue' && !paidEnd ? 'views' : wanted;
   const chartEnd = endOf(metric);
-  const metrics: Metric[] = ['views', 'minutes', 'subscribers', ...(paidEnd ? ['revenue' as const] : [])];
+  const metrics: Metric[] = ['views', 'minutes', 'subscribers', 'likes', 'comments', ...(paidEnd ? ['revenue' as const] : [])];
+  // The total of subscribers, the metrics and, for one channel, the part watched. With an odd number the first card is twice as wide, so no row ends in a hole.
+  const cards = 1 + metrics.length + Number(Boolean(one));
   const counted = (id: Metric) => { const day = endOf(id); return day ? countable(shown, id, day, period).map((channel) => channel.numbers!) : []; };
   const left = end ? shown.filter((channel) => !countable(shown, 'views', end, period).includes(channel)).map((channel) => channel.name) : [];
   const line = chartEnd ? counted(metric).map((numbers) => daily(numbers, metric, chartEnd, period)).reduce<(number | null)[]>((all, next) => next.map((value, index) => (value === null ? all[index] ?? null : (all[index] ?? 0) + value)), []) : [];
@@ -188,13 +190,13 @@ export function StatisticsView({ version, source = officeSource }: { version: Ch
       {!shown.length && <Card className={box}><Empty>{picked ? (picked.connected ? (asking ? t().calendar.refreshing : s.nothingYet) : s.channelNotConnected(picked.name)) : !data.channels.length ? t().calendar.noChannels : data.channels.some((channel) => channel.connected) ? (asking ? t().calendar.refreshing : s.nothingYet) : s.noneConnected}</Empty></Card>}
       {end && chartEnd && (
         <>
-          <div className={cn('grid grid-cols-2 gap-3', ['lg:grid-cols-4', 'lg:grid-cols-5', 'lg:grid-cols-6'][Number(Boolean(paidEnd)) + Number(Boolean(one))])}>
-            <Card className={box}><span className="text-[13px] text-muted-foreground">{s.subscribersTotal}</span><strong className="block text-2xl font-bold tabular-nums">{subscribers.every((value) => value === null) ? '–' : number(subscribers.reduce<number>((all, value) => all + (value ?? 0), 0))}</strong><span className="text-xs text-muted-foreground">{s.videosPublic(shown.reduce((all, channel) => all + channel.numbers.totals.videos, 0))}{one && `, ${s.allTime(number(one.numbers.totals.views))}`}</span></Card>
+          <div className={cn('grid grid-cols-2 gap-3', cards === 6 ? 'lg:grid-cols-3' : 'lg:grid-cols-4')}>
+            <Card className={cn(box, cards % 2 && 'col-span-2')}><span className="text-[13px] text-muted-foreground">{s.subscribersTotal}</span><strong className="block text-2xl font-bold tabular-nums">{subscribers.every((value) => value === null) ? '–' : number(subscribers.reduce<number>((all, value) => all + (value ?? 0), 0))}</strong><span className="text-xs text-muted-foreground">{s.videosPublic(shown.reduce((all, channel) => all + channel.numbers.totals.videos, 0))}{one && `, ${s.allTime(number(one.numbers.totals.views))}`}</span></Card>
             {metrics.map((id) => {
               const value = together(counted(id).map((numbers) => change(numbers, id, endOf(id)!, period)));
-              return <Card key={id} className={cn(box, id === 'revenue' && !one && 'max-lg:col-span-2')}><span className="text-[13px] text-muted-foreground">{id === 'subscribers' ? s.subscribersWon : s.metric[id]}</span><strong className="block text-2xl font-bold tabular-nums">{show(id, value.now)}</strong><Trend value={value} long /></Card>;
+              return <Card key={id} className={box}><span className="text-[13px] text-muted-foreground">{id === 'subscribers' ? s.subscribersWon : s.metric[id]}</span><strong className="block text-2xl font-bold tabular-nums">{show(id, value.now)}</strong><Trend value={value} long /></Card>;
             })}
-            {one && <Card className={cn(box, !paidEnd && 'max-lg:col-span-2')}><span className="text-[13px] text-muted-foreground">{s.watched}</span><strong className="block text-2xl font-bold tabular-nums">{part === null ? '–' : percent(part)}</strong><span className="text-xs text-muted-foreground">{s.watchedHelp}</span></Card>}
+            {one && <Card className={box}><span className="text-[13px] text-muted-foreground">{s.watched}</span><strong className="block text-2xl font-bold tabular-nums">{part === null ? '–' : percent(part)}</strong><span className="text-xs text-muted-foreground">{s.watchedHelp}</span></Card>}
           </div>
 
           <Card className={box}>
@@ -217,7 +219,7 @@ export function StatisticsView({ version, source = officeSource }: { version: Ch
                   <button type="button" disabled={!numbers} className="grid min-h-11 w-full gap-1 rounded-lg border-2 border-channel-ink bg-cell px-3 py-2.5 text-left text-[13px] hover:bg-accent" onClick={() => choose(channel.slug)}>
                     <span className="flex items-center gap-2 text-sm font-semibold"><i aria-hidden="true" className="size-2 flex-none rounded-full bg-channel" /><span className="flex-auto wrap-anywhere">{channel.name}</span>{views && <Trend value={views} />}</span>
                     {numbers && end && views
-                      ? <span className="flex flex-wrap justify-between gap-x-3 text-muted-foreground tabular-nums"><span>{t().calendar.views(show('views', views.now))}</span><span>{show('minutes', change(numbers, 'minutes', end, period).now)}</span>{paidAll && <span>{show('revenue', change(numbers, 'revenue', paidAll, period).now)}</span>}</span>
+                      ? <span className="flex flex-wrap justify-between gap-x-3 text-muted-foreground tabular-nums"><span>{t().calendar.views(show('views', views.now))}</span><span>{show('minutes', change(numbers, 'minutes', end, period).now)}</span><span>{s.reactions(show('likes', change(numbers, 'likes', end, period).now), show('comments', change(numbers, 'comments', end, period).now))}</span>{paidAll && <span>{show('revenue', change(numbers, 'revenue', paidAll, period).now)}</span>}</span>
                       : <span className="text-muted-foreground">{channel.connected ? s.nothingYet : t().calendar.notConnected}</span>}
                   </button>
                 </li>
@@ -225,8 +227,8 @@ export function StatisticsView({ version, source = officeSource }: { version: Ch
             })}
           </ul>
           <div className="relative mt-2 overflow-x-auto max-sm:hidden [scrollbar-width:thin]">
-            <table className="w-full min-w-[34rem] text-right text-[13px] tabular-nums">
-              <thead><tr className="text-muted-foreground *:px-2 *:py-1.5 *:font-medium"><th className="pl-0! text-left">{s.channel}</th><th>{s.subscribersTotal}</th><th>{s.metric.views}</th><th>{s.metric.minutes}</th><th>{s.watched}</th>{paidAll && <th>{s.metric.revenue}</th>}<th className="pr-0!">{s.trend}</th></tr></thead>
+            <table className="w-full min-w-[42rem] text-right text-[13px] tabular-nums">
+              <thead><tr className="text-muted-foreground *:px-2 *:py-1.5 *:font-medium"><th className="pl-0! text-left">{s.channel}</th><th>{s.subscribersTotal}</th><th>{s.metric.views}</th><th>{s.metric.minutes}</th><th>{s.watched}</th><th>{s.metric.likes}</th><th>{s.metric.comments}</th>{paidAll && <th>{s.metric.revenue}</th>}<th className="pr-0!">{s.trend}</th></tr></thead>
               <tbody>
                 {data.channels.map((channel) => {
                   const { numbers } = channel;
@@ -237,8 +239,8 @@ export function StatisticsView({ version, source = officeSource }: { version: Ch
                     <tr key={channel.slug} style={colour[channel.slug]} className={"border-t *:px-2 *:py-2"}>
                       <th scope="row" className="pl-0! text-left font-normal">{numbers ? <button type="button" className="hover:underline" title={s.onlyThis} onClick={() => choose(channel.slug)}>{name}</button> : name}</th>
                       {numbers && end && views ? (
-                        <><td>{numbers.totals.subscribers === null ? '–' : number(numbers.totals.subscribers)}</td><td>{show('views', views.now)}</td><td>{show('minutes', change(numbers, 'minutes', end, period).now)}</td><td>{seen === null ? '–' : percent(seen)}</td>{paidAll && <td>{show('revenue', change(numbers, 'revenue', paidAll, period).now)}</td>}<td className="pr-0!"><Trend value={views} /></td></>
-                      ) : <td colSpan={paidAll ? 6 : 5} className="pr-0! text-left text-muted-foreground">{channel.connected ? s.nothingYet : t().calendar.notConnected}</td>}
+                        <><td>{numbers.totals.subscribers === null ? '–' : number(numbers.totals.subscribers)}</td><td>{show('views', views.now)}</td><td>{show('minutes', change(numbers, 'minutes', end, period).now)}</td><td>{seen === null ? '–' : percent(seen)}</td><td>{show('likes', change(numbers, 'likes', end, period).now)}</td><td>{show('comments', change(numbers, 'comments', end, period).now)}</td>{paidAll && <td>{show('revenue', change(numbers, 'revenue', paidAll, period).now)}</td>}<td className="pr-0!"><Trend value={views} /></td></>
+                      ) : <td colSpan={paidAll ? 8 : 7} className="pr-0! text-left text-muted-foreground">{channel.connected ? s.nothingYet : t().calendar.notConnected}</td>}
                     </tr>
                   );
                 })}
