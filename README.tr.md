@@ -140,6 +140,10 @@ Adım adım kurulum: [docs/instagram-setup.md](docs/instagram-setup.md). Ofis, k
 
 Senaryo yazarı her videoyu planlar (`treatment.md`: açılış tipi, yapı, tempo, bakış açısı); böylece video kanalın son videolarından farklı olur ve doğruluk kontrolü tekrarı görürse sen senaryoyu onaylamadan, henüz kredi harcanmamışken DÜZELT der. Render da her videoya kendi görünüşünü verir: sahne hareketi, geçişler, altyazı stili ve renk tonu, `scenes.json` belirtmediyse video klasörünün adından seçilir ve `output/treatment.json` dosyasına yazılır.
 
+### Kanal tarzı (isteğe bağlı)
+
+Kendi görünümü olan bir kanal bunu bir kez `workspace/channels/<kanal>/look.json` dosyasına yazar: yazı tipleri, renkler, geçiş (çizgi roman gibi sayfa çevirme de var), kamera hareketi, intro, müziğin anlatımın ne kadar altında kalacağı. Bundan sonra her video o tarzla kurulur; dosya yoksa hiçbir şey değişmez. Sahnelerin üstüne, görsel üreticisinin yazmak zorunda kalmadığı yazılar da konabilir: etiket, satır satır dolan kara tahta, sayaç ve kaynak şeridi; hepsi söylenen söze göre zamanlanır. "Kanalımın tarzını yaz" de ya da şu rehbere bak: [setup/guides/style-kit.md](setup/guides/style-kit.md) (İngilizce).
+
 ## Kısa videolar, hız, hafıza
 
 - **Shorts, Reels, TikTok:** `Yeni kısa video: <konu>` ya da `Videodan kısalar` de. Dikey videolar kelime kelime büyük altyazı alır, her platform için ayrı metin hazırlanır. Çıktıkları uzun videonun klasöründe dururlar: `videos/<video>/shorts/`, `instagram/` ve `tiktok/`; tek başına yapılan kısa video `videos/shorts/` altına gider. Platformları kanalın `profile.md` dosyasına yaz.

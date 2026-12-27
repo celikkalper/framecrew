@@ -140,6 +140,10 @@ Step-by-step setup (English and Turkish): [docs/instagram-setup.md](docs/instagr
 
 The scriptwriter plans each video (`treatment.md`: hook type, structure, pacing, angle) so that it differs from the channel's last videos, and the fact checker says FIX on repetition before you approve the script, while no credits are spent yet. The render also gives each video its own look: scene motion, transitions, caption style and colour grade are picked from the video's folder name unless `scenes.json` sets them, and written to `output/treatment.json`.
 
+### Channel style (optional)
+
+A channel with a look of its own writes it down once in `workspace/channels/<channel>/look.json`: fonts, colours, transition (also a comic-like page turn), camera motion, intro, how far the music lies under the voice. Every video is then built in it; without the file nothing changes. Scenes can also carry writing that no picture generator has to spell: stickers, a chalkboard that fills line by line, a counter and a source strip, each timed by the spoken word. Say "write down my channel's look", or see [setup/guides/style-kit.md](setup/guides/style-kit.md).
+
 ## Short videos, speed, memory
 
 - **Shorts, Reels, TikTok:** say "Yeni kısa video: <topic>" or "Videodan kısalar". Vertical videos get big word-by-word captions and separate texts for each platform. They lie in the folder of the long video they come from: `videos/<video>/shorts/`, `instagram/` and `tiktok/`; a Short of its own goes to `videos/shorts/`. List the platforms in the channel's `profile.md`.

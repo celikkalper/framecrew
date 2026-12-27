@@ -2,6 +2,17 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- **Style kit:** a channel writes its look down once in `look.json` (fonts, colours, transition, motion, captions, intro, music level) and every video is built in it. Without the file videos look as before.
+- **New transition `page-turn`**, only used where it is named.
+- **Writing on the scenes:** `overlays` in `scenes.json` with stickers, a chalkboard, a counter and a source strip. Text that does not fit stops the render instead of being cut; too little reading time and pieces on each other are reported, and `output/check/overlays-*.png` shows each of them.
+- **Timed by the spoken word:** `say` for overlays, board lines, shots and closer framings, from the `.srt` beside the recording.
+- **`reframe`** cuts to a closer framing of the same picture, **`hold`** lets the last picture of a clip stand for up to 4 seconds.
+- **Channel intro** after the scene named in `introAfter`.
+- **Several pieces of music** in one video, and `underVoice`: the render measures voice and music and sets the level.
+- **`captions.srt`** has the voice's own lines when the provider gave an `.srt`; the scene times are in `output/scene-times.json`.
+
 ## 1.33.0
 
 - **A smaller 3D office on wide screens:** it takes two fifths of the width instead of about two thirds, with the job and the departments below it. The approval cards, the channel, the commands and the office feed have the wide side.
