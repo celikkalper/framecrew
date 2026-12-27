@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { msg } from '../../scripts/lang.mjs';
 import { fillColors } from './look.mjs';
+import { placeMusic, together, volumeUnder } from './music.mjs';
 import { readingFindings, readOverlays } from './overlays.mjs';
-import { CLOSEST, endScreenSeconds, holdOf, LONGEST_HOLD, planShots, shotsOf } from './shots.mjs';
+import { CLOSEST, endScreenSeconds, holdOf, LONGEST_HOLD, planShots, sceneStarts, shotsOf } from './shots.mjs';
 import { compareWithScript, readCues, sceneClock } from './speech.mjs';
 import { MOTIONS, NAMED_TRANSITIONS, resolveTreatment } from './treatment.mjs';
 
@@ -28,9 +29,11 @@ function sourceLabel(plan, look) {
 /**
  * plan, sound: the parsed files. look: from readLook, or null. stage(file): puts a file where Remotion reads it and gives its name there.
  * Returns findings ({ level, id, scene, at, text }) for the report, next to what is drawn.
+ * starts: the first frame of every scene and the end of the last. cues: per scene the lines of the voice's .srt, or null.
+ * loudnessOf(file): LUFS, only asked for when the music is to lie under the voice.
  * durationOf(file): seconds. hasFile(file): whether it exists; both take the path as written in scenes.json.
  */
-export async function buildInputProps({ plan, sound, look = null, videoDir, fps, stage, durationOf, hasFile }) {
+export async function buildInputProps({ plan, sound, look = null, videoDir, fps, stage, durationOf, hasFile, loudnessOf = async () => null }) {
   const treatment = resolveTreatment(plan, path.basename(videoDir), look);
   const size = plan.format !== 'vertical' ? { width: 1920, height: 1080 } : { width: 1080, height: 1920 };
   const level = (value, fallback) => Math.min(1, Math.max(0, Number.isFinite(Number(value)) ? Number(value) : fallback));
@@ -39,6 +42,7 @@ export async function buildInputProps({ plan, sound, look = null, videoDir, fps,
 
   const scenes = [];
   const findings = [];
+  const spoken = [];
   for (const [index, scene] of (plan.scenes ?? []).entries()) {
     const id = String(scene.id ?? index + 1).padStart(2, '0');
     const seconds = Number(scene.durationInSeconds) || (scene.audio ? (await durationOf(scene.audio)) + 0.35 : 4);
@@ -55,6 +59,7 @@ export async function buildInputProps({ plan, sound, look = null, videoDir, fps,
     } : undefined;
     // Moments named by a word: from the .srt beside the voice, else guessed from the text.
     const cues = readCues(videoDir, scene.audio);
+    spoken.push(cues);
     const find = (level, kind, at, text) => findings.push({ level, id: kind, scene: id, ...(at === undefined ? {} : { at }), text });
     const clock = sceneClock({ cues, text: scene.text, spoken: scene.audio ? Math.max(0, seconds - 0.35) : seconds, note: ({ kind, say, at }) => {
       if (kind === 'missing') find('WARN', 'say', undefined, msg(`Sahne ${id}: "${say}" ${cues ? 'seslendirmede' : 'sahne metninde'} geçmiyor; "at" ya da sahne başı kullanıldı.`, `Scene ${id}: "${say}" is not in the ${cues ? 'voiceover' : 'text of the scene'}; "at" or the start of the scene was used.`));
@@ -100,21 +105,56 @@ export async function buildInputProps({ plan, sound, look = null, videoDir, fps,
     scenes.push({ id, visual: stage(sources[0]?.visual), ...(shots ? { shots } : { ...(shared[0]?.rate < 1 ? { playbackRate: shared[0].rate } : {}), ...extras[0] }), audio: stage(scene.audio), text: scene.text, durationInFrames, motion: extras[0]?.holdFrom && treated.motion === 'still' && scene.motion !== 'still' ? 'zoom-in' : treated.motion, transition: treated.transition, ...(template ? { template } : {}), ...(sfx.length ? { sfx } : {}), ...(overlays.length ? { overlays } : {}) });
   }
   if (!scenes.length) throw new Error('scenes.json has no scenes.');
-  const spokenFrames = scenes.reduce((sum, scene) => sum + scene.durationInFrames, 0);
+  const intro = await readIntro();
+  if (intro && scenes[intro.after + 1]) scenes[intro.after + 1].transition = 'cut';
+  const starts = sceneStarts(scenes, intro);
+  const spokenFrames = starts.at(-1);
   const endSeconds = endScreenSeconds(plan, spokenFrames / fps);
   const endScreen = endSeconds ? { durationInFrames: Math.round(endSeconds * fps), ...(plan.endScreen?.text ? { text: String(plan.endScreen.text).slice(0, 90) } : {}), colors: endColors(paletteRoles(videoDir)) } : undefined;
 
-  const music = musicSpec?.file ? {
-    src: stage(musicSpec.file), volume: level(musicSpec.volume, 0.15),
-    fadeInFrames: Math.round((Number(musicSpec.fadeIn) || 1.5) * fps), fadeOutFrames: Math.round((Number(musicSpec.fadeOut) || 3) * fps),
-  } : undefined;
+  const music = await readMusic();
   // Only what is really used goes along, so nothing changes for a video that uses none of it.
   const styled = scenes.some((scene) => scene.overlays || [scene, ...(scene.shots ?? [])].some(({ transition }) => NAMED_TRANSITIONS.includes(transition)));
   const style = styled ? {
     colors: fillColors(look?.colors, paletteRoles(videoDir)),
     fonts: Object.fromEntries(Object.entries(look?.fonts ?? {}).map(([role, { family, file }]) => [role, { family, src: stage(file) }])),
   } : undefined;
-  const inputProps = { scenes, ...(music ? { music } : {}), captions: (plan.burnCaptions ?? look?.burnCaptions) !== false, captionStyle: treatment.captionStyle, grade: treatment.grade, ...(endScreen ? { endScreen } : {}), ...(style ? { style } : {}), ...size };
+  const inputProps = { scenes, ...(intro ? { intro } : {}), ...(music ? { music } : {}), captions: (plan.burnCaptions ?? look?.burnCaptions) !== false, captionStyle: treatment.captionStyle, grade: treatment.grade, ...(endScreen ? { endScreen } : {}), ...(style ? { style } : {}), ...size };
   findings.push(...readingFindings(scenes, fps));
-  return { inputProps, treatment, spokenFrames, endSeconds, findings };
+  return { inputProps, treatment, spokenFrames, endSeconds, findings, starts, cues: spoken };
+
+  /** The channel's own opening, after the scene that "introAfter" names. */
+  async function readIntro() {
+    if (plan.introAfter === undefined || plan.introAfter === false) return null;
+    const note = (tr, en) => { findings.push({ level: 'WARN', id: 'look', text: msg(tr, en) }); return null; };
+    if (plan.format === 'vertical') return note('"introAfter" dikey videoda kullanılmaz; intro konmadı.', '"introAfter" is not used in a vertical video; no intro was added.');
+    if (!look?.intro) return note('"introAfter" yazılmış ama look.json içinde "intro" yok; intro konmadı.', '"introAfter" is written, but look.json has no "intro"; none was added.');
+    const after = scenes.findIndex(({ id }) => id === String(plan.introAfter).padStart(2, '0'));
+    if (after < 0) throw new Error(msg(`"introAfter": ${plan.introAfter} numaralı bir sahne yok.`, `"introAfter": there is no scene ${plan.introAfter}.`));
+    return { src: stage(look.intro.file), after, durationInFrames: Math.max(1, Math.floor((await durationOf(look.intro.file)) * fps)) };
+  }
+
+  async function readMusic() {
+    const several = Array.isArray(musicSpec);
+    const pieces = (several ? musicSpec : [musicSpec]).filter((piece) => piece?.file);
+    if (!pieces.length) return undefined;
+    const under = Number(sound.underVoice ?? look?.music?.underVoice);
+    const measure = Number.isFinite(under) && pieces.some(({ volume }) => volume === undefined);
+    const voices = [];
+    if (measure) for (const { audio } of plan.scenes) if (audio) voices.push({ loudness: await loudnessOf(audio), seconds: await durationOf(audio) });
+    const voice = together(voices);
+    const volumeOf = async ({ file, volume }) => {
+      if (!measure || volume !== undefined) return level(volume, 0.15);
+      const own = await loudnessOf(file);
+      const note = (kind, tr, en) => findings.push({ level: kind, id: 'music', text: msg(tr, en) });
+      if (voice === null || !Number.isFinite(own)) { note('WARN', `${file}: seslendirme ya da müzik ölçülemedi, seviye 0.15 alındı.`, `${file}: the voice or the music could not be measured, volume 0.15 was used.`); return 0.15; }
+      const wanted = volumeUnder(voice, own, under);
+      note('INFO', `${file}: anlatım ${voice.toFixed(1)} LUFS, müzik ${own.toFixed(1)} LUFS; anlatımın ${under} dB altı için seviye ${wanted.toFixed(3)}.`, `${file}: voice ${voice.toFixed(1)} LUFS, music ${own.toFixed(1)} LUFS; volume ${wanted.toFixed(3)} puts it ${under} dB under the voice.`);
+      return Number(wanted.toFixed(4));
+    };
+    if (!several) return { src: stage(pieces[0].file), volume: await volumeOf(pieces[0]), fadeInFrames: Math.round((Number(pieces[0].fadeIn) || 1.5) * fps), fadeOutFrames: Math.round((Number(pieces[0].fadeOut) || 3) * fps) };
+    const placed = [];
+    for (const { piece, ...place } of placeMusic(pieces, { scenes, starts, total: spokenFrames + (endScreen?.durationInFrames ?? 0), fps })) placed.push({ src: stage(piece.file), volume: await volumeOf(piece), ...place });
+    return placed;
+  }
 }

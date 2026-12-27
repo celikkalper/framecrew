@@ -1,7 +1,8 @@
 import React from 'react';
 import { AbsoluteFill, Audio, Easing, Freeze, Img, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { OverlayLayer } from './overlays/OverlayLayer';
-import type { ShotExtras, CaptionStyle, EndScreen, Grade, Motion, Music, Scene, Transition, VideoProps } from './types';
+import { sceneStarts } from './timing';
+import type { CaptionStyle, EndScreen, Grade, Intro, Motion, Music, MusicPiece, Scene, ShotExtras, Transition, VideoProps } from './types';
 import { packRegistry } from './packs/registry';
 
 /** Frames a scene takes to come in. The scene before it stays underneath for the same time. */
@@ -188,6 +189,27 @@ function BackgroundMusic({ music, total }: { music: Music; total: number }) {
   return <Audio src={staticFile(music.src)} volume={volume} loop />;
 }
 
+/** Frames the music takes to make room for the channel's intro and to come back. */
+const INTRO_FADE_FRAMES = 15;
+/** One piece of music in its place, silent while the channel's intro plays. */
+function MusicPart({ piece, quiet }: { piece: MusicPiece; quiet?: { from: number; to: number } }) {
+  const ends = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
+  const { from, durationInFrames: length, fadeInFrames, fadeOutFrames } = piece;
+  const volume = (frame: number) => piece.volume
+    * interpolate(frame, [0, Math.max(1, fadeInFrames)], [0, 1], ends)
+    * interpolate(frame, [length - Math.max(1, fadeOutFrames), length], [1, 0], ends)
+    * (quiet ? Math.max(interpolate(from + frame, [quiet.from - INTRO_FADE_FRAMES, quiet.from], [1, 0], ends), interpolate(from + frame, [quiet.to, quiet.to + INTRO_FADE_FRAMES], [0, 1], ends)) : 1);
+  return (
+    <Sequence from={from} durationInFrames={length} name="Music" layout="none">
+      <Audio src={staticFile(piece.src)} volume={volume} loop loopVolumeCurveBehavior="extend" />
+    </Sequence>
+  );
+}
+
+function IntroView({ intro }: { intro: Intro }) {
+  return <AbsoluteFill style={{ backgroundColor: '#000' }}><OffthreadVideo src={staticFile(intro.src)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /></AbsoluteFill>;
+}
+
 const TEMPLATE_FADE_FRAMES = 10;
 
 /** Fades its children out over the last frames of the sequence it sits in, so a template never vanishes in one frame. */
@@ -248,16 +270,19 @@ function EndScreenView({ endScreen }: { endScreen: EndScreen }) {
   );
 }
 
-export function ChannelVideo({ scenes, music, captions, captionStyle = 'box', grade = 'none', endScreen, style }: VideoProps) {
-  const spoken = scenes.reduce((sum, scene) => sum + scene.durationInFrames, 0);
+export function ChannelVideo({ scenes, music, captions, captionStyle = 'box', grade = 'none', endScreen, style, intro }: VideoProps) {
+  const starts = sceneStarts(scenes, intro);
+  const spoken = starts.at(-1)!;
   const total = spoken + (endScreen?.durationInFrames ?? 0);
-  let start = 0;
+  const introFrom = intro ? starts[intro.after]! + scenes[intro.after]!.durationInFrames : 0;
+  const quiet = intro ? { from: introFrom, to: introFrom + intro.durationInFrames } : undefined;
+  // One piece without an intro is played as it always was.
+  const pieces: MusicPiece[] = Array.isArray(music) ? music : music && intro ? [{ ...music, from: 0, durationInFrames: total }] : [];
   return (
     <AbsoluteFill style={{ backgroundColor: '#000' }}>
       <AbsoluteFill style={{ filter: GRADES[grade] ?? 'none' }}>
         {scenes.map((scene, index) => {
-          const from = start;
-          start += scene.durationInFrames;
+          const from = starts[index]!;
           // The scene stays a little longer under the next one so slides and wipes have something to cover.
           const overlap = index < scenes.length - 1 || endScreen ? TRANSITION_FRAMES : 0;
           return (
@@ -272,9 +297,9 @@ export function ChannelVideo({ scenes, music, captions, captionStyle = 'box', gr
           );
         })}
       </AbsoluteFill>
-      {style && scenes.some((scene) => scene.overlays) && <OverlayLayer scenes={scenes} style={style} captions={captions} captionStyle={captionStyle} />}
+      {style && scenes.some((scene) => scene.overlays) && <OverlayLayer scenes={scenes} starts={starts} style={style} captions={captions} captionStyle={captionStyle} />}
       {scenes.map((scene, index) => {
-        const from = scenes.slice(0, index).reduce((sum, item) => sum + item.durationInFrames, 0);
+        const from = starts[index]!;
         return (
           <Sequence key={`sound-${scene.id}`} from={from} durationInFrames={scene.durationInFrames} name={`Sound ${scene.id}`}>
             {scene.audio && <Audio src={staticFile(scene.audio)} />}
@@ -287,8 +312,10 @@ export function ChannelVideo({ scenes, music, captions, captionStyle = 'box', gr
           </Sequence>
         );
       })}
+      {intro && <Sequence from={introFrom} durationInFrames={intro.durationInFrames} name="Intro"><IntroView intro={intro} /></Sequence>}
       {endScreen && <Sequence from={spoken} durationInFrames={endScreen.durationInFrames} name="End screen"><EndScreenView endScreen={endScreen} /></Sequence>}
-      {music && <BackgroundMusic music={music} total={total} />}
+      {music && !Array.isArray(music) && !intro && <BackgroundMusic music={music} total={total} />}
+      {pieces.map((piece, index) => <MusicPart key={index} piece={piece} quiet={quiet} />)}
     </AbsoluteFill>
   );
 }

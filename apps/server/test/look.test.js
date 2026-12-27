@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { captionLines, writeSrt } from '../../render/captions.mjs';
 import { buildInputProps } from '../../render/inputProps.mjs';
 import { fillColors, readLook } from '../../render/look.mjs';
+import { placeMusic, together, volumeUnder } from '../../render/music.mjs';
 import { overlapFindings, readingFindings, readOverlays } from '../../render/overlays.mjs';
+import { sceneTimes } from '../../render/quality.mjs';
 import { compareWithScript, readSrt, sceneClock, timeOf } from '../../render/speech.mjs';
 import { NAMED_TRANSITIONS, resolveTreatment, TRANSITIONS } from '../../render/treatment.mjs';
 import { seconds, videos } from './fixtures/lookVideos.js';
@@ -147,4 +150,46 @@ test('the closer framing and the held last picture reach the render in frames; g
   assert.equal(scenes[1].playbackRate, undefined);
   assert.equal(scenes[2].reframe.scale, 1.6);
   assert.deepEqual(findings.filter(({ level }) => level === 'FAIL').map(({ id, scene }) => [id, scene]), [['look', '03'], ['look', '04']]);
+});
+
+test('the channel intro moves every later scene, its captions and the end screen, and the effects stay in their scenes', async (t) => {
+  const { videoDir, folder } = channel(t, { 'videos/one/audio/02.srt': '1\n00:00:01,000 --> 00:00:02,500\nTwo comes later.\n' });
+  const look = { intro: { file: path.join(folder, 'intro.mp4') } };
+  seconds[look.intro.file] = 6.55;
+  t.after(() => { delete seconds[look.intro.file]; });
+  const plan = { introAfter: 1, endScreen: { seconds: 8 }, scenes: [{ id: 1, durationInSeconds: 20, text: 'One.' }, { id: 2, audio: 'audio/02.mp3', text: 'Two comes later.' }, { id: 3, durationInSeconds: 20, text: 'Three.' }] };
+  const sound = { sfx: [{ scene: 2, at: 0.5, file: 'sound/tick.mp3' }] };
+  const { inputProps, starts, cues, spokenFrames } = await build({ folder: 'one', plan, sound }, { look, videoDir });
+  assert.deepEqual([inputProps.intro.after, inputProps.intro.durationInFrames], [0, 196]);
+  assert.deepEqual(starts, [0, 796, 1089, 1689]);
+  assert.equal(spokenFrames, 1689);
+  assert.deepEqual(inputProps.scenes.map(({ sfx }) => sfx?.length ?? 0), [0, 1, 0]);
+  const lines = captionLines({ scenes: inputProps.scenes, cues, starts, fps: 30 });
+  assert.deepEqual(lines.map(({ start }) => Number(start.toFixed(2))), [0, 27.53, 36.3]);
+  assert.match(writeSrt(lines), /^1\n00:00:00,000 --> 00:00:20,000\nOne\.\n\n2\n00:00:27,533 --> 00:00:29,033\n/);
+  assert.equal((await build({ folder: 'one', plan: { ...plan, format: 'vertical' }, sound }, { look, videoDir })).inputProps.intro, undefined);
+  assert.equal((await build({ folder: 'one', plan, sound }, { videoDir })).inputProps.intro, undefined);
+  await assert.rejects(build({ folder: 'one', plan: { ...plan, introAfter: 9 }, sound }, { look, videoDir }), /9/);
+});
+
+test('several pieces of music follow each other with a soft change, and lie as far under the voice as asked', async () => {
+  const scenes = [1, 2, 3].map((id) => ({ id: `0${id}`, durationInFrames: 300 }));
+  const place = (pieces) => placeMusic(pieces, { scenes, starts: [0, 300, 600, 900], total: 1200, fps: 30 }).map(({ from, durationInFrames }) => [from, from + durationInFrames]);
+  assert.deepEqual(place([{ file: 'a', fromScene: 1, toScene: 2 }, { file: 'b', fromScene: 3 }]), [[0, 623], [577, 1200]]);
+  assert.throws(() => place([{ file: 'a', toScene: 2 }, { file: 'b', fromScene: 2 }]), /b/);
+  assert.throws(() => place([{ file: 'a', toScene: 8 }]), /8/);
+  assert.ok(Math.abs(20 * Math.log10(volumeUnder(-16, -14, 28.5)) + 30.5) < 1e-9);
+  assert.equal(together([{ loudness: null, seconds: 3 }]), null);
+  assert.ok(Math.abs(together([{ loudness: -16, seconds: 5 }, { loudness: -16, seconds: 9 }]) + 16) < 1e-9);
+  const plan = { scenes: [{ id: 1, audio: 'audio/02.mp3' }] };
+  const build2 = (sound) => buildInputProps({ plan, sound, look: { music: { underVoice: 20 } }, videoDir: '/x/one', fps: 30, stage: (file) => file, durationOf: async () => 9, hasFile: () => true, loudnessOf: async (file) => (/audio/.test(file) ? -16 : -16) });
+  assert.equal((await build2({ music: { file: 'm.mp3' } })).inputProps.music.volume, 0.1);
+  assert.equal((await build2({ music: { file: 'm.mp3', volume: 0.3 } })).inputProps.music.volume, 0.3);
+});
+
+test('scene times come from their own file, and from the captions of an older render', (t) => {
+  const { videoDir } = channel(t, { 'videos/one/output/captions.srt': '1\n00:00:00,000 --> 00:00:02,000\na\n\n2\n00:00:02,000 --> 00:00:04,000\nb\n' });
+  assert.equal(sceneTimes(videoDir).times.length, 2);
+  writeFileSync(path.join(videoDir, 'output', 'scene-times.json'), JSON.stringify({ scenes: [{ id: '01', start: 0, end: 4 }] }));
+  assert.deepEqual(sceneTimes(videoDir).times, [{ id: '01', start: 0, end: 4 }]);
 });

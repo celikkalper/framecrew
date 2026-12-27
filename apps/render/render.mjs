@@ -19,12 +19,13 @@ import { fileURLToPath } from 'node:url';
 import { msg } from '../../scripts/lang.mjs';
 import { nameFinalVideo } from '../server/src/finalVideo.js';
 import { readPorts } from '../server/src/ports.js';
+import { captionLines, writeSrt } from './captions.mjs';
 import { buildInputProps } from './inputProps.mjs';
 import { readLook } from './look.mjs';
 import { fitMessage } from './overlays.mjs';
 import { putInPlace } from './putInPlace.mjs';
 import { waitForTurn } from './renderQueue.mjs';
-import { checkVideo, DEFAULT_LOUDNESS, normalizeLoudness } from './quality.mjs';
+import { checkVideo, DEFAULT_LOUDNESS, loudnessOf, normalizeLoudness } from './quality.mjs';
 import { checkVisuals } from './visuals.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -128,9 +129,10 @@ const durationOf = async (file) => {
   return durationInSeconds ?? 0;
 };
 
+// "music" may also be a list with "fromScene" and "toScene", and "underVoice" sets how many dB it lies under the voice (music.mjs).
 // sound.json: { "music": { "file": "sound/music.mp3", "volume": 0.15 }, "sfx": [{ "scene": 3, "at": 0.2, "file": "sound/whoosh.mp3", "volume": 0.6 }] }
 const sound = existsSync(path.join(videoDir, 'sound.json')) ? JSON.parse(readFileSync(path.join(videoDir, 'sound.json'), 'utf8')) : {};
-const { inputProps, treatment, spokenFrames, endSeconds } = await orFail(() => buildInputProps({ plan, sound, look, videoDir, fps, stage, durationOf, hasFile: (file) => existsSync(path.resolve(videoDir, file)) }));
+const { inputProps, treatment, spokenFrames, endSeconds, findings, starts, cues } = await orFail(() => buildInputProps({ plan, sound, look, videoDir, fps, stage, durationOf, loudnessOf: async (file) => (await loudnessOf(path.resolve(videoDir, file))).loudness, hasFile: (file) => existsSync(path.resolve(videoDir, file)) }));
 const { scenes, endScreen } = inputProps;
 // What was picked is written down, so the next video's planning can avoid repeating it.
 const outputDirEarly = path.join(videoDir, 'output');
@@ -228,18 +230,10 @@ if (useGpu && existsSync(gpuFailedFile) && !args.includes('--gpu')) {
 void report({ phase: 'finishing', percent: 100 });
 
 // Caption file that can also be uploaded to YouTube separately.
-const stamp = (frames) => {
-  const ms = Math.round((frames / fps) * 1000);
-  const pad = (value, length = 2) => String(value).padStart(length, '0');
-  return `${pad(Math.floor(ms / 3_600_000))}:${pad(Math.floor(ms / 60_000) % 60)}:${pad(Math.floor(ms / 1000) % 60)},${pad(ms % 1000, 3)}`;
-};
-let cursor = 0;
-const srt = scenes.flatMap((scene) => {
-  const from = cursor;
-  cursor += scene.durationInFrames;
-  return scene.text ? [`${stamp(from)} --> ${stamp(cursor)}\n${scene.text}`] : [];
-}).map((block, index) => `${index + 1}\n${block}\n`).join('\n');
-writeFileSync(path.join(outputDir, 'captions.srt'), srt);
+writeFileSync(path.join(outputDir, 'captions.srt'), writeSrt(captionLines({ scenes, cues, starts, fps })));
+// Where every scene lies, for the measuring below: the caption file may have several lines for one scene.
+const times = (from, frames) => ({ start: from / fps, end: (from + frames) / fps });
+writeFileSync(path.join(outputDir, 'scene-times.json'), JSON.stringify({ scenes: scenes.map(({ id, durationInFrames }, index) => ({ id, ...times(starts[index], durationInFrames) })), ...(inputProps.intro ? { intro: times(starts[inputProps.intro.after] + scenes[inputProps.intro.after].durationInFrames, inputProps.intro.durationInFrames) } : {}) }, null, 2));
 rmSync(jobDir, { recursive: true, force: true });
 // Sound level and measurements. Neither may cost the user the finished video: on an error the render stays as it is.
 // "render": { "loudness": -16 } changes the target, false leaves the sound alone.

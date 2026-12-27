@@ -108,6 +108,13 @@ export function readSceneTimes(srt) {
   return [...srt.matchAll(/(\d+:\d+:\d+,\d+) --> (\d+:\d+:\d+,\d+)/g)].map(([, from, to]) => ({ start: seconds(from), end: seconds(to) }));
 }
 
+/** Where the scenes and the channel's intro lie: from scene-times.json, or from the caption file of an older render. */
+export function sceneTimes(videoDir) {
+  const read = (name) => { const file = path.join(videoDir, 'output', name); return existsSync(file) ? readFileSync(file, 'utf8') : null; };
+  try { const { scenes, intro } = JSON.parse(read('scene-times.json')); if (Array.isArray(scenes)) return { times: scenes, intro }; } catch { /* an older render */ }
+  return { times: readSceneTimes(read('captions.srt') ?? '') };
+}
+
 /** Scenes cut on a timer: all nearly the same length. */
 export function isMetronome(times) {
   if (times.length < 6) return false;
@@ -213,7 +220,7 @@ export function shortWriting(videoDir, scenes, times) {
     const pieces = scene.visual ? notes.get(path.resolve(videoDir, scene.visual)) : null;
     if (!Array.isArray(pieces)) return [];
     const start = times[index]?.start ?? null;
-    const sceneSeconds = times[index] ? (times[index + 1]?.start ?? times[index].end) - start : undefined;
+    const sceneSeconds = times[index] ? times[index].end - start : undefined;
     return tooShort(pieces, { sceneSeconds }).map(({ text, from, shown, needed }) => ({ index, at: start === null ? null : start + from, text, shown, needed }));
   });
 }
@@ -225,7 +232,6 @@ export async function checkVideo(videoDir, { draft = false, targetLoudness = DEF
   const file = draft ? path.join(videoDir, 'output', 'video-draft.mp4') : finalVideo(videoDir) ?? path.join(videoDir, 'output', 'video.mp4');
   if (!existsSync(file)) throw new Error(`File not found: ${file}`);
   const plan = existsSync(path.join(videoDir, 'scenes.json')) ? JSON.parse(readFileSync(path.join(videoDir, 'scenes.json'), 'utf8')) : {};
-  const srtFile = path.join(videoDir, 'output', 'captions.srt');
   const outDir = path.join(videoDir, 'output', 'check');
   mkdirSync(outDir, { recursive: true });
   for (const old of readdirSync(outDir)) if (/^(scenes-\d+|hook)\.png$/.test(old)) rmSync(path.join(outDir, old));
@@ -233,6 +239,9 @@ export async function checkVideo(videoDir, { draft = false, targetLoudness = DEF
   // The end screen is quiet on purpose.
   let endFrom = Infinity;
   try { endFrom = JSON.parse(readFileSync(path.join(videoDir, 'output', 'treatment.json'), 'utf8')).endScreen?.from ?? Infinity; } catch { /* rendered before end screens */ }
+  const { times, intro } = sceneTimes(videoDir);
+  // The channel's intro is as the channel made it: what happens in it is not judged.
+  const inIntro = (from, to) => Boolean(intro) && from >= intro.start - 0.3 && to <= intro.end + 0.3;
   const findings = [];
   const add = (level, id, at, text) => findings.push({ level, id, ...(at === null ? {} : { at: Number(at.toFixed(2)) }), text });
   const info = await probe(file);
@@ -249,13 +258,12 @@ export async function checkVideo(videoDir, { draft = false, targetLoudness = DEF
   const frames = [];
   await eachFrame(file, { fps: SAMPLE_FPS, width: WIDTH, height: HEIGHT, pixelFormat: 'gray' }, (frame) => frames.push(Uint8Array.from(frame)));
   const picture = measureFrames(frames);
-  for (const { start, end } of picture.black) add('FAIL', 'black', start, msg(`${(end - start).toFixed(1)} saniye siyah ekran.`, `Black picture for ${(end - start).toFixed(1)} seconds.`));
-  for (const { start, end } of picture.still) if (start < endFrom - 1) add('WARN', 'still', start, msg(`Görüntü ${(end - start).toFixed(1)} saniye hiç değişmiyor.`, `Nothing in the picture changes for ${(end - start).toFixed(1)} seconds.`));
-  if (picture.flashAt !== null) add('FAIL', 'flash', picture.flashAt, msg('Saniyede 3\'ten fazla parlama var (ışığa duyarlı izleyiciler için riskli).', 'More than 3 flashes in a second (a risk for photosensitive viewers).'));
+  for (const { start, end } of picture.black) if (!inIntro(start, end)) add('FAIL', 'black', start, msg(`${(end - start).toFixed(1)} saniye siyah ekran.`, `Black picture for ${(end - start).toFixed(1)} seconds.`));
+  for (const { start, end } of picture.still) if (start < endFrom - 1 && !inIntro(start, end)) add('WARN', 'still', start, msg(`Görüntü ${(end - start).toFixed(1)} saniye hiç değişmiyor.`, `Nothing in the picture changes for ${(end - start).toFixed(1)} seconds.`));
+  if (picture.flashAt !== null && !inIntro(picture.flashAt, picture.flashAt)) add('FAIL', 'flash', picture.flashAt, msg('Saniyede 3\'ten fazla parlama var (ışığa duyarlı izleyiciler için riskli).', 'More than 3 flashes in a second (a risk for photosensitive viewers).'));
   if (picture.hookChange < limits.hookStep) add('WARN', 'hook', 0, msg('İlk 2 saniyede görüntü neredeyse hiç hareket etmiyor.', 'The picture hardly moves in the first 2 seconds.'));
 
   // Rhythm and repeated pictures
-  const times = existsSync(srtFile) ? readSceneTimes(readFileSync(srtFile, 'utf8')) : [];
   if (isMetronome(times)) add('WARN', 'rhythm', null, msg('Bütün sahneler neredeyse aynı uzunlukta; kurgu metronom gibi hissettirir.', 'All scenes are nearly the same length; the edit feels like a metronome.'));
   if (Array.isArray(plan.scenes)) {
     const { checkVisuals } = await import('./visuals.mjs');
@@ -285,6 +293,7 @@ export async function checkVideo(videoDir, { draft = false, targetLoudness = DEF
     starts.forEach((start, index) => {
       if (start >= endFrom - 1) return;
       const end = ends[index] ?? info.audio;
+      if (inIntro(start, end)) return;
       add('WARN', 'silence', start, msg(`${(end - start).toFixed(1)} saniye sessizlik.`, `Silence for ${(end - start).toFixed(1)} seconds.`));
     });
     if (!Number.isFinite(loudness)) add('FAIL', 'loudness', null, msg('Ses kanalı tamamen sessiz.', 'The sound track is completely silent.'));

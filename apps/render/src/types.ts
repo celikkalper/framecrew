@@ -95,9 +95,15 @@ export interface Music {
   fadeOutFrames: number;
 }
 
+/** One of several pieces of music, with its place in the video. */
+export interface MusicPiece extends Music { from: number; durationInFrames: number }
+/** The channel's own opening. It plays whole and with its own sound after the scene with this index. */
+export interface Intro { src: string; after: number; durationInFrames: number }
+
 export interface VideoProps {
   scenes: Scene[];
-  music?: Music;
+  intro?: Intro;
+  music?: Music | MusicPiece[];
   captions: boolean;
   captionStyle?: CaptionStyle;
   endScreen?: EndScreen;
