@@ -1,11 +1,14 @@
 // Stops the office running in the background. With jobs of several chats running it asks for --force first.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readPorts } from '../apps/server/src/ports.js';
+import { isOfficeOf, readPorts } from '../apps/server/src/ports.js';
 import { msg } from './lang.mjs';
 
-const { server } = readPorts(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'));
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const { server } = readPorts(root);
 try {
+  // Without an address of its own the usual one is read, and there another folder's office may be open.
+  if (!await isOfficeOf(root, server)) throw new Error('closed');
   const response = await fetch(`http://127.0.0.1:${server}/shutdown${process.argv.includes('--force') ? '?force=1' : ''}`, { method: 'POST', signal: AbortSignal.timeout(2000) });
   if (response.status === 409) {
     const { jobs = [] } = await response.json();

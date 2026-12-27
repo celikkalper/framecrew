@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import path from 'node:path';
 
@@ -15,6 +15,15 @@ export function readPorts(root) {
     if (valid(server) && valid(web)) return { server, web };
   } catch { /* first time: the usual pair */ }
   return { ...defaultPorts };
+}
+
+/** Whether the server on this port is the office of this folder. Another folder's office, or another program, may use the usual address. */
+export async function isOfficeOf(root, port = readPorts(root).server) {
+  const plain = (value) => { let real = path.resolve(value); try { real = realpathSync(real); } catch { /* gone or not readable */ } return process.platform === 'win32' ? real.toLowerCase() : real; };
+  try {
+    const { root: other } = await (await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(2000) })).json();
+    return typeof other === 'string' && plain(other) === plain(root);
+  } catch { return false; }
 }
 
 export function savePorts(root, ports) {

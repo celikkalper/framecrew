@@ -2,6 +2,10 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.30.2
+
+- **Closing the office:** `npm run office:stop` closes only the office of its own folder. In a folder whose office had never been opened it could close the office of another folder at the usual address.
+
 ## 1.30.1
 
 - **The agents' rules in Obsidian:** `rules/` in the vault now has a note for every agent. A box at the top shows the built-in rules, in the language of the office and renewed with every update; your own rules stand below it. What is changed inside the box becomes your own rule.
