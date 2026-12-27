@@ -56,12 +56,15 @@ export function moveToBin(target: string): string {
   }
 }
 
+// By its full path on Windows: in a chat started from Git Bash, Git's own tar comes first, and that one reads no ZIPs.
+const TAR = IS_WIN ? join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe") : "tar";
+
 // Unpacks a ZIP with the system's own tools: tar on macOS and Windows 10+ is bsdtar, which reads ZIPs; unzip is the
 // fallback (Linux, older Windows). Returns every file inside, however deeply the archive nested them.
 export function extractZip(zip: string, dest: string): string[] {
   mkdirSync(dest, { recursive: true });
   try {
-    execFileSync("tar", ["-xf", zip, "-C", dest], { stdio: "ignore" });
+    execFileSync(TAR, ["-xf", zip, "-C", dest], { stdio: "ignore" });
   } catch {
     execFileSync("unzip", ["-o", "-q", zip, "-d", dest], { stdio: "ignore" });
   }

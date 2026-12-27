@@ -166,3 +166,18 @@ describe("Google speech limits", async () => {
 test("nothing paints out Google's mark", () => {
   assert.deepEqual(Object.keys(shapes.assemble).filter((key) => /watermark|logo/i.test(key)), []);
 });
+
+test("a ZIP opens although Git's tar comes first in the path", { skip: process.platform !== "win32" }, async () => {
+  const { extractZip } = await import("../dist/platform.js");
+  const { execFileSync } = await import("node:child_process");
+  const zip = join(scratch, "a ü.zip");
+  writeFileSync(join(scratch, "one.png"), "1");
+  execFileSync(join(process.env.SystemRoot, "System32", "tar.exe"), ["-a", "-cf", zip, "-C", scratch, "one.png"]);
+  const before = process.env.PATH;
+  process.env.PATH = "C:\\Program Files\\Git\\usr\\bin";
+  try {
+    assert.equal(extractZip(zip, join(scratch, "opened")).length, 1);
+  } finally {
+    process.env.PATH = before;
+  }
+});
