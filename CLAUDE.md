@@ -97,7 +97,7 @@ After each provider choice, check that its tools are available in this session. 
 | --- | --- | --- | --- |
 | ai33 | Voice | The ai33 plugin or MCP server, with the user's ai33.pro account | names containing `ai33` |
 | ElevenLabs | Voice | Claude Desktop → Settings → Connectors → ElevenLabs (or a custom connector to `https://api.elevenlabs.io/v1/mcp`), sign in with ElevenLabs | names containing `elevenlabs` |
-| Flow | Images, clips | Part of the office (`apps/flow`): once `flow` is in the settings run `npm run flow`, then a new chat. It opens a Chrome window of its own; the user signs in to Google there. A Flow tool the user added stays; `npm run flow -- --replace` changes to the office's | names containing `flow` |
+| Flow | Images, clips | Part of the office (`apps/flow`): once `flow` is in the settings run `npm run flow`, then a new chat. It opens a Chrome window of its own; the user signs in to Google there. Use only this one: another Flow server the user may have added is a different tool, and the two cannot work at the same time | `mcp__FrameCrewFlow__flow_...` |
 | Higgsfield | Images, clips | Custom connector to `https://mcp.higgsfield.ai/mcp`, sign in with Higgsfield (uses plan credits) | names containing `higgsfield` |
 | Canva | Images (and editable thumbnails, title cards) | Claude Desktop → Settings → Connectors → Canva, sign in with Canva | `generate-image`, `create-design`, `export-design` of the Canva server |
 | Topview | Images, clips | Custom connector to `https://mcp.topview.ai/mcp`, sign in with Topview | names containing `topview` |

@@ -100,7 +100,7 @@ Pick them during setup or later with `Office settings`. They are saved in `works
 | --- | --- | --- |
 | [ai33](https://ai33.pro) | Voice | The ai33 plugin or MCP server with your ai33.pro account |
 | [ElevenLabs](https://elevenlabs.io) | Voice | Claude Desktop → Settings → Connectors → ElevenLabs, or a custom connector to `https://api.elevenlabs.io/v1/mcp` |
-| Google Flow | Images, clips | Part of the office (`npm run flow`), signed in to your Google account in its own Chrome window |
+| Google Flow | Images, clips | Part of the office (`npm run flow`, listed as `FrameCrewFlow`), signed in to your Google account in its own Chrome window |
 | [Higgsfield](https://higgsfield.ai/mcp) | Images, clips | Custom connector to `https://mcp.higgsfield.ai/mcp` |
 | Canva (Claude Connectors) | Images, thumbnails, title cards | Settings → Connectors → Canva |
 | [Topview](https://topview.ai/mcp) | Images, clips | Custom connector to `https://mcp.topview.ai/mcp` |

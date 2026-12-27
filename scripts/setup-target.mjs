@@ -11,7 +11,7 @@ import { agentIdByName } from '../apps/server/src/agentNames.js';
 import { readAgentSettings } from '../apps/server/src/agentSettings.js';
 import { updateConfig } from '../apps/server/src/officeConfig.js';
 import { codexModelDefaults, geminiModelNames } from '../apps/server/src/platforms.js';
-import { flowReady, withFlow } from './flow.mjs';
+import { flowTool, withFlow } from './flow.mjs';
 
 const root = process.env.SETUP_TARGET_ROOT ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const source = path.join(root, 'setup', 'claude', 'agents');
@@ -86,7 +86,7 @@ function instructions() {
     '- **Models:** ignore Haiku / Sonnet / Opus in CLAUDE.md and never pass a `model` when you start an agent. Each agent uses the model in its own file (a Flash or Pro tier, or the session\'s model); the "Agent settings" model choice on the office screen is written into those files by the office and shows this tool\'s model names. In Antigravity the named models (Gemini Neon, Carbon, Helium, Hydrogen) can only be picked by the user in the chat\'s model selector, never written into an agent file.',
     '- **Office tools:** the `office` MCP server is the same: `office_start_job`, `office_enter_stage`, approvals, versions and the rest work exactly as CLAUDE.md says.',
     '- **Approvals:** in Antigravity `office_request_approval` stays open until the user decides, and you go on by yourself. In Gemini CLI it comes back with WAITING after 45 seconds: call `office_wait_approval` as often as needed. If your turn ends first, tell the user to decide on the screen and then write "continue" / "devam" here, and call `office_wait_approval` first when they do.',
-    '- **Providers:** Flow is part of the office (`npm run flow` connects it). ai33, Canva, ElevenLabs, Higgsfield, Topview, vidIQ and NexLev are used only if their MCP servers are added to this tool too. If one is missing, say which and how to add it, and offer the "manual" option.',
+    '- **Providers:** Flow is part of the office (`npm run flow` connects it as `FrameCrewFlow`). ai33, Canva, ElevenLabs, Higgsfield, Topview, vidIQ and NexLev are used only if their MCP servers are added to this tool too. If one is missing, say which and how to add it, and offer the "manual" option.',
     '- **Commands** (`npm run ...`) and every rule in CLAUDE.md are the same, rule 1 (approval before credits, uploads and publishing) and rule 2 (no secrets in files) above all.',
     '- **Skills:** Claude skills such as yt-seo or yt-script may not exist here; do the same work by following the agent\'s own instructions.',
     MARK_END,
@@ -125,13 +125,13 @@ function writeAgents(target) {
 /** A clip can wait behind the jobs of another chat, so a call to Flow may take long. */
 const flowSeconds = 6 * 3600;
 
-export function setupGemini(options) {
+export function setupGemini() {
   const instructionsFile = writeInstructions();
   const agents = writeAgents('gemini');
   const settingsFile = path.join(root, '.gemini', 'settings.json');
   const settings = readJson(settingsFile);
   settings.mcpServers = { ...(settings.mcpServers ?? {}), office: { command: node, args: [bridge], env: { OFFICE_PLATFORM: 'gemini' }, cwd: root.split(path.sep).join('/') } };
-  settings.mcpServers = withFlow(root, settings.mcpServers, { timeout: flowSeconds * 1000 }, options);
+  settings.mcpServers = withFlow(root, settings.mcpServers, { timeout: flowSeconds * 1000 });
   const ours = (command) => (entry) => !JSON.stringify(entry).includes(command);
   const forward = `${node} "${script('hook-forward.mjs')}"`;
   const hook = (command, name, matcher) => ({ ...(matcher ? { matcher } : {}), hooks: [{ name, type: 'command', command, timeout: 5000 }] });
@@ -143,10 +143,10 @@ export function setupGemini(options) {
   settings.hooks.AfterTool = [...(settings.hooks.AfterTool ?? []).filter(ours('hook-forward.mjs')), hook(forward, 'channel-office-agent-end', agentsPattern)];
   writeJson(settingsFile, settings);
   updateConfig({ platform: 'gemini' }, path.join(root, 'workspace', 'office.config.json'));
-  return { instructionsFile, agents, settingsFile, flow: settings.mcpServers.flow };
+  return { instructionsFile, agents, settingsFile, flow: settings.mcpServers[flowTool] };
 }
 
-export function setupAntigravity(options) {
+export function setupAntigravity() {
   const instructionsFile = writeInstructions();
   const agents = writeAgents('antigravity');
   const mcpFile = path.join(root, '.agents', 'mcp_config.json');
@@ -154,7 +154,7 @@ export function setupAntigravity(options) {
   // A question stays open until the user decides, for up to 12 hours. Without timeoutSeconds Antigravity ends every call after 3 minutes.
   const wait = 12 * 3600;
   mcp.mcpServers = { ...(mcp.mcpServers ?? {}), office: { command: node, args: [bridge], env: { OFFICE_PLATFORM: 'antigravity', OFFICE_WAIT_MS: String(wait * 1000) }, timeoutSeconds: wait + 600 } };
-  mcp.mcpServers = withFlow(root, mcp.mcpServers, { timeoutSeconds: flowSeconds }, options);
+  mcp.mcpServers = withFlow(root, mcp.mcpServers, { timeoutSeconds: flowSeconds });
   writeJson(mcpFile, mcp);
   const hooksFile = path.join(root, '.agents', 'hooks.json');
   const hooks = readJson(hooksFile);
@@ -165,7 +165,7 @@ export function setupAntigravity(options) {
   };
   writeJson(hooksFile, hooks);
   updateConfig({ platform: 'antigravity' }, path.join(root, 'workspace', 'office.config.json'));
-  return { instructionsFile, agents, mcpFile, hooksFile, flow: mcp.mcpServers.flow };
+  return { instructionsFile, agents, mcpFile, hooksFile, flow: mcp.mcpServers[flowTool] };
 }
 
 const CODEX_START = '<!-- channel-office:start -->';
@@ -195,7 +195,7 @@ function codexInstructions() {
     '- **Models:** ignore Haiku / Sonnet / Opus in CLAUDE.md and never pass a model when you spawn an agent. Each agent uses the model in its own file or the session\'s model; the "Agent settings" model choice on the office screen is written into those files by the office.',
     '- **Office tools:** the `office` MCP server is the same: `office_start_job`, `office_enter_stage`, approvals, versions and the rest work exactly as CLAUDE.md says.',
     '- **Approvals:** `office_wait_approval` comes back with WAITING every 45 seconds; call it again as often as needed. If your turn ends first, tell the user to decide on the screen and then write "continue" / "devam" here, and call `office_wait_approval` first when they do.',
-    '- **Providers:** Flow is part of the office (`npm run flow` connects it). ai33, Canva, ElevenLabs, Higgsfield, Topview, vidIQ and NexLev are used only if their MCP servers are added to Codex too. If one is missing, say which and how to add it, and offer the "manual" option.',
+    '- **Providers:** Flow is part of the office (`npm run flow` connects it as `FrameCrewFlow`). ai33, Canva, ElevenLabs, Higgsfield, Topview, vidIQ and NexLev are used only if their MCP servers are added to Codex too. If one is missing, say which and how to add it, and offer the "manual" option.',
     '- **Commands** (`npm run ...`) and every rule in CLAUDE.md are the same, rule 1 (approval before credits, uploads and publishing) and rule 2 (no secrets in files) above all.',
     '- **Skills:** Claude skills such as yt-seo or yt-script may not exist here; do the same work by following the agent\'s own instructions.',
     CODEX_END,
@@ -214,7 +214,7 @@ function codexConfig(flow) {
     `args = [${JSON.stringify(bridge)}]`,
     'env = { OFFICE_PLATFORM = "codex" }',
     '',
-    ...(flow ? ['[mcp_servers.flow]', `command = ${JSON.stringify(flow.command)}`, `args = ${JSON.stringify(flow.args)}`, `tool_timeout_sec = ${flowSeconds}`, ''] : []),
+    ...(flow ? [`[mcp_servers.${flowTool}]`, `command = ${JSON.stringify(flow.command)}`, `args = ${JSON.stringify(flow.args)}`, `tool_timeout_sec = ${flowSeconds}`, ''] : []),
     ...hook('SessionStart', `${forward} --session`, 300),
     ...hook('SubagentStart', `${forward} --platform codex`, 5),
     ...hook('SubagentStop', `${forward} --platform codex`, 5),
@@ -228,13 +228,10 @@ export function setupCodex() {
   writeBlock(instructionsFile, codexInstructions(), CODEX_START, CODEX_END, false);
   const agents = writeAgents('codex');
   const configFile = path.join(root, '.codex', 'config.toml');
-  // Two tables of one name make the file unreadable, so a Flow tool of the user's own always stays here.
-  const own = existsSync(configFile) ? readFileSync(configFile, 'utf8').replace(new RegExp(`${TOML_START}[\\s\\S]*?${TOML_END}`), '') : '';
-  const theirs = /^\s*\[mcp_servers\."?flow"?\]/m.test(own);
-  const { flow } = flowReady(root) && !theirs ? withFlow(root) : {};
+  const flow = withFlow(root)[flowTool];
   writeBlock(configFile, codexConfig(flow), TOML_START, TOML_END, true);
   updateConfig({ platform: 'codex' }, path.join(root, 'workspace', 'office.config.json'));
-  return { instructionsFile, agents, configFile, flow: theirs ? { args: [] } : flow };
+  return { instructionsFile, agents, configFile, flow };
 }
 
 function main(target) {
