@@ -15,9 +15,11 @@ export const inEnglish = (url: string): string => {
   return u.toString();
 };
 const FLOW_HOSTS = /^https:\/\/(flow\.google\.com|labs\.google\/fx)/;
-export const HOME_DIR = process.env.FLOW_MCP_HOME ?? join(homedir(), ".flow-mcp");
+// Folder, ports and Chrome window of our own: the original flow-mcp takes its port as soon as an AI app starts it, and a
+// user may still have it installed.
+export const HOME_DIR = process.env.FLOW_MCP_HOME ?? join(homedir(), ".framecrew-flow");
 export const PROFILE_DIR = join(HOME_DIR, "chrome-profile");
-export const CDP_PORT = Number(process.env.FLOW_MCP_CDP_PORT ?? 9333);
+export const CDP_PORT = Number(process.env.FLOW_MCP_CDP_PORT ?? 9343);
 const CDP_URL = `http://127.0.0.1:${CDP_PORT}`;
 
 const CHROME_PATHS = [

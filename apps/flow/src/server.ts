@@ -10,7 +10,7 @@ import { OUTPUT_ROOT, shapes, type Core } from "./core.js";
 import { as } from "./office/caller.js";
 import { PROTOCOL, seen } from "./office/presence.js";
 
-export const PORT = Number(process.env.FLOW_MCP_PORT ?? 8787);
+export const PORT = Number(process.env.FLOW_MCP_PORT ?? 8797);
 export const TOKEN_FILE = join(HOME_DIR, "token");
 const UPLOAD_DIR = join(HOME_DIR, "uploads");
 const STUDIO_HTML = fileURLToPath(new URL("../studio/index.html", import.meta.url));

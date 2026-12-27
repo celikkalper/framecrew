@@ -1,6 +1,6 @@
 // Kokoro: a free voice that runs on this computer (Kokoro-82M, Apache 2.0, through kokoro-js). No key, no quota, no
 // length limit, same on a Mac and a PC. Nothing of it comes with `npm install`: the first line spoken installs the
-// engine into ~/.flow-mcp and downloads the model (326 MB) into ~/.flow-mcp/models/kokoro; every take after that starts
+// engine into ~/.framecrew-flow and downloads the model (326 MB) into ~/.framecrew-flow/models/kokoro; every take after that starts
 // in well under a second.
 import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";

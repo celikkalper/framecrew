@@ -4,7 +4,8 @@
 
 What is different, all in `src/office/` with small hooks in the other files:
 
-- **Every film has its own Flow project** (`projects.ts`, saved in `~/.flow-mcp/projects.json`). A job opens its project before it does anything; if that fails it stops without generating.
+- **It shares nothing with an installed flow-mcp:** its name is `FrameCrewFlow`, its folder `~/.framecrew-flow`, its ports 8797 and 9343, and it has a Chrome window of its own, where the user signs in to Google once.
+- **Every film has its own Flow project** (`projects.ts`, saved in `~/.framecrew-flow/projects.json`). A job opens its project before it does anything; if that fails it stops without generating.
 - **Every chat is told apart** (`caller.ts`). Without a project of its own a chat is refused instead of working in another's. Waiting and retrying without ids cover its own jobs only.
 - **Calls wait their turn** (`turns.ts`) instead of failing while a job runs. Between chats the queue alternates.
 - **A process of its own works in the Flow window** (`window.ts`, started by `connection.ts`), so closing a chat ends nobody's jobs. It ends by itself when its jobs are done and no chat has been open for ten minutes.
