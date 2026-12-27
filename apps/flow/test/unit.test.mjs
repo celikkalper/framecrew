@@ -162,3 +162,7 @@ describe("Google speech limits", async () => {
     assert.equal(perMinuteWait(e), undefined);
   });
 });
+
+test("nothing paints out Google's mark", () => {
+  assert.deepEqual(Object.keys(shapes.assemble).filter((key) => /watermark|logo/i.test(key)), []);
+});
