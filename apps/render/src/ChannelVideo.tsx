@@ -252,7 +252,7 @@ export function ChannelVideo({ scenes, music, captions, captionStyle = 'box', gr
           );
         })}
       </AbsoluteFill>
-      {style && scenes.some((scene) => scene.overlays) && <OverlayLayer scenes={scenes} style={style} />}
+      {style && scenes.some((scene) => scene.overlays) && <OverlayLayer scenes={scenes} style={style} captions={captions} captionStyle={captionStyle} />}
       {scenes.map((scene, index) => {
         const from = scenes.slice(0, index).reduce((sum, item) => sum + item.durationInFrames, 0);
         return (

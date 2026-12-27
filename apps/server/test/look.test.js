@@ -5,7 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { buildInputProps } from '../../render/inputProps.mjs';
 import { fillColors, readLook } from '../../render/look.mjs';
-import { readOverlays } from '../../render/overlays.mjs';
+import { overlapFindings, readingFindings, readOverlays } from '../../render/overlays.mjs';
+import { compareWithScript, readSrt, sceneClock, timeOf } from '../../render/speech.mjs';
 import { NAMED_TRANSITIONS, resolveTreatment, TRANSITIONS } from '../../render/treatment.mjs';
 import { seconds, videos } from './fixtures/lookVideos.js';
 
@@ -86,4 +87,50 @@ test('a sticker gets its time in frames and always leans the same way; a wrong o
   assert.equal(read({ type: 'sticker', text: 'A', at: 4, seconds: 9 })[0].durationInFrames, 30);
   assert.deepEqual(readOverlays({}, { id: '1', fps: 30, durationInFrames: 9 }), []);
   for (const [wrong, expected] of [[{ type: 'poster', text: 'A' }, /07.*poster/], [{ type: 'sticker', text: ' ' }, /07.*text/], [{ type: 'sticker', text: 'A', x: 120 }, /07.*"x"/], [{ type: 'sticker', text: 'A', at: 9 }, /07.*9/], [{ type: 'sticker', text: 'A', tone: 'red' }, /07.*tone/]]) assert.throws(() => read(wrong), expected);
+});
+
+const srt = readSrt('\uFEFF1\r\n00:00:00,500 --> 00:00:02,500\r\nOne cocktail costs\r\n\r\n2\r\n00:00:03,000 --> 00:00:05,000\r\n“twelve twenty-five”, and sixty\r\n\r\n3\r\n00:00:05,000 --> 00:00:07,000\r\nmeans six cocktails, not one.\r\n');
+
+test('say finds the moment in the .srt, whatever the case, the punctuation and the quotes', () => {
+  assert.equal(srt.length, 3);
+  assert.deepEqual(timeOf('TWELVE twenty five', { cues: srt }), { at: 3, estimated: false });
+  assert.equal(timeOf('one', { cues: srt }).at, 0.5);
+  const second = timeOf('one', { cues: srt, nth: 2 });
+  assert.ok(second.at > 6 && second.at < 7);
+  // "six" is not the beginning of "sixty"
+  assert.ok(timeOf('six', { cues: srt }).at > 5);
+  // a phrase may run over the end of a line
+  assert.equal(timeOf('costs twelve', { cues: srt }).at, 1.875);
+  assert.equal(timeOf('thirteen', { cues: srt }), null);
+});
+
+test('without an .srt the moment is estimated from the text, and a missing phrase falls back to "at"', () => {
+  assert.deepEqual(timeOf('cccc', { text: 'aaaa bbbb cccc dddd', spoken: 8 }), { at: 4, estimated: true });
+  const notes = [];
+  const clock = sceneClock({ cues: srt, note: (note) => notes.push(note) });
+  assert.equal(clock({ say: 'nothing like it', at: 1.5 }), 1.5);
+  assert.equal(clock({ say: 'nothing like it' }), undefined);
+  assert.deepEqual(notes.map(({ kind }) => kind), ['missing', 'missing']);
+  assert.deepEqual(compareWithScript(srt, 'One cocktail costs twelve twenty-five and sixty means six cocktails.'), ['not']);
+});
+
+test('a board writes its lines when they are spoken, at most six of them', () => {
+  const read = (overlay) => readOverlays({ overlays: [overlay] }, { id: '02', fps: 30, durationInFrames: 240, clock: sceneClock({ cues: srt }) })[0];
+  const board = read({ type: 'board', title: 'DAY 2', lines: [{ text: 'Cocktail', value: '$12.25', say: 'twelve' }, { text: 'after it' }], total: { text: 'Today', value: 6, tone: 'loss', say: 'six' } });
+  assert.deepEqual(board.lines.map(({ at }) => at), [90, 105]);
+  assert.ok(board.total.at > 150);
+  assert.equal(board.total.value, '6');
+  assert.throws(() => read({ type: 'board', lines: Array(7).fill({ text: 'a' }) }), /6/);
+  assert.throws(() => read({ type: 'counter', label: 'DRINKS', from: 1, to: 2 }), /goal/);
+  assert.equal(readOverlays({ overlays: [{ type: 'source', text: 'Menu' }] }, { id: '1', fps: 30, durationInFrames: 90, sourceLabel: 'Kaynak' })[0].text, 'Kaynak: Menu');
+});
+
+test('writing that is gone too soon and pieces that cover each other are reported', () => {
+  const overlays = readOverlays({ overlays: [{ type: 'sticker', text: 'one two three four', seconds: 1 }, { type: 'sticker', text: 'five', at: 0.5 }, { type: 'sticker', text: 'six', at: 3 }] }, { id: '01', fps: 30, durationInFrames: 150 });
+  const scenes = [{ id: '01', overlays }];
+  assert.deepEqual(readingFindings(scenes, 30).map(({ id, level }) => [id, level]), [['overlay', 'WARN']]);
+  const box = (index, left) => ({ scene: '01', index, left, top: 0, right: left + 100, bottom: 100 });
+  const found = overlapFindings(scenes, [box(0, 0), box(1, 50), box(2, 60)], 30);
+  assert.equal(found.length, 2);
+  assert.equal(overlapFindings(scenes, [box(0, 0), box(1, 200), box(2, 0)], 30).length, 0);
 });

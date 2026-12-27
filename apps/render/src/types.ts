@@ -24,19 +24,26 @@ export interface LookStyle {
   fonts: Partial<Record<FontRole, { family: string; src: string }>>;
 }
 
-/** Writing over the picture of a scene. x and y are the middle of the piece in per cent of the screen, from counts from the start of the scene. */
-export interface Overlay {
+/** Something over the picture of a scene. x and y are the middle of the piece in per cent of the screen, from counts from the start of the scene. */
+interface OverlayTime { from: number; durationInFrames: number }
+export interface StickerOverlay extends OverlayTime {
   type: 'sticker';
   text: string;
   sub?: string;
   tone: Tone;
   x: number;
   y: number;
-  from: number;
-  durationInFrames: number;
   /** Degrees; worked out from the scene, so it is the same in every render. */
   tilt: number;
 }
+/** at: frames after the board appears. */
+export interface BoardLine { text: string; value?: string; tone: Tone; at: number }
+export interface BoardOverlay extends OverlayTime { type: 'board'; title?: string; lines: BoardLine[]; total?: BoardLine; x: number; y?: number; tilt: number }
+export interface CounterOverlay extends OverlayTime { type: 'counter'; label: string; tone: Tone; start: number; end: number; goal: number; x?: number; y?: number }
+export interface SourceOverlay extends OverlayTime { type: 'source'; text: string }
+export type Overlay = StickerOverlay | BoardOverlay | CounterOverlay | SourceOverlay;
+/** Where an overlay lies on the screen in pixels, measured before the first frame. */
+export interface OverlayBox { scene: string; index: number; left: number; top: number; right: number; bottom: number }
 
 /** One of several pictures or clips under the narration of a scene. */
 export interface SceneShot {
@@ -90,5 +97,7 @@ export interface VideoProps {
   endScreen?: EndScreen;
   grade?: Grade;
   style?: LookStyle;
+  /** Added by the composition itself, for the check in render.mjs. */
+  overlayBoxes?: OverlayBox[];
   [key: string]: unknown;
 }

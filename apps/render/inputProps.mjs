@@ -2,9 +2,11 @@
 // A video without look.json and without the fields of the style kit gets exactly what it always got; apps/server/test/look.test.js holds that.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { msg } from '../../scripts/lang.mjs';
 import { fillColors } from './look.mjs';
-import { readOverlays } from './overlays.mjs';
+import { readingFindings, readOverlays } from './overlays.mjs';
 import { endScreenSeconds, shareTime, shotsOf } from './shots.mjs';
+import { compareWithScript, readCues, sceneClock } from './speech.mjs';
 import { MOTIONS, NAMED_TRANSITIONS, resolveTreatment } from './treatment.mjs';
 
 /** The nearest palette.json above the video, up to the channel's own folder. */
@@ -16,8 +18,16 @@ export function paletteRoles(videoDir) {
 }
 const endColors = (roles) => (roles ? { bg: roles.bg, ink: roles.ink, accent: roles.accent ?? roles.ink, accent2: roles.accent2 ?? roles.accent ?? roles.ink } : { bg: '#10282f', ink: '#ffffff', accent: '#2f6f7e', accent2: '#b5651d' });
 
+/** What a source strip begins with: the look's own word, else by the language of the video ("language" in scenes.json, or the letters of its text). */
+function sourceLabel(plan, look) {
+  if (look?.sourceLabel) return look.sourceLabel;
+  const turkish = plan.language ? /^tr/i.test(plan.language) : /[ğışİ]/.test((plan.scenes ?? []).map(({ text }) => text ?? '').join(' '));
+  return turkish ? 'Kaynak' : 'Source';
+}
+
 /**
  * plan, sound: the parsed files. look: from readLook, or null. stage(file): puts a file where Remotion reads it and gives its name there.
+ * Returns findings ({ level, id, scene, at, text }) for the report, next to what is drawn.
  * durationOf(file): seconds. hasFile(file): whether it exists; both take the path as written in scenes.json.
  */
 export async function buildInputProps({ plan, sound, look = null, videoDir, fps, stage, durationOf, hasFile }) {
@@ -28,6 +38,7 @@ export async function buildInputProps({ plan, sound, look = null, videoDir, fps,
   const effects = Array.isArray(sound.sfx) ? sound.sfx : [];
 
   const scenes = [];
+  const findings = [];
   for (const [index, scene] of (plan.scenes ?? []).entries()) {
     const id = String(scene.id ?? index + 1).padStart(2, '0');
     const seconds = Number(scene.durationInSeconds) || (scene.audio ? (await durationOf(scene.audio)) + 0.35 : 4);
@@ -53,7 +64,16 @@ export async function buildInputProps({ plan, sound, look = null, videoDir, fps,
       const motion = MOTIONS.includes(shot.motion) ? shot.motion : clips[at] ? 'still' : at === 0 ? treated.motion : treatment.motionSet[(index + at) % treatment.motionSet.length];
       return { visual: stage(shot.visual), durationInFrames: Math.max(1, length), motion, playbackRate: shared[at].rate, ...(shot.transition ?? look?.shotTransition ? { transition: shot.transition ?? look.shotTransition } : {}) };
     }) : undefined;
-    const overlays = readOverlays(scene, { id, fps, durationInFrames });
+    // Moments named by a word: from the .srt beside the voice, else guessed from the text.
+    const cues = readCues(videoDir, scene.audio);
+    const find = (level, kind, at, text) => findings.push({ level, id: kind, scene: id, ...(at === undefined ? {} : { at }), text });
+    const clock = sceneClock({ cues, text: scene.text, spoken: scene.audio ? Math.max(0, seconds - 0.35) : seconds, note: ({ kind, say, at }) => {
+      if (kind === 'missing') find('WARN', 'say', undefined, msg(`Sahne ${id}: "${say}" ${cues ? 'seslendirmede' : 'sahne metninde'} geçmiyor; "at" ya da sahne başı kullanıldı.`, `Scene ${id}: "${say}" is not in the ${cues ? 'voiceover' : 'text of the scene'}; "at" or the start of the scene was used.`));
+      else find('INFO', 'say', at, msg(`Sahne ${id}: "${say}" için zaman tahmini (sesin yanında .srt yok).`, `Scene ${id}: the time of "${say}" is estimated (no .srt beside the voice).`));
+    } });
+    const strange = cues && scene.text ? compareWithScript(cues, scene.text) : [];
+    if (strange.length) find('WARN', 'say', undefined, msg(`Sahne ${id}: seslendirme dosyasında senaryoda olmayan kelimeler var: ${strange.slice(0, 6).join(', ')}.`, `Scene ${id}: the voiceover's .srt has words that are not in the script: ${strange.slice(0, 6).join(', ')}.`));
+    const overlays = readOverlays(scene, { id, fps, durationInFrames, clock, sourceLabel: sourceLabel(plan, look) });
     scenes.push({ id, visual: stage(sources[0]?.visual), ...(shots ? { shots } : shared[0]?.rate < 1 ? { playbackRate: shared[0].rate } : {}), audio: stage(scene.audio), text: scene.text, durationInFrames, motion: treated.motion, transition: treated.transition, ...(template ? { template } : {}), ...(sfx.length ? { sfx } : {}), ...(overlays.length ? { overlays } : {}) });
   }
   if (!scenes.length) throw new Error('scenes.json has no scenes.');
@@ -72,5 +92,6 @@ export async function buildInputProps({ plan, sound, look = null, videoDir, fps,
     fonts: Object.fromEntries(Object.entries(look?.fonts ?? {}).map(([role, { family, file }]) => [role, { family, src: stage(file) }])),
   } : undefined;
   const inputProps = { scenes, ...(music ? { music } : {}), captions: (plan.burnCaptions ?? look?.burnCaptions) !== false, captionStyle: treatment.captionStyle, grade: treatment.grade, ...(endScreen ? { endScreen } : {}), ...(style ? { style } : {}), ...size };
-  return { inputProps, treatment, spokenFrames, endSeconds };
+  findings.push(...readingFindings(scenes, fps));
+  return { inputProps, treatment, spokenFrames, endSeconds, findings };
 }
