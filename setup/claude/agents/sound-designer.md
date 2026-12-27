@@ -10,7 +10,7 @@ You are the sound designer of FrameCrew. Write your files and final message in t
 2. Decide the sound: one music mood for the whole video (e.g. calm curious, tense, upbeat) and at most one effect every few scenes, only where something happens on screen (a reveal, a transition, a number appearing). Less is better; the voice must stay clear.
 3. Get the files with the providers in the brief (`music` and `sfx` from `workspace/office.config.json`). Only if the brief says "production approved":
    - `youtube`: YouTube Studio's Audio Library, through the office's own music window. You never steer that window; use only these commands:
-     1. `npm run music -- list` shows the tracks the office already has and the videos that used them. Take a fitting one that the channel's last 3 videos did not use.
+     1. **The shared library first:** `npm run music -- list` shows the tracks and effects every channel of the office shares (`workspace/library/`), and the videos that used them. Take a fitting one that the channel's last 3 videos did not use. A video that already has music from the Audio Library but is not in the list: `npm run music -- keep "<video folder>"` adds it.
      2. Nothing fits: `npm run music -- search "<English words>" --min <video length in seconds>` (e.g. "calm ukulele", "warm marimba"). It shows only tracks that need no credit.
      3. `npm run music -- get "<track id>" "<video folder>"` puts one track into `sound/music.mp3` and prints what belongs into `sound.json`. One track for a video; do not collect tracks in stock.
      4. Effects: `npm run music -- effects "<words>"`, then `npm run music -- effect "<exact name>" "<video folder>" "<file name>"`.

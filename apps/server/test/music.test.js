@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -67,6 +67,23 @@ test('search, take, reuse, effects and errors in a real Chrome with a page like 
   assert.match((await run('list')).text, /Soft Rain - Ada .*bread\/videos\/one/);
   assert.ok((await run('effect', 'Page Turn', folder, 'turn.mp3')).ok);
   assert.equal(inVideo('turn.mp3'), 'sound of Page Turn');
+  // Another channel: what the office has comes first, and an effect it has is not downloaded again.
+  const other = path.join(office, 'workspace', 'channels', 'sea', 'videos', 'two');
+  mkdirSync(path.join(other, 'sound'), { recursive: true });
+  const downloads = files.length;
+  assert.ok((await run('effect', 'page turn', 'workspace/channels/sea/videos/two')).ok);
+  assert.equal(files.length, downloads);
+  const [shared, online] = (await run('search', 'rain')).text.split(/Ses Kitaplığı:|Audio Library:/);
+  assert.match(shared, /Soft Rain - Ada .*bread\/videos\/one/);
+  assert.match(online, /aaaaaaaaaaa/);
+  writeFileSync(path.join(other, 'sound', 'music.mp3'), 'by hand');
+  writeFileSync(path.join(other, 'sound.json'), JSON.stringify({ music: { title: 'Dream - The Tides', source: 'Procedural synthesis' } }));
+  assert.ok(!(await run('keep', 'workspace/channels/sea/videos/two')).ok, 'music of another source is not shared');
+  writeFileSync(path.join(other, 'sound.json'), JSON.stringify({ music: { title: 'Dream - The Tides', source: 'YouTube Audio Library' } }));
+  assert.ok((await run('keep', 'workspace/channels/sea/videos/two')).ok);
+  assert.ok((await run('get', 'file-dream-the-tides', folder)).ok);
+  assert.equal(inVideo('music.mp3'), 'by hand');
+  assert.match((await run('list')).text, /Dream - The Tides .*sea\/videos\/two, bread\/videos\/one/);
   for (const args of [['get', 'zzzzzzzzzzz', folder], ['get', 'aaaaaaaaaaa', '../elsewhere'], ['effect', 'Nothing', folder], ['get', '../../x', folder], ['upload']]) assert.equal((await run(...args)).ok, false, args.join(' '));
   signedIn = false;
   const refused = await run('search', 'calm');

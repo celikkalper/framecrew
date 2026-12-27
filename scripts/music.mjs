@@ -4,7 +4,9 @@
 //   npm run music -- effects "<words>"                      sound effects of the library
 //   npm run music -- get "<track id>" "<video folder>"      puts the track into <video folder>/sound/music.mp3 and into workspace/library/music/
 //   npm run music -- effect "<name>" "<video folder>" [<file name>]   puts the effect into <video folder>/sound/
-//   npm run music -- list                                   the tracks already in workspace/library/music/ and the videos that used them
+//   npm run music -- keep "<video folder>"                   puts the music a video already has into the shared library, with the title and source from its sound.json
+//   npm run music -- list                                   the tracks and effects all channels share (workspace/library/) and the videos that used them
+// search and effects show what the office already has first.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,8 +14,9 @@ import { msg } from './lang.mjs';
 
 const root = path.resolve(process.env.OFFICE_ROOT ?? path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
 const channels = path.join(root, 'workspace', 'channels');
-const library = path.join(root, 'workspace', 'library', 'music');
-const listFile = path.join(library, 'tracks.json');
+const shared = path.join(root, 'workspace', 'library');
+const library = path.join(shared, 'music');
+const effectFolder = path.join(shared, 'sfx');
 const args = process.argv.slice(2);
 const option = (name) => { const at = args.indexOf(name); return at < 0 ? null : args.splice(at, 2)[1]; };
 const flag = (name) => { const at = args.indexOf(name); if (at >= 0) args.splice(at, 1); return at >= 0; };
@@ -21,12 +24,15 @@ const shortest = Number(option('--min') ?? 0);
 const withCredit = flag('--credit');
 const [command, subject, target, wantedName] = args;
 
-const readList = () => { try { return JSON.parse(readFileSync(listFile, 'utf8')); } catch { return []; } };
-function saveList(tracks) {
-  mkdirSync(library, { recursive: true });
-  writeFileSync(`${listFile}.new`, `${JSON.stringify(tracks, null, 2)}\n`);
-  renameSync(`${listFile}.new`, listFile);
+const listOf = (folder) => path.join(folder, 'tracks.json');
+/** What lies in a shared folder; an entry whose file the user deleted is left out. */
+const readList = (folder = library) => { try { return JSON.parse(readFileSync(listOf(folder), 'utf8')).filter(({ file }) => existsSync(path.join(folder, file))); } catch { return []; } };
+function saveList(tracks, folder = library) {
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(`${listOf(folder)}.new`, `${JSON.stringify(tracks, null, 2)}\n`);
+  renameSync(`${listOf(folder)}.new`, listOf(folder));
 }
+const used = (track, video) => ({ ...track, usedIn: [...new Set([...track.usedIn, video])] });
 const time = (seconds) => (seconds === null ? '?' : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`);
 const fileName = (text) => text.normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'track';
 function fail(text) { throw Object.assign(new Error(text), { shown: true }); }
@@ -69,6 +75,15 @@ const inLibrary = (work) => alone(async () => {
   try { return await work(audio, page, await audio.enter(page)); } catch (error) { stays = error.reason === 'signin'; throw error; } finally { if (!stays) await closeWindow(browser); }
 });
 
+const line = ({ id, title, artist, about, seconds, credit, usedIn }) => [id, artist ? `${title} - ${artist}` : title, about, time(seconds), credit && msg('atıf gerekir', 'needs credit'), usedIn.length ? `${msg('kullanıldı', 'used in')}: ${usedIn.join(', ')}` : msg('hiç kullanılmadı', 'not used yet')].filter(Boolean).join(' | ');
+
+function showShared(tracks) {
+  if (!tracks.length) return;
+  console.log(msg('Ofiste var, bütün kanallar kullanabilir (önce bunlara bak):', 'Already in the office, for every channel (look at these first):'));
+  for (const track of tracks) console.log(`  ${line(track)}`);
+  console.log(msg('\nSes Kitaplığı:', '\nAudio Library:'));
+}
+
 function show(rows, tracks) {
   const fitting = rows.filter((row) => (row.seconds ?? 0) >= shortest && (withCredit || !row.credit));
   if (!fitting.length) console.log(msg('Uygun parça yok. Başka sözcüklerle ara (İngilizce: calm, piano, ukulele...).', 'Nothing fits. Search with other words (calm, piano, ukulele...).'));
@@ -86,13 +101,38 @@ const commands = {
     console.log(msg('Müzik penceresi açık. YouTube\'a orada kullanıcı kendisi girer.', 'The music window is open. The user signs in to YouTube there.'));
   }),
   list: () => {
-    for (const { id, title, artist, about, seconds, credit, file, usedIn } of readList()) console.log([id, `${title} - ${artist}`, about, time(seconds), file, credit && msg('atıf gerekir', 'needs credit'), usedIn.length ? `${msg('kullanıldı', 'used in')}: ${usedIn.join(', ')}` : msg('hiç kullanılmadı', 'not used yet')].filter(Boolean).join(' | '));
+    for (const [name, tracks] of [[msg('Müzik', 'Music'), readList()], [msg('Efekt', 'Effects'), readList(effectFolder)]]) {
+      console.log(`${name}: ${tracks.length || msg('henüz yok', 'none yet')}`);
+      for (const track of tracks) console.log(`  ${line(track)}`);
+    }
   },
-  search: () => inLibrary(async (audio, page, home) => show(await audio.searchMusic(page, home, subject), readList())),
-  effects: () => inLibrary(async (audio, page, home) => show((await audio.searchEffects(page, home, subject)).map((row) => ({ ...row, id: null })), [])),
+  async keep() {
+    const { sound, video } = soundFolder(subject);
+    const file = path.join(sound, 'music.mp3');
+    let music;
+    try { music = [JSON.parse(readFileSync(path.join(sound, '..', 'sound.json'), 'utf8')).music].flat()[0]; } catch { /* said below */ }
+    if (!existsSync(file) || !music?.title || !/audio library/i.test(music.source ?? '')) fail(msg('Bu videoda Ses Kitaplığı kaynaklı, adı sound.json\'da yazan bir müzik yok.', 'This video has no music from the Audio Library whose title stands in sound.json.'));
+    await alone(async () => {
+      const [title, ...artist] = music.title.split(' - ');
+      const kept = `${fileName(music.title)}.mp3`;
+      const known = readList().find((track) => track.file === kept);
+      if (!known) copyFileSync(file, path.join(library, kept));
+      const track = known ?? { id: `file-${fileName(music.title).toLowerCase()}`, title, artist: artist.join(' - '), about: '', bpm: null, seconds: null, licence: music.source, credit: null, file: kept, usedIn: [] };
+      saveList([...readList().filter((one) => one.file !== kept), used(track, video)]);
+      console.log(`${msg('Ortak klasörde', 'In the shared library')}: ${line(used(track, video))}`);
+    });
+  },
+  search() {
+    showShared(readList().filter((track) => track.seconds === null || track.seconds >= shortest));
+    return inLibrary(async (audio, page, home) => show(await audio.searchMusic(page, home, subject), readList()));
+  },
+  effects() {
+    showShared(readList(effectFolder));
+    return inLibrary(async (audio, page, home) => show((await audio.searchEffects(page, home, subject)).map((row) => ({ ...row, id: null })), []));
+  },
   async get() {
     const { sound, video } = soundFolder(target);
-    const kept = () => readList().find(({ id, file }) => id === subject && existsSync(path.join(library, file)));
+    const kept = () => readList().find(({ id }) => id === subject);
     if (!kept()) await inLibrary(async (audio, page, home) => {
       // Another chat may have taken it while this one waited.
       if (kept()) return;
@@ -103,21 +143,31 @@ const commands = {
     });
     const track = kept();
     copyFileSync(path.join(library, track.file), path.join(sound, 'music.mp3'));
-    saveList(readList().map((one) => (one.id === subject ? { ...one, usedIn: [...new Set([...one.usedIn, video])] } : one)));
+    await alone(async () => saveList(readList().map((one) => (one.id === subject ? used(one, video) : one))));
     console.log(`${msg('Alındı', 'Taken')}: ${track.title} - ${track.artist} (${time(track.seconds)}) → sound/music.mp3`);
     console.log(`sound.json: "title": ${JSON.stringify(`${track.title} - ${track.artist}`)}, "source": "YouTube Audio Library", "attribution": ${JSON.stringify(track.credit ? [track.credit] : [])}`);
   },
   async effect() {
-    const { sound } = soundFolder(target);
+    const { sound, video } = soundFolder(target);
     const file = `${fileName((wantedName ?? subject).replace(/\.mp3$/i, ''))}.mp3`;
-    const row = await inLibrary((audio, page, home) => audio.downloadEffect(page, home, subject, path.join(sound, file)));
+    const kept = () => readList(effectFolder).find(({ title }) => title.toLowerCase() === subject.toLowerCase());
+    if (!kept()) await inLibrary(async (audio, page, home) => {
+      if (kept()) return;
+      const own = `${fileName(subject)}.mp3`;
+      mkdirSync(effectFolder, { recursive: true });
+      const { title, about, seconds, licence, credit } = await audio.downloadEffect(page, home, subject, path.join(effectFolder, own));
+      saveList([...readList(effectFolder), { title, about, seconds, licence, credit, file: own, usedIn: [] }], effectFolder);
+    });
+    const row = kept();
+    copyFileSync(path.join(effectFolder, row.file), path.join(sound, file));
+    await alone(async () => saveList(readList(effectFolder).map((one) => (one.title === row.title ? used(one, video) : one)), effectFolder));
     console.log(`${msg('Alındı', 'Taken')}: ${row.title} (${time(row.seconds)}) → sound/${file}${row.credit ? ` | ${row.credit}` : ''}`);
   },
 };
 
-const needs = { search: 1, effects: 1, get: 2, effect: 2 };
+const needs = { search: 1, effects: 1, get: 2, effect: 2, keep: 1 };
 try {
-  if (!Object.hasOwn(commands, command ?? '') || args.length - 1 < (needs[command] ?? 0)) fail(msg('Kullanım: npm run music -- open | search "<sözcükler>" [--min <saniye>] | get "<kimlik>" "<video klasörü>" | effects "<sözcükler>" | effect "<ad>" "<video klasörü>" | list', 'Usage: npm run music -- open | search "<words>" [--min <seconds>] | get "<id>" "<video folder>" | effects "<words>" | effect "<name>" "<video folder>" | list'));
+  if (!Object.hasOwn(commands, command ?? '') || args.length - 1 < (needs[command] ?? 0)) fail(msg('Kullanım: npm run music -- open | search "<sözcükler>" [--min <saniye>] | get "<kimlik>" "<video klasörü>" | effects "<sözcükler>" | effect "<ad>" "<video klasörü>" | keep "<video klasörü>" | list', 'Usage: npm run music -- open | search "<words>" [--min <seconds>] | get "<id>" "<video folder>" | effects "<words>" | effect "<name>" "<video folder>" | keep "<video folder>" | list'));
   await commands[command]();
   process.exit(0);
 } catch (error) {

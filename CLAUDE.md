@@ -101,7 +101,7 @@ After each provider choice, check that its tools are available in this session. 
 | Higgsfield | Images, clips | Custom connector to `https://mcp.higgsfield.ai/mcp`, sign in with Higgsfield (uses plan credits) | names containing `higgsfield` |
 | Canva | Images (and editable thumbnails, title cards) | Claude Desktop → Settings → Connectors → Canva, sign in with Canva | `generate-image`, `create-design`, `export-design` of the Canva server |
 | Topview | Images, clips | Custom connector to `https://mcp.topview.ai/mcp`, sign in with Topview | names containing `topview` |
-| YouTube Audio Library | Music, effects | Google Chrome; `npm run music -- open` opens a window of its own and the user signs in to YouTube there, once. By hand: `npm run music -- list|search|get|effects|effect|open`, `npm run take` | `npm run music -- list` |
+| YouTube Audio Library | Music, effects | Google Chrome; `npm run music -- open` opens a window of its own and the user signs in to YouTube there, once. By hand: `npm run music -- list|search|get|effects|effect|keep|open`, `npm run take` | `npm run music -- list` |
 | Own library | Music, effects | Files in `workspace/library/music/` and `workspace/library/sfx/` | none needed |
 
 The first part of a tool's name is not always the provider's: a connector may show up as `mcp__Canva__...`, `mcp__claude_ai_Canva__...` or with only an id (`mcp__<id>__generate-image`). Before you say that a provider is missing, search the tools for its name and look at their descriptions; then write the exact tool names into the brief. The permission list in `.claude/settings.json` knows only the usual names, so with an id Claude asks the user once.
