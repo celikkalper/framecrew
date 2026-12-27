@@ -32,6 +32,7 @@
     "test": "npm --prefix apps/web test && npm --prefix apps/server test",
     "fetch": "node scripts/fetch-file.mjs",
     "take": "node scripts/take-download.mjs",
+    "music": "node scripts/music.mjs",
     "youtube": "node scripts/youtube.mjs",
     "banner": "node apps/render/banner.mjs",
     "post": "node apps/render/post.mjs",

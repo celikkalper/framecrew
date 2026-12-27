@@ -46,8 +46,8 @@
   },
   "soundDesigner": {
     "name": ["Ses tasarımcısı", "Sound designer"],
-    "tr": ["Bütün video için tek bir müzik havası seçer.", "Efekti az ve yalnızca ekranda bir şey olunca koyar.", "Müzik sesin altında kalır.", "Son 3 videodan farklı bir müzik seçer.", "Telifli ticari müzik kullanmaz."],
-    "en": ["Chooses one music mood for the whole video.", "Uses few effects, only where something happens on screen.", "Keeps the music under the voice.", "Chooses music that differs from the last 3 videos.", "Uses no copyrighted commercial music."]
+    "tr": ["Bütün video için tek bir müzik havası seçer.", "Efekti az ve yalnızca ekranda bir şey olunca koyar.", "Müzik sesin altında kalır.", "Son 3 videodan farklı bir müzik seçer.", "Telifli ticari müzik kullanmaz.", "Müziği kendisi üretmez, Ses Kitaplığı'ndan alır."],
+    "en": ["Chooses one music mood for the whole video.", "Uses few effects, only where something happens on screen.", "Keeps the music under the voice.", "Chooses music that differs from the last 3 videos.", "Uses no copyrighted commercial music.", "Never makes music itself; takes it from the Audio Library."]
   },
   "editor": {
     "name": ["Kurgucu", "Editor"],
