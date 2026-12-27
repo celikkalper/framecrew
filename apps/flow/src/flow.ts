@@ -1186,6 +1186,13 @@ export async function downloadCollection(name: string, dir: string): Promise<str
   const state = await getFlowState();
   if (!state.signedIn || !state.inProject) throw new Error(state.hint);
   const page = await getFlowPage();
+  // Opening makes a missing collection, which left an empty one in the user's project when the name was not exact.
+  await ensureProjectGrid(page);
+  const entry = collectionEntry(page, name);
+  if (!(await entry.first().waitFor({ state: "attached", timeout: 8000 }).then(() => true, () => false))) {
+    const names = await page.getByRole("list", { name: "Collections" }).getByRole("button").allInnerTexts().catch(() => []);
+    throw new CollectionError(`This Flow project has no collection "${name}". Nothing was made or downloaded. Its collections: ${names.map((n) => n.trim()).filter(Boolean).join(", ") || "none seen"}.`);
+  }
   await openCollection(page, name);
   await page.goto(inEnglish(page.url()), { waitUntil: "domcontentloaded" });
   await pause(page, 3000);
