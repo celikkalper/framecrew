@@ -2,6 +2,10 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.36.1
+
+- **Pictures from Flow are made in Agent mode**, all pictures of a step together instead of one by one. This is now a general rule for every channel and also covers thumbnails and the channel identity. Returning characters and objects go along as references. One by one only when Agent mode has failed twice for a picture. Clips are made as before.
+
 ## 1.36.0
 
 - **FrameCrewFlow:** the Google Flow tool is now part of the office. When Flow is chosen for images or clips, the update installs and connects it; open a new chat afterwards. The first time, sign in to Google in the Chrome window it opens.
