@@ -100,7 +100,7 @@ Pick them during setup or later with `Office settings`. They are saved in `works
 | --- | --- | --- |
 | [ai33](https://ai33.pro) | Voice | The ai33 plugin or MCP server with your ai33.pro account |
 | [ElevenLabs](https://elevenlabs.io) | Voice | Claude Desktop → Settings → Connectors → ElevenLabs, or a custom connector to `https://api.elevenlabs.io/v1/mcp` |
-| Google Flow | Images, clips | A local Flow MCP server |
+| Google Flow | Images, clips | Part of the office (`npm run flow`, listed as `FrameCrewFlow`), signed in to your Google account in its own Chrome window |
 | [Higgsfield](https://higgsfield.ai/mcp) | Images, clips | Custom connector to `https://mcp.higgsfield.ai/mcp` |
 | Canva (Claude Connectors) | Images, thumbnails, title cards | Settings → Connectors → Canva |
 | [Topview](https://topview.ai/mcp) | Images, clips | Custom connector to `https://mcp.topview.ai/mcp` |
@@ -263,6 +263,7 @@ Claude Desktop (your account)
 
 - `apps/web`: the office screen (React, Tailwind CSS, shadcn/ui, three.js). Without the server it runs a sample job so you can try it.
 - `apps/server`: the local office server, Claude Code hook receiver, the `office` MCP bridge, restore points, master prompts and the YouTube client.
+- `apps/flow`: the Google Flow tool, our version of [flow-mcp](https://github.com/GTAI-1/flow-mcp) for several chats at once.
 - `apps/render/post.mjs`: draws Instagram posts from `post.json` (`npm run post`), with real type and no credits.
 - `apps/render`: the Remotion template that joins scenes, voice and captions into one video in `output/`, named after its title, and `captions.srt`.
 - `setup/claude`: the agents, permissions and hooks that `Set up office` copies into `.claude/`.

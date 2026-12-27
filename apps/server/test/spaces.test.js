@@ -30,7 +30,7 @@ test('the commands work in a folder with spaces and other letters in its name', 
   mkdirSync(path.join(channel, 'videos/kraken'), { recursive: true });
   cpSync(path.join(root, 'CLAUDE.md'), path.join(channel, 'profile.md'));
   const run = (script, ...args) => { const result = spawnSync(process.execPath, [path.join(home, 'scripts', script), ...args], { cwd: home, encoding: 'utf8' }); assert.equal(result.status, 0, `${script}: ${result.stderr}`); return result.stdout; };
-  for (const target of ['gemini', 'antigravity', 'codex']) run('setup-target.mjs', target);
+  for (const target of ['gemini', 'antigravity', 'codex']) { run('setup-target.mjs', target); run('flow.mjs'); }
   run('schedule.mjs', 'config', channel, '--days', 'tue', '--time', '18:00', '--tz', 'Europe/Istanbul');
   assert.match(run('videos.mjs', 'list', channel), /videos\/kraken/);
   // The hooks these tools run go through a shell, so the script's path has to stand in quotes.
