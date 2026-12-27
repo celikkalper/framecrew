@@ -2,6 +2,15 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.36.0
+
+- **FrameCrewFlow:** the Google Flow tool is now part of the office. When Flow is chosen for images or clips, the update installs and connects it; open a new chat afterwards. The first time, sign in to Google in the Chrome window it opens.
+- **Several chats at once:** every video has its own Flow project, so chats that work at the same time no longer mix up their pictures and clips. They take turns in one Flow window.
+- **The window closes** when all chats are done with Flow, or after 10 minutes without use. The sign-in is kept.
+- **Fixes:** ZIP downloads work on Windows without extra programs, downloading a collection never makes an empty one, and a window nobody has signed in to is recognised.
+- **A Flow tool you installed yourself** stays as it is. The office uses only FrameCrewFlow, which has its own folder, ports and Chrome window. An AI tool may ask for permission the first time.
+- Based on [flow-mcp](https://github.com/GTAI-1/flow-mcp) by GTAI-1 (ISC). Tried with Antigravity; Claude Code, Gemini CLI and Codex are connected the same way but not tried yet.
+
 ## 1.35.0
 
 - **Music window:** the sound designer searches the YouTube Audio Library and downloads tracks and effects itself, in a Chrome window of its own. The first time run `npm run music -- open` and sign in to YouTube there; the sign-in is kept on this computer. The window is only used to search and download, never to upload or change anything. YouTube's terms restrict automated access, so an account without your channels is the safer choice.
