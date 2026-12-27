@@ -2,6 +2,10 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.33.0
+
+- **A smaller 3D office on wide screens:** it takes two fifths of the width instead of about two thirds, with the job and the departments below it. The approval cards, the channel, the commands and the office feed have the wide side.
+
 ## 1.32.0
 
 - **Likes and comments in the statistics:** both have a card with the change against the period before, a line day by day and a column in the table of the channels.

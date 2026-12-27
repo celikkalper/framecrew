@@ -37,8 +37,8 @@ function LiveWelcome({ finished, prompts, onOpenPrompts }: { finished: boolean; 
       <Hint>{s.liveHelp}</Hint>
       <PromptSummary state={prompts} onOpen={onOpenPrompts} />
       <Hint>{s.youCanType}</Hint>
-      <ul className="mt-2.5 grid gap-2">
-        {s.commands.map(([command, meaning]) => <li key={command} className="grid rounded-lg border bg-cell px-3 py-2"><code className="font-sans text-[13px] font-semibold">{command}</code><span className="text-[13px] text-muted-foreground">{meaning}</span></li>)}
+      <ul className="mt-2.5 grid gap-2 @xl:grid-cols-2">
+        {s.commands.map(([command, meaning]) => <li key={command} className="grid content-start rounded-lg border bg-cell px-3 py-2"><code className="font-sans text-[13px] font-semibold">{command}</code><span className="text-[13px] text-muted-foreground">{meaning}</span></li>)}
       </ul>
     </Panel>
   );
@@ -202,8 +202,12 @@ export function App() {
     </>
   );
 
+  /** On a wide screen the 3D office is small with the teams below it; what happens gets the wide panel beside it. */
+  const beside = !simple && !narrow;
+  const teams = <DepartmentList office={office} focus={focus} onFocus={setFocus} onSelect={openAgent} />;
+
   return (
-    <div className="group/app flex min-h-dvh flex-col gap-3 pb-[calc(76px+env(safe-area-inset-bottom))] lg:grid lg:h-dvh lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_clamp(360px,29.5vw,560px)] lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:gap-0 lg:pb-0" data-waiting={office.approval !== null && !(showChannels && overview)}>
+    <div className={cn('group/app flex min-h-dvh flex-col gap-3 pb-[calc(76px+env(safe-area-inset-bottom))] lg:grid lg:h-dvh lg:min-h-0 lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-0 lg:pb-0', beside ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : 'lg:grid-cols-[minmax(0,1fr)_clamp(360px,29.5vw,560px)]')} data-waiting={office.approval !== null && !(showChannels && overview)}>
       <div className="sticky top-0 z-40 grid gap-2 border-b bg-background px-3 pt-[calc(8px+env(safe-area-inset-top))] pb-2 lg:relative lg:col-span-full lg:border-0 lg:px-4 lg:pt-2.5">
         <header className="flex flex-wrap items-center gap-2">
           <h1 className="flex items-center gap-2 text-lg font-bold tracking-tight"><Logo className="size-7 flex-none" />{s.appName}</h1>
@@ -232,7 +236,8 @@ export function App() {
         <CalendarView version={demo ? demoChannels : liveAll.channels} jobs={demo ? noJobs : liveAll.jobs} source={demo ? sampleSource : undefined} onOpen={(channel, job) => choose({ channel, job })} />
       ) : (
       <>
-      <section className="order-1 mx-3 rounded-xl border bg-card p-3.5 lg:order-none lg:mr-0 lg:mb-4 lg:ml-4 lg:[grid-area:3/1]" aria-label={s.jobs}>
+      <div className="contents lg:flex lg:min-h-0 lg:flex-col lg:gap-3 lg:overflow-y-auto lg:pb-4 lg:[grid-area:2/1] lg:[scrollbar-width:none]">
+      <section className="order-1 mx-3 flex-none rounded-xl border bg-card p-3.5 lg:order-2 lg:mr-0 lg:ml-4" aria-label={s.jobs}>
         {live && <JobPicker jobs={channelTab.jobs} selected={liveJob?.info.id ?? null} onSelect={(id) => choose({ channel: channelTab.key, job: id })} />}
         <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
           <strong className="flex-[1_1_100%] text-[15px] leading-snug font-bold wrap-anywhere sm:flex-[1_1_200px] lg:flex-auto lg:truncate">{office.jobTitle ?? s.noJob}</strong>
@@ -248,7 +253,7 @@ export function App() {
         {!simple && <StageStrip office={office} />}
       </section>
 
-      <main className={cn('relative order-2 overflow-hidden lg:order-none lg:mb-3 lg:h-auto lg:min-h-0 lg:[grid-area:2/1] [&_canvas]:touch-pan-y! lg:[&_canvas]:touch-none!', !simple && 'mx-3 h-[clamp(210px,54vw,300px)] rounded-xl border sm:h-[clamp(300px,38vw,380px)] lg:mr-0 lg:ml-4')}>
+      <main className={cn('relative order-2 overflow-hidden lg:order-1 lg:min-h-0 [&_canvas]:touch-pan-y! lg:[&_canvas]:touch-none!', !simple && 'mx-3 h-[clamp(210px,54vw,300px)] rounded-xl border sm:h-[clamp(300px,38vw,380px)] lg:mr-0 lg:ml-4 lg:h-[min(30vw,40dvh)] lg:flex-none', simple && 'lg:flex-1')}>
         {simple
           ? <SimpleOffice office={office} selected={selected} onSelect={openAgent} />
           : (
@@ -257,8 +262,14 @@ export function App() {
             </Suspense>
           )}
       </main>
+      {beside && (
+        <Panel className="order-3 ml-4 flex min-h-36 flex-1 flex-col overflow-hidden p-0" aria-label={s.departments}>
+          <div className="overflow-y-auto p-4 [scrollbar-width:thin]"><Title className="mb-2">{s.departments}</Title>{teams}</div>
+        </Panel>
+      )}
+      </div>
 
-      <aside className="order-3 mx-3 flex scroll-mt-32 flex-col gap-3 max-lg:group-data-[waiting=true]/app:order-0 lg:order-none lg:mx-4 lg:mb-4 lg:overflow-y-auto lg:rounded-xl lg:[grid-area:2/2/4/3] lg:[scrollbar-width:thin]" ref={panel} aria-label={s.panel}>
+      <aside className="@container order-3 mx-3 flex scroll-mt-32 flex-col gap-3 max-lg:group-data-[waiting=true]/app:order-0 lg:order-none lg:mx-4 lg:mb-4 lg:overflow-y-auto lg:rounded-xl lg:[grid-area:2/2] lg:[scrollbar-width:thin]" ref={panel} aria-label={s.panel}>
         {view === 'prompts' && !selected ? (
           <PromptPanel key={live ? 'live' : 'sample'} store={promptStore} live={live} onChange={setPrompts} onClose={() => setView('office')} />
         ) : view === 'versions' && live && !selected ? (
@@ -300,10 +311,12 @@ export function App() {
 
         {selected ? (
           <AgentDetail id={selected} state={office.agents[selected]} live={live} officePlatform={liveAll.platform} onClose={() => setSelected(null)} />
+        ) : beside ? (
+          (office.jobTitle || office.log.length > 0) && <Panel><Title className="mb-3">{s.feed}</Title><Feed office={office} /></Panel>
         ) : (
           <Panel>
             <Tabbed label={s.panel} value={tab} onChange={setTab} options={[['departments', s.departments], ['feed', s.feed]] as const}>
-              <TabsContent value="departments"><DepartmentList office={office} focus={focus} onFocus={setFocus} onSelect={openAgent} /></TabsContent>
+              <TabsContent value="departments">{teams}</TabsContent>
               <TabsContent value="feed"><Feed office={office} /></TabsContent>
             </Tabbed>
           </Panel>
