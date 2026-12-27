@@ -31,7 +31,7 @@ Ready-made components can be put into a scene when the scene needs one: a chapte
 
 ## Short vertical videos
 
-When `scenes.json` has `"format": "vertical"` the render is 1080 x 1920 and the captions are big word groups in the middle (`captionStyle: "words"`); keep the important part of each picture in the centre, the sides are cut off. A Short is at most 3 minutes; Instagram and TikTok viewers decide in the first seconds, so the first scene must move.
+When `scenes.json` has `"format": "vertical"` the render is 1080 x 1920 and the captions are big word groups just below the middle (`captionStyle: "words"`). The important part of each picture belongs in the upper half and in the middle of its width: the sides of a landscape picture are cut off. If a face is under the captions or cut off in the draft, report the scene for the visual director (`setup/guides/shots.md`, section 3). A Short is at most 3 minutes; Instagram and TikTok viewers decide in the first seconds, so the first scene must move.
 
 ## Channel rules and memory
 

@@ -2,6 +2,12 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.28.0
+
+- **Characters stay the same person.** When an invented person, animal or mascot is in more than one shot, the visual director fixes the look once, makes reference pictures, repeats the same description in every prompt and compares every result; the quality checker looks again. A character of the channel can come back in later videos. The reference pictures are in the estimate you approve.
+- **Clearer pictures:** prompts describe what can be seen instead of a mood, name where the light comes from, and use one camera move per clip.
+- **Vertical videos:** faces and the main thing stay above the captions, and a landscape picture goes into a Short only when its middle is enough.
+
 ## 1.27.0
 
 - **Your own rules:** write rules that every agent follows, or rules for one agent. They win over the built-in rules, stay when you update and can be taken back at any time. Asking you before publishing or spending, keeping passwords out of files and copyright always stay. FrameCrew Desktop shows them under Settings → Rules, next to a summary of the built-in rules in English and Turkish; without it, an agent's own rules are in its "Agent settings". The notes you gave agents before are now their rules.

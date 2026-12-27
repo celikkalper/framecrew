@@ -193,6 +193,8 @@ A downloaded video is deleted after measuring (`--keep` leaves it). YouTube's te
 
 Every picture and clip is used once in a video, and clips are never looped or reversed: the final render stops if it finds that. A long scene takes several `shots`. Long videos get an end screen of 12 seconds (`"endScreen": { "text": "...", "seconds": 12 }` or `false` in `scenes.json`); the video and subscribe elements on it are placed in YouTube Studio.
 
+An invented character who comes back keeps one look: it is described once, drawn as reference pictures (part of the estimate you approve) and compared in every shot. The result is very similar, not identical. The rules are in `setup/guides/characters.md` and `setup/guides/shots.md`; the method follows [muse-video-character-consistency](https://github.com/SuCicada/muse-video-character-consistency) (MIT) and skills of [OpenTV](https://github.com/nexu-io/opentv) (Apache 2.0).
+
 Every render measures itself and writes `output/check/` in the video folder: a report (black picture, stretches where nothing changes, flashes, silence, loudness, repeated, looped or reversed pictures, scenes of equal length) and pictures of every scene and of the opening. The quality checker reads it and looks at the pictures. The sound is brought to -14 LUFS (`"render": { "loudness": -16 }` in `workspace/office.config.json` changes it, `false` turns it off).
 
 ```bash

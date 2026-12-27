@@ -193,6 +193,8 @@ npm run reference -- study "<link ya da dosya>" "workspace/channels/<kanal>"
 
 Bir videoda her görsel ve klip bir kez kullanılır; klipler başa sarılmaz, ters oynatılmaz. Son render bunu bulursa durur. Uzun bir sahne birden çok çekim (`shots`) alır. Uzun videoların sonuna 12 saniyelik bitiş ekranı eklenir (`scenes.json` içinde `"endScreen": { "text": "...", "seconds": 12 }` ya da `false`); üstündeki video ve abone ol öğeleri YouTube Studio'da yerleştirilir.
 
+Birden çok sahnede görünen kurgu karakterin görünüşü sabit kalır: bir kez tarif edilir, referans görselleri çizilir (onayladığın tahmine dahildir) ve her çekimde karşılaştırılır. Sonuç çok benzer olur, birebir aynı olmaz. Kurallar `setup/guides/characters.md` ve `setup/guides/shots.md` dosyalarında; yöntem [muse-video-character-consistency](https://github.com/SuCicada/muse-video-character-consistency) (MIT) ve [OpenTV](https://github.com/nexu-io/opentv) (Apache 2.0) projelerinden uyarlandı.
+
 Her render kendini ölçer ve video klasöründe `output/check/` içine yazar: bir rapor (siyah ekran, hiçbir şeyin değişmediği yerler, parlamalar, sessizlik, ses seviyesi, tekrar eden, başa saran ya da ters oynayan görseller, eşit uzunlukta sahneler) ve her sahnenin ve açılışın resimleri. Kalite denetçisi raporu okur ve resimlere bakar. Ses -14 LUFS seviyesine getirilir (`workspace/office.config.json` içinde `"render": { "loudness": -16 }` değiştirir, `false` kapatır).
 
 ```bash
