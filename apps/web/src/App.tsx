@@ -8,7 +8,7 @@ import { applyLive, calendarTab, createLiveOffice, lobbyId, onScreen, statistics
 import { CalendarView } from './ui/CalendarView';
 import { StatisticsView } from './ui/StatisticsView';
 import { channelColours } from './ui/channelColours';
-import { ChannelSummary, ChannelTabs, CloseJob, JobPicker, platformNames, ToolBadge } from './ui/ChannelTabs';
+import { ChannelSummary, ChannelTabs, CloseJob, JobPicker, platformNames, ToolBadge, ViewButtons } from './ui/ChannelTabs';
 import { canUseLive, closeJob, connectLive, loadConfig, saveLanguage, sendDecision, type LiveStatus } from './live/liveConnection';
 import type { OfficeState } from './domain/officeState';
 import { SampleRunner } from './domain/sampleRunner';
@@ -219,7 +219,8 @@ export function App() {
             ? <ToolBadge platform={liveAll.platform} connected={liveAll.clients.length > 0} />
             : <span className="rounded-sm border bg-card px-2 py-1 text-xs font-medium text-muted-foreground">{s.sampleData}</span>}
           <Button className="ml-auto border-edge lg:hidden" aria-expanded={menuOpen} aria-controls="menu" onClick={() => setMenuOpen(!menuOpen)}>{s.menu}</Button>
-          <div id="menu" className={cn('w-full flex-wrap items-center gap-2 [&_[data-slot=button]]:border-edge [&_[data-slot=toggle-group]]:border-edge lg:ml-auto lg:[&_[data-slot=button]:not([aria-pressed=true])]:bg-card lg:flex lg:w-auto', menuOpen ? 'flex' : 'hidden')}>
+          {showChannels && <ViewButtons className="lg:ml-auto" selected={overview ? choice.channel : null} onSelect={(key) => choose({ channel: key, job: null })} />}
+          <div id="menu" className={cn(!showChannels && 'lg:ml-auto', 'w-full flex-wrap items-center gap-2 [&_[data-slot=button]]:border-edge [&_[data-slot=toggle-group]]:border-edge lg:[&_[data-slot=button]:not([aria-pressed=true])]:bg-card lg:flex lg:w-auto', menuOpen ? 'flex' : 'hidden')}>
             <Button aria-pressed={view === 'prompts'} onClick={() => (view === 'prompts' ? setView('office') : openPrompts())}>
               <SlidersHorizontal aria-hidden="true" />{s.masterPrompt}
               {prompts.activeId && <span className="size-2 rounded-full bg-[#2fa583]" aria-label={s.promptChosen} />}

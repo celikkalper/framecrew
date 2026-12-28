@@ -25,16 +25,29 @@ export function ToolBadge({ platform, connected }: { platform: Platform; connect
   );
 }
 
-const initial = 'grid size-7 flex-none place-content-center rounded-sm bg-cell text-[13px] font-bold';
-const tabClass = 'group flex min-h-12 max-w-56 flex-none items-center gap-2 rounded-lg border-2 px-3 py-1.5 text-left text-[13px] leading-tight transition-colors data-waiting:ring-2 data-waiting:ring-primary';
+const initial = 'grid size-6 flex-none place-content-center rounded-sm bg-cell text-xs font-bold';
+/** Small like a badge; taller where a finger has to hit it. Its frame blinks while something in it waits for the user. */
+const tabClass = 'group flex min-h-11 max-w-56 flex-none items-center gap-1.5 rounded-md border-2 py-0.5 pr-2.5 pl-1 text-left text-[13px] leading-tight font-semibold transition-colors data-waiting:animate-waiting data-waiting:border-primary data-waiting:ring-2 data-waiting:ring-primary lg:min-h-8';
 /** Outlined in the colour of the channel; the open one is tinted with it as well. */
 const channelClass = 'border-channel-ink bg-card hover:bg-accent aria-[current]:bg-[color-mix(in_srgb,var(--channel)_24%,var(--card))]';
 /** Calendar and statistics are no channels, so they are filled. The open one has a ring. */
-const viewClass = 'border-transparent text-white hover:opacity-90 aria-[current]:ring-2 aria-[current]:ring-foreground dark:text-background max-lg:hidden';
+const viewClass = 'border-transparent text-white hover:text-white hover:opacity-90 aria-[current]:ring-2 aria-[current]:ring-foreground dark:text-background dark:hover:text-background';
+
+/** Calendar and statistics of all channels, in the top row; small screens have them at the bottom. */
+export function ViewButtons({ selected, onSelect, className }: { selected: string | null; onSelect: (key: string) => void; className?: string }) {
+  const s = t();
+  return (
+    <nav aria-label={s.views} className={cn('flex items-center gap-2 max-lg:hidden', className)}>
+      {([[calendarTab, CalendarDays, s.calendar.title, 'bg-calendar hover:bg-calendar'], [statisticsTab, ChartLine, s.statistics.title, 'bg-statistics hover:bg-statistics']] as const).map(([key, Icon, name, colour]) => (
+        <Button key={key} className={cn(viewClass, colour)} title={`${name}: ${s.calendar.allChannels}`} aria-current={selected === key ? 'page' : undefined} onClick={() => onSelect(key)}><Icon aria-hidden="true" />{name}</Button>
+      ))}
+    </nav>
+  );
+}
 
 function Logo({ channel, name }: { channel: Channel | null; name: string }) {
   const [broken, setBroken] = useState(false);
-  if (channel?.logo && !broken) return <img className="size-7 flex-none rounded-sm border-2 border-channel object-cover" src={mediaUrl(channel.logo)} alt="" onError={() => setBroken(true)} />;
+  if (channel?.logo && !broken) return <img className="size-6 flex-none rounded-sm object-cover" src={mediaUrl(channel.logo)} alt="" onError={() => setBroken(true)} />;
   return <span className={cn(initial, channel && 'bg-channel text-white')} aria-hidden="true">{channel ? name.slice(0, 1).toLocaleUpperCase() : '+'}</span>;
 }
 
@@ -45,28 +58,18 @@ export function ChannelTabs({ tabs, selected, onSelect }: { tabs: ChannelTab[]; 
   const colour = channelColours(tabs.flatMap((tab) => tab.channel ?? []));
   useEffect(() => { current.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [selected]);
   return (
-    <nav aria-label={s.channels}><Sideways className="gap-2 p-0.5">
-      <button ref={selected === calendarTab ? current : undefined} type="button" className={cn(tabClass, viewClass, 'bg-calendar')} aria-current={selected === calendarTab ? 'page' : undefined} onClick={() => onSelect(calendarTab)}>
-        <CalendarDays className="size-4.5 flex-none" aria-hidden="true" />
-        <span><strong className="block truncate font-semibold">{s.calendar.title}</strong><small className="block text-xs whitespace-nowrap">{s.calendar.allChannels}</small></span>
-      </button>
-      <button ref={selected === statisticsTab ? current : undefined} type="button" className={cn(tabClass, viewClass, 'bg-statistics')} aria-current={selected === statisticsTab ? 'page' : undefined} onClick={() => onSelect(statisticsTab)}>
-        <ChartLine className="size-4.5 flex-none" aria-hidden="true" />
-        <span><strong className="block truncate font-semibold">{s.statistics.title}</strong><small className="block text-xs whitespace-nowrap">{s.calendar.allChannels}</small></span>
-      </button>
-      <i aria-hidden="true" className="mx-1 my-2 flex-none border-r max-lg:hidden" />
+    <nav aria-label={s.channels}><Sideways className="gap-1.5 p-1">
       {tabs.map((tab) => {
         const name = tab.channel?.name ?? s.generalTab;
         const state = tab.waiting ? s.waitingForYou : tab.running ? s.jobStateRunning : tab.key === generalTab ? '' : s.videoCount(tab.channel?.videoCount ?? 0);
         const active = tab.key === selected;
         return (
           <button key={tab.key} ref={active ? current : undefined} type="button" className={cn(tabClass, tab.channel ? channelClass : 'border-edge bg-card hover:bg-accent aria-[current]:bg-selected')} style={colour[tab.key]} data-waiting={tab.waiting > 0 || undefined} aria-current={active ? 'page' : undefined}
-            onClick={() => onSelect(tab.key)}>
+            title={state ? `${name}: ${state}` : name} onClick={() => onSelect(tab.key)}>
             <Logo channel={tab.channel} name={name} />
-            <span>
-              <strong className="block truncate font-semibold">{name}</strong>
-              {state && <small className={cn('flex w-fit items-center gap-1 text-xs whitespace-nowrap', tab.waiting > 0 ? 'text-primary-ink' : tab.running ? 'text-work' : 'text-muted-foreground')}>{tab.waiting > 0 ? <BellRing className="size-3" aria-hidden="true" /> : tab.running && <i aria-hidden="true" className="size-2 rounded-full bg-running" />}{state}</small>}
-            </span>
+            <span className="truncate">{name}</span>
+            {tab.waiting > 0 ? <BellRing className="size-3.5 flex-none text-primary-ink" aria-hidden="true" /> : tab.running && <i aria-hidden="true" className="size-2 flex-none rounded-full bg-running" />}
+            {state && <span className="sr-only">, {state}</span>}
           </button>
         );
       })}

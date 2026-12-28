@@ -130,6 +130,8 @@ The office uploads with YouTube's official Data API through your own Google Clou
 
 Every channel has its own connection, so you can run channels on different accounts and connecting a new one never replaces another. `npm run youtube -- status` lists them; uploads, `brand` and `videos` always use the connection of the channel folder they are given and stop if that account no longer has the channel.
 
+For every connected channel the office keeps a list of what is already published, also from before the office: `published.md` in the channel folder, with each video's title, date, subject (from its description) and chapters. The agents read it before they propose an idea, so no subject comes twice. `npm run topics -- "workspace/channels/<channel>" "<idea>"` shows the nearest videos.
+
 Uploads start as **private** unless you choose otherwise, with title, description, tags, thumbnail and captions. Google may keep uploads from unverified projects private; you can make them public in YouTube Studio. The tokens stay in `~/.channel-office/tokens/`, outside the project.
 
 ## Instagram posting (optional)

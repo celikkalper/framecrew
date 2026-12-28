@@ -2,6 +2,12 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.38.0
+
+- **No subject twice:** the office keeps a list of everything a connected channel has published, also from before the office: title, date, what the video is about (from its description) and its chapters (`published.md` in the channel folder, and in the Obsidian vault). The planner and the trend analyst read it before they propose an idea, and `npm run topics` shows the videos nearest to an idea.
+- **Smaller channel tabs:** one line each, so more channels fit. The frame of a channel blinks while something in it waits for your decision.
+- **Calendar and Statistics** are in the top row beside the other buttons.
+
 ## 1.37.0
 
 - **Transitions chosen by the editor:** the editor agent now looks at every change of picture side by side, with the words spoken there, and decides what fits: a cut where the subject goes on, a move of the camera to another place, a dissolve for "later", the channel's signature for a new chapter. The quality checker looks at the result. Before, the render picked at random or used one transition for every change.

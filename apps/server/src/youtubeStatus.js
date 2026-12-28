@@ -1,9 +1,11 @@
 // Asks YouTube how the office's uploaded videos stand (private, scheduled, public), because dates and visibility can be changed in Studio.
 // Only reads from YouTube; the answer is written to youtube-status.json in each video folder, and the channel's newest uploads
-// (also those made by hand in Studio) to youtube-videos.json in the channel folder.
+// (also those made by hand in Studio) to youtube-videos.json in the channel folder. What all of them are about goes to published.md,
+// so that a new idea does not repeat an old video (publishedVideos.js).
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { channelsDir } from './channels.js';
+import { publishedVideo, writePublished } from './publishedVideos.js';
 import { videoFolders } from './videoFolders.js';
 import { accessToken, listConnections, whoAmI } from './youtube.js';
 
@@ -34,22 +36,36 @@ export async function refreshChannel(slug, { root = channelsDir, fetchImpl = fet
       const response = await fetchImpl(`https://www.googleapis.com/youtube/v3/${place}`, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(20_000) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error?.message ?? `YouTube returned ${response.status}`);
-      return data.items ?? [];
+      return data;
     };
     // The list of uploads has the same id as the channel, with UU in front. A channel without a video has no list yet.
-    const uploads = /^UC[\w-]{10,}$/.test(connection.channelId ?? '') ? await ask(`playlistItems?part=contentDetails&maxResults=50&playlistId=UU${connection.channelId.slice(2)}`).catch(() => []) : [];
-    const newest = uploads.map((item) => item.contentDetails?.videoId).filter(Boolean);
-    const wanted = [...new Set([...videos.map((video) => video.videoId), ...newest])];
+    const uploads = [];
+    // Only a list that was read to its end may replace the one of before.
+    let whole = false;
+    if (/^UC[\w-]{10,}$/.test(connection.channelId ?? '')) {
+      try {
+        for (let page = ''; uploads.length < 2000;) {
+          const data = await ask(`playlistItems?part=contentDetails&maxResults=50&playlistId=UU${connection.channelId.slice(2)}${page && `&pageToken=${page}`}`);
+          uploads.push(...(data.items ?? []).map((item) => item.contentDetails?.videoId).filter(Boolean));
+          page = data.nextPageToken ?? '';
+          if (!page) break;
+        }
+        whole = true;
+      } catch { /* no video yet, or YouTube did not answer */ }
+    }
+    const wanted = [...new Set([...videos.map((video) => video.videoId), ...uploads])];
     const found = new Map();
-    for (let start = 0; start < wanted.length; start += 50) for (const item of await ask(`videos?part=status,snippet,statistics,contentDetails&maxResults=50&id=${wanted.slice(start, start + 50).join(',')}`)) found.set(item.id, item);
+    for (let start = 0; start < wanted.length; start += 50) for (const item of (await ask(`videos?part=status,snippet,statistics,contentDetails&maxResults=50&id=${wanted.slice(start, start + 50).join(',')}`)).items ?? []) found.set(item.id, item);
     const checkedAt = now().toISOString();
     for (const { dir, videoId } of videos) {
       const item = found.get(videoId);
       writeFileSync(path.join(dir, 'youtube-status.json'), `${JSON.stringify({ ...(item ? statusOf(item) : { videoId, missing: true }), checkedAt }, null, 2)}\n`);
     }
-    const listed = newest.map((id) => found.get(id)).filter(Boolean).map((item) => ({ ...statusOf(item), title: item.snippet?.title ?? '', short: seconds(item.contentDetails?.duration) <= 180 }));
+    const known = [...new Set(uploads)].map((id) => found.get(id)).filter(Boolean).map((item) => ({ item, line: { ...statusOf(item), title: item.snippet?.title ?? '', short: seconds(item.contentDetails?.duration) <= 180 } }));
+    const listed = known.slice(0, 50).map(({ line }) => line);
     if (listed.length) writeFileSync(path.join(root, slug, 'youtube-videos.json'), `${JSON.stringify({ checkedAt, videos: listed }, null, 2)}\n`);
-    return { channel: slug, checked: new Set([...videos.map((video) => video.videoId), ...listed.map((video) => video.videoId)]).size };
+    if (whole && known.length) writePublished(path.join(root, slug), known.map(({ item, line }) => publishedVideo(item, line)));
+    return { channel: slug, checked: new Set([...videos.map((video) => video.videoId), ...known.map(({ line }) => line).map((video) => video.videoId)]).size };
   } catch (error) {
     return { channel: slug, error: error.message };
   }

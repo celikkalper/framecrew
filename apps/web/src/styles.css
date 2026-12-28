@@ -55,6 +55,10 @@
   --color-tiktok: #161823;
   --color-running: #f0ab2e;
   --color-on-running: #10282f;
+
+  /* The tab of a channel in which something waits for the user. Without motion its frame just stays. */
+  --animate-waiting: waiting 1.4s ease-in-out infinite;
+  @keyframes waiting { 50% { border-color: transparent; box-shadow: 0 0 0 2px transparent; } }
 }
 
 @layer base {
