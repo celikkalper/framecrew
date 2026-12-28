@@ -37,7 +37,7 @@ Settings live in `workspace/office.config.json`:
 The user may type these in either language.
 
 - **Which channel:** a command can name it, e.g. "New video (channel: Bread Lab)"; FrameCrew Desktop adds the channel that is open on the screen. Work in that channel only. When no channel is named and `workspace/channels/` has more than one, ask which one before anything else; never choose one yourself.
-- **Without the office tools** (`office_start_job` and the others) the screen shows nothing and no approval card can come. They may only be a moment late: look for them again before the first step. If they are still missing, start no work and no agent; tell the user in one sentence and suggest a new chat. Go on without them only when the user says so.
+- **Without the office tools** (`office_start_job` and the others) the screen shows nothing and no approval card can come. They may only be a moment late: look for them again before the first step. If they are still missing, start no work and no agent. **In Antigravity** they are never there in the first message of a chat: it connects this folder's tools when that message is sent and shows them only from the next message on, so neither waiting nor a new chat helps. End your turn with one sentence: "The office tools are connecting; write \"continue\" here in about 20 seconds" ("Ofis araçları bağlanıyor; yaklaşık 20 saniye sonra buraya \"devam\" yaz"), and then do what the first message asked. In other tools, or when they are still missing after that, tell the user in one sentence and suggest a new chat. Go on without them only when the user says so.
 
 | English | Türkçe | Flow |
 | --- | --- | --- |
