@@ -111,6 +111,27 @@ test('the agents of a second chat do not appear under the job of the first', () 
   assert.equal(hub.forHook(invoke('workspace/channels/nutmeg-and-nest/videos/sink/script.md'), 'antigravity'), nest);
 });
 
+test('the office says which chat works on which channel', () => {
+  const hub = new OfficeHub();
+  const heard = [];
+  hub.subscribe((message) => heard.push(message));
+  hub.hello({ id: 'c1', platform: 'antigravity', chat: 'tab-1' });
+  // A call of a tool says hello without the chat.
+  hub.hello({ id: 'c1', platform: 'antigravity' });
+  hub.hello({ id: 'c2', platform: 'antigravity' });
+  assert.deepEqual(hub.snapshot().clients.map(({ id, chat }) => [id, chat]), [['c1', 'tab-1'], ['c2', undefined]]);
+  const job = begin(hub, 'Sink', 'antigravity', 'c1', 'workspace/channels/no-such-channel/videos/sink');
+  const { clientId, channel, channelName } = hub.info(job);
+  assert.deepEqual([clientId, channel, channelName], ['c1', 'no-such-channel', 'No such channel']);
+  assert.equal(hub.info(begin(hub, 'Loose', 'antigravity', 'c2')).channelName, null);
+  hub.bye('c1');
+  hub.remove(hub.list().at(-1).id);
+  hub.hello({ id: 'c3', platform: 'antigravity', chat: 'tab-3' });
+  heard.length = 0;
+  assert.equal(hub.forCaller({ clientId: 'c3', platform: 'antigravity' }), job);
+  assert.deepEqual(heard.map((message) => message.job.clientId), ['c3'], 'the screen hears that another chat took it up');
+});
+
 test('a caller with several possible jobs must name one; a reopened chat takes its job up again', () => {
   const hub = new OfficeHub();
   const one = begin(hub, 'One', 'claude', 'c1');

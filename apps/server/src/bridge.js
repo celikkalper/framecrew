@@ -19,6 +19,8 @@ const patience = { claude: 12 * 3_600_000, antigravity: 150_000 };
 const absence = 5 * 60_000;
 /** This process serves one chat (or one tool window); the office keeps its jobs apart by this id. */
 const clientId = randomUUID();
+/** The chat of FrameCrew Desktop this process runs in, so that the app can tell its chats apart. */
+const chat = (process.env.FRAMECREW_CHAT ?? '').slice(0, 60);
 /** Which tool started this bridge: the setup names it, otherwise it is read from the MCP introduction. */
 function identity() {
   const name = server.server.getClientVersion()?.name ?? '';
@@ -26,7 +28,7 @@ function identity() {
   return { id: clientId, platform, name: name.replace(/[^\x20-\x7e]/g, '').slice(0, 60) };
 }
 const hello = (leaving = false) => fetch(`${serverUrl()}/clients`, {
-  method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...identity(), leaving }), signal: AbortSignal.timeout(1500),
+  method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...identity(), ...(chat && { chat }), leaving }), signal: AbortSignal.timeout(1500),
 }).catch(() => {});
 
 const offline = 'The office server is not running. Ask the user to open the office (start-office.cmd on Windows, npm run office elsewhere); if it does not open, ask for the approval in the chat and carry on.';

@@ -2,6 +2,10 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.36.5
+
+- **Which chat works on which channel:** the office now tells FrameCrew Desktop, so each chat tab there carries the name of its channel.
+
 ## 1.36.4
 
 - **Media cards name every fact:** video name, video length, date made and time made, each on its own line; sounds likewise, pictures without a length. Before, only the time of day stood there and was easily taken for the length. Draft, finished and so on is now a small label.

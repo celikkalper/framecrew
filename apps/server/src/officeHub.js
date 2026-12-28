@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { channelName, channelsDir } from './channels.js';
 import { projectRoot } from './config.js';
 import { OfficeStore } from './officeStore.js';
 import { platformIds } from './platforms.js';
@@ -122,7 +123,8 @@ export class OfficeHub {
 
   info(job) {
     const folder = this.folder(job);
-    return { id: job.id, platform: job.platform ?? null, clientName: job.clientName ?? null, folder, channel: channelOf(folder), startedAt: job.startedAt ?? 0, connected: this.connected(job), progress: job.progress ?? {}, ...this.hearing(job) };
+    const channel = channelOf(folder);
+    return { id: job.id, platform: job.platform ?? null, clientName: job.clientName ?? null, clientId: job.clientId ?? null, folder, channel, channelName: channel && channelName(path.join(channelsDir, channel)), startedAt: job.startedAt ?? 0, connected: this.connected(job), progress: job.progress ?? {}, ...this.hearing(job) };
   }
 
   /** Whether the chat waits for the open card, and whether it still has to hear a decision. */
@@ -196,11 +198,13 @@ export class OfficeHub {
   }
 
   /** The office tools of each chat say hello every few seconds; this is how the screen knows who is connected. */
-  hello({ id, platform, name }) {
+  hello({ id, platform, name, chat }) {
     if (typeof id !== 'string' || !id) return;
-    const known = this.clients.has(id);
-    this.clients.set(id, { id, platform: platformIds.includes(platform) ? platform : null, name: String(name ?? '').slice(0, 60), seen: this.now() });
-    if (!known) this.clientsChanged();
+    const old = this.clients.get(id);
+    // A call of a tool says hello too, without naming the chat.
+    const own = typeof chat === 'string' && chat ? chat.slice(0, 60) : old?.chat ?? null;
+    this.clients.set(id, { id, platform: platformIds.includes(platform) ? platform : null, name: String(name ?? '').slice(0, 60), chat: own, seen: this.now() });
+    if (!old || old.chat !== own) this.clientsChanged();
   }
 
   bye(id) { if (this.clients.delete(id)) this.clientsChanged(); }
@@ -216,7 +220,7 @@ export class OfficeHub {
     for (const job of this.jobs.values()) this.broadcast({ type: 'job', job: this.info(job) });
   }
 
-  clientList() { return [...this.clients.values()].map(({ id, platform, name }) => ({ id, platform, name })); }
+  clientList() { return [...this.clients.values()].map(({ id, platform, name, chat }) => ({ id, platform, name, ...(chat && { chat }) })); }
 
   /**
    * The job a call from an office tool is about: the job it names, else the only one that can be the caller's.
@@ -237,7 +241,10 @@ export class OfficeHub {
     const candidates = own.length ? own : active.filter((job) => (!platform || !job.platform || job.platform === platform) && !(clientId && this.connected(job)));
     if (candidates.length > 1) throw Object.assign(new Error(`Several jobs are running; pass the jobId of yours. ${this.describeActive()}`), { status: 409 });
     if (candidates[0]) {
-      if (clientId) candidates[0].clientId = clientId;
+      if (clientId && candidates[0].clientId !== clientId) {
+        candidates[0].clientId = clientId;
+        this.broadcast({ type: 'job', job: this.info(candidates[0]) });
+      }
       return candidates[0];
     }
     return this.lobby;
