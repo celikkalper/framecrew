@@ -15,7 +15,7 @@ export const defaultModels = {
   'niche-researcher': 'sonnet', 'trend-analyst': 'sonnet', planner: 'sonnet', researcher: 'sonnet',
   scriptwriter: 'sonnet', 'fact-checker': 'sonnet', 'visual-director': 'sonnet', 'cover-designer': 'sonnet',
   'seo-specialist': 'sonnet', 'quality-checker': 'sonnet', 'stats-analyst': 'sonnet',
-  'voice-artist': 'haiku', 'sound-designer': 'haiku', editor: 'haiku', 'publish-planner': 'haiku', 'comment-assistant': 'haiku',
+  'voice-artist': 'haiku', 'sound-designer': 'haiku', editor: 'sonnet', 'publish-planner': 'haiku', 'comment-assistant': 'haiku',
 };
 const defaultById = Object.fromEntries(Object.entries(defaultModels).map(([name, model]) => [agentIdByName[name], model]));
 

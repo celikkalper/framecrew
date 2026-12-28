@@ -21,6 +21,7 @@ import { nameFinalVideo } from '../server/src/finalVideo.js';
 import { readPorts } from '../server/src/ports.js';
 import { captionLines, writeSrt } from './captions.mjs';
 import { buildInputProps } from './inputProps.mjs';
+import { readCuts } from './transitions.mjs';
 import { readLook } from './look.mjs';
 import { fitMessage, overlapFindings, piecesOf, seenAt } from './overlays.mjs';
 import { putInPlace } from './putInPlace.mjs';
@@ -132,7 +133,7 @@ const durationOf = async (file) => {
 // "music" may also be a list with "fromScene" and "toScene", and "underVoice" sets how many dB it lies under the voice (music.mjs).
 // sound.json: { "music": { "file": "sound/music.mp3", "volume": 0.15 }, "sfx": [{ "scene": 3, "at": 0.2, "file": "sound/whoosh.mp3", "volume": 0.6 }] }
 const sound = existsSync(path.join(videoDir, 'sound.json')) ? JSON.parse(readFileSync(path.join(videoDir, 'sound.json'), 'utf8')) : {};
-const { inputProps, treatment, spokenFrames, endSeconds, findings, starts, cues } = await orFail(() => buildInputProps({ plan, sound, look, videoDir, fps, stage, durationOf, loudnessOf: async (file) => (await loudnessOf(path.resolve(videoDir, file))).loudness, hasFile: (file) => existsSync(path.resolve(videoDir, file)) }));
+const { inputProps, treatment, changes, spokenFrames, endSeconds, findings, starts, cues } = await orFail(() => buildInputProps({ plan, sound, look, cuts: readCuts(videoDir), videoDir, fps, stage, durationOf, loudnessOf: async (file) => (await loudnessOf(path.resolve(videoDir, file))).loudness, hasFile: (file) => existsSync(path.resolve(videoDir, file)) }));
 const { scenes, endScreen } = inputProps;
 // Findings of the look, with their time in the whole video. A failure stops the final render, never a draft.
 const inVideo = ({ at, scene, ...finding }) => { const index = scenes.findIndex(({ id }) => id === scene); return { ...finding, ...(scene ? { scene } : {}), ...(at === undefined || index < 0 ? {} : { at: Number((starts[index] / fps + at).toFixed(2)) }) }; };
@@ -183,7 +184,7 @@ for (const { level, id, text } of covered) console.log(`  ${level} [${id}] ${tex
 const lookFindings = [...findings, ...covered].map(inVideo);
 const overlayMoments = scenes.flatMap((scene, index) => (scene.overlays ?? []).map((overlay) => ({ scene: scene.id, type: overlay.type, text: piecesOf(overlay)[0].text, at: Number(((starts[index] + seenAt(overlay)) / fps).toFixed(2)) })));
 // What was picked is written down, so the next video's planning can avoid repeating it; the check after the render reads the rest.
-writeFileSync(path.join(outputDir, 'treatment.json'), JSON.stringify({ captionStyle: inputProps.captions ? treatment.captionStyle : 'none', grade: treatment.grade, motionSet: treatment.motionSet, transitionSet: treatment.transitionSet, ...(look ? { fixedByLook: Object.keys(look) } : {}), ...(endScreen ? { endScreen: { from: spokenFrames / fps, seconds: endSeconds } } : {}), scenes: scenes.map((scene) => ({ id: scene.id, motion: scene.motion, transition: scene.transition, template: scene.template?.id })), ...(lookFindings.length ? { findings: lookFindings } : {}), ...(overlayMoments.length ? { overlays: overlayMoments } : {}) }, null, 2));
+writeFileSync(path.join(outputDir, 'treatment.json'), JSON.stringify({ captionStyle: inputProps.captions ? treatment.captionStyle : 'none', grade: treatment.grade, motionSet: treatment.motionSet, transitionSet: treatment.transitionSet, ...(look ? { fixedByLook: Object.keys(look) } : {}), ...(endScreen ? { endScreen: { from: spokenFrames / fps, seconds: endSeconds } } : {}), scenes: scenes.map((scene) => ({ id: scene.id, motion: scene.motion, transition: scene.transition, template: scene.template?.id })), ...(changes.length ? { changes } : {}), ...(lookFindings.length ? { findings: lookFindings } : {}), ...(overlayMoments.length ? { overlays: overlayMoments } : {}) }, null, 2));
 const finalFile = path.join(outputDir, draft ? 'video-draft.mp4' : 'video.mp4');
 // The old video may be open on the approval card or in a player: the new one is written next to it and takes its place at the end.
 const outputLocation = finalFile.replace(/\.mp4$/, '.rendering.mp4');

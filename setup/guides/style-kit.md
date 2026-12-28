@@ -27,6 +27,7 @@ Place: `workspace/channels/<slug>/look.json`. A `look.json` in a video folder, o
 - Paths start at the folder of the `look.json` and may not leave it. Use only fonts the user has the right to use.
 - `display` writes numbers and titles, `hand` the small lines. `ink` is lines and writing, `paper` the ground of stickers.
 - A mistake (broken JSON, unknown field, missing file, wrong colour code) stops the render with a sentence that names it. Correct the mistake; never take a field out only to make a finding go away.
+- `transitions`: the channel's own transition for each relation, e.g. `{ "chapter": "page-turn", "place": ["gl/WhipPan", "gl/LensPush"] }` (`setup/guides/transitions.md`). In a video with a `cuts.json` the editor's choice counts: `transition` is then the signature for new chapters, and `shotTransition` is not used.
 - `page-turn`: the new picture comes in from the side behind a slanted edge with a thin line in `accent`. It is only used where it is named.
 
 ## Writing on a scene: `overlays`

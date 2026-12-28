@@ -127,6 +127,10 @@ SOFTWARE.
 
 Installed as npm packages by `npm run setup` (`@fontsource-variable/...`), each under the SIL Open Font License 1.1: Onest, Bricolage Grotesque, Archivo and Fraunces. The licence is in each package's `LICENSE` file.
 
+## Transitions
+
+Installed as npm packages by `npm run setup`: [gl-transitions](https://github.com/gl-transitions/gl-transitions) and `@gl-transitions/remotion`, MIT License. Each transition names its author and licence (`npm run transitions -- info <name>`): `InvertedPageCurl` (Hewlett-Packard) is under the BSD 3-Clause License, `StereoViewer` (Ted Schundler) under the BSD 2-Clause License. Remotion's own transitions come with `@remotion/transitions` under the Remotion License.
+
 ## flow-mcp
 
 https://github.com/GTAI-1/flow-mcp

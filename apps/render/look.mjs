@@ -4,12 +4,13 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { msg } from '../../scripts/lang.mjs';
+import { isTransition, wrongSet } from './transitions.mjs';
 import { CAPTION_STYLES, GRADES, MOTIONS, NAMED_TRANSITIONS, TRANSITIONS } from './treatment.mjs';
 
 export const FONT_ROLES = ['display', 'hand'];
 export const COLOR_ROLES = ['ink', 'paper', 'ground', 'accent', 'loss', 'gain', 'board', 'chalk'];
 const NEUTRAL = { ink: '#16202e', paper: '#ffffff', ground: '#f3f1ec', accent: '#e0a83a', loss: '#d9483b', gain: '#4fae9c', board: '#22302c', chalk: '#f5f1e6' };
-const FIELDS = ['fonts', 'colors', 'transition', 'shotTransition', 'motionSet', 'grade', 'captionStyle', 'burnCaptions', 'maxShotSeconds', 'sourceLabel', 'intro', 'music', 'references'];
+const FIELDS = ['fonts', 'colors', 'transition', 'shotTransition', 'transitions', 'motionSet', 'grade', 'captionStyle', 'burnCaptions', 'maxShotSeconds', 'sourceLabel', 'intro', 'music', 'references'];
 const ANY_TRANSITION = [...TRANSITIONS, ...NAMED_TRANSITIONS];
 const isColor = (value) => /^#[0-9a-f]{6}$/i.test(value);
 const isObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
@@ -44,8 +45,9 @@ export function checkLook(raw, folder, where) {
     if (!/\.(woff2?|ttf|otf)$/i.test(file)) wrong(msg(`"fonts.${role}.file" bir yazı tipi dosyası olmalı (woff2, woff, ttf, otf).`, `"fonts.${role}.file" must be a font file (woff2, woff, ttf, otf).`));
     return [role, { family: String(font.family ?? role), file }];
   }));
-  if (raw.transition !== undefined) oneOf('transition', raw.transition, ANY_TRANSITION);
-  if (raw.shotTransition !== undefined) oneOf('shotTransition', raw.shotTransition, ANY_TRANSITION);
+  if (raw.transition !== undefined && !isTransition(raw.transition)) oneOf('transition', raw.transition, ANY_TRANSITION);
+  if (raw.shotTransition !== undefined && !isTransition(raw.shotTransition)) oneOf('shotTransition', raw.shotTransition, ANY_TRANSITION);
+  if (raw.transitions !== undefined) { const text = wrongSet(raw.transitions); if (text) wrong(`"transitions": ${text}`); }
   if (raw.grade !== undefined) oneOf('grade', raw.grade, GRADES);
   if (raw.captionStyle !== undefined) oneOf('captionStyle', raw.captionStyle, CAPTION_STYLES);
   if (raw.motionSet !== undefined) {

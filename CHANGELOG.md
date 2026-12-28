@@ -2,6 +2,14 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.37.0
+
+- **Transitions chosen by the editor:** the editor agent now looks at every change of picture side by side, with the words spoken there, and decides what fits: a cut where the subject goes on, a move of the camera to another place, a dissolve for "later", the channel's signature for a new chapter. The quality checker looks at the result. Before, the render picked at random or used one transition for every change.
+- **520 ready-made transitions:** 501 of gl-transitions and 19 of Remotion, free and rendered on your computer. `npm run transitions` shows, searches and checks them.
+- **Both pictures move:** in these transitions the picture that leaves takes part as well, instead of being covered while it stands still.
+- **Remotion Bits as a fourth template pack:** `npm run packs -- add bits` (text, counters, typewriter, gradients).
+- The editor agent now runs on Sonnet by default, because it has to judge pictures. Your own choice under "Agent settings" stays.
+
 ## 1.36.5
 
 - **Which chat works on which channel:** the office now tells FrameCrew Desktop, so each chat tab there carries the name of its channel.

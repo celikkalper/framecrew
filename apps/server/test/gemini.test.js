@@ -50,7 +50,9 @@ test('setup writes agents, MCP and hooks for both tools and keeps the user\'s ow
   assert.match(frontmatter, /- read_file/);
   assert.doesNotMatch(frontmatter, /write_file|replace/);
   const editor = readFileSync(path.join(root, '.agents', 'agents', 'editor.md'), 'utf8');
-  assert.match(editor, /model: flash/);
+  // The editor judges pictures and gets the session's model; simple tool jobs run on Flash.
+  assert.match(editor, /model: inherit/);
+  assert.match(readFileSync(path.join(root, '.agents', 'agents', 'voice-artist.md'), 'utf8'), /model: flash/);
   assert.match(editor, /commandExecutionPolicy: auto/);
   const gemini = readFileSync(path.join(root, 'GEMINI.md'), 'utf8');
   assert.equal(gemini.split('channel-office:start').length, 2);

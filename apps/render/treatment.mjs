@@ -13,7 +13,7 @@ const LANDSCAPE_CAPTIONS = ['box', 'shadow', 'top-box', 'bar', 'pill'];
 export const GRADES = ['none', 'warm', 'cool', 'mono', 'contrast', 'faded'];
 
 /** FNV-1a hash of a text, then a small seeded random generator (same text, same video look). */
-function seeded(text) {
+export function seeded(text) {
   let hash = 2166136261;
   for (const char of String(text)) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
   let state = hash || 1;
@@ -27,6 +27,8 @@ function seeded(text) {
 }
 
 const known = (value, list) => (list.includes(value) ? value : undefined);
+/** A ready-made transition (transitions.mjs) may be named wherever one of these is. */
+const ready = (value) => (/^(gl|remotion)\//.test(value ?? '') ? value : undefined);
 const subset = (value, list) => (Array.isArray(value) ? value.filter((item) => list.includes(item)) : []);
 
 /**
@@ -58,7 +60,7 @@ export function resolveTreatment(plan, seed, look = null) {
       return pick(options);
     };
     const motion = next(motionSet, known(scene?.motion, MOTIONS), lastMotion);
-    const transition = index === 0 ? 'cut' : next(transitionSet, known(scene?.transition, named), lastTransition);
+    const transition = index === 0 ? 'cut' : next(transitionSet, ready(scene?.transition) ?? known(scene?.transition, named), lastTransition);
     lastMotion = motion;
     if (index > 0) lastTransition = transition;
     return { motion, transition };

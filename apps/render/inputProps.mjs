@@ -8,6 +8,7 @@ import { placeMusic, together, volumeUnder } from './music.mjs';
 import { readingFindings, readOverlays } from './overlays.mjs';
 import { CLOSEST, endScreenSeconds, holdOf, LONGEST_HOLD, planShots, sceneStarts, shotsOf } from './shots.mjs';
 import { compareWithScript, readCues, sceneClock } from './speech.mjs';
+import { applyCuts, checkCuts, kitOf } from './transitions.mjs';
 import { MOTIONS, NAMED_TRANSITIONS, resolveTreatment } from './treatment.mjs';
 
 /** The nearest palette.json above the video, up to the channel's own folder. */
@@ -33,7 +34,7 @@ function sourceLabel(plan, look) {
  * loudnessOf(file): LUFS, only asked for when the music is to lie under the voice.
  * durationOf(file): seconds. hasFile(file): whether it exists; both take the path as written in scenes.json.
  */
-export async function buildInputProps({ plan, sound, look = null, videoDir, fps, stage, durationOf, hasFile, loudnessOf = async () => null }) {
+export async function buildInputProps({ plan, sound, look = null, cuts = null, videoDir, fps, stage, durationOf, hasFile, loudnessOf = async () => null }) {
   const treatment = resolveTreatment(plan, path.basename(videoDir), look);
   const size = plan.format !== 'vertical' ? { width: 1920, height: 1080 } : { width: 1080, height: 1920 };
   const level = (value, fallback) => Math.min(1, Math.max(0, Number.isFinite(Number(value)) ? Number(value) : fallback));
@@ -105,8 +106,10 @@ export async function buildInputProps({ plan, sound, look = null, videoDir, fps,
     scenes.push({ id, visual: stage(sources[0]?.visual), ...(shots ? { shots } : { ...(shared[0]?.rate < 1 ? { playbackRate: shared[0].rate } : {}), ...extras[0] }), audio: stage(scene.audio), text: scene.text, durationInFrames, motion: extras[0]?.holdFrom && treated.motion === 'still' && scene.motion !== 'still' ? 'zoom-in' : treated.motion, transition: treated.transition, ...(template ? { template } : {}), ...(sfx.length ? { sfx } : {}), ...(overlays.length ? { overlays } : {}) });
   }
   if (!scenes.length) throw new Error('scenes.json has no scenes.');
+  if (cuts) findings.push(...checkCuts(plan, cuts).map((finding) => ({ ...finding, id: 'cuts' })));
+  const changes = applyCuts(scenes, { cuts, kit: kitOf(path.basename(videoDir), look), fps, stage, note: (finding) => findings.push({ ...finding, id: 'cuts' }) });
   const intro = await readIntro();
-  if (intro && scenes[intro.after + 1]) scenes[intro.after + 1].transition = 'cut';
+  if (intro && scenes[intro.after + 1]) { Object.assign(scenes[intro.after + 1], { transition: 'cut' }); delete scenes[intro.after + 1].change; delete scenes[intro.after + 1].transitionFrames; }
   const starts = sceneStarts(scenes, intro);
   const spokenFrames = starts.at(-1);
   const endSeconds = endScreenSeconds(plan, spokenFrames / fps);
@@ -121,7 +124,7 @@ export async function buildInputProps({ plan, sound, look = null, videoDir, fps,
   } : undefined;
   const inputProps = { scenes, ...(intro ? { intro } : {}), ...(music ? { music } : {}), captions: (plan.burnCaptions ?? look?.burnCaptions) === true, captionStyle: treatment.captionStyle, grade: treatment.grade, ...(endScreen ? { endScreen } : {}), ...(style ? { style } : {}), ...size };
   findings.push(...readingFindings(scenes, fps));
-  return { inputProps, treatment, spokenFrames, endSeconds, findings, starts, cues: spoken };
+  return { inputProps, treatment, changes, spokenFrames, endSeconds, findings, starts, cues: spoken };
 
   /** The channel's own opening, after the scene that "introAfter" names. */
   async function readIntro() {

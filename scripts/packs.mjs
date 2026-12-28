@@ -1,12 +1,12 @@
 // Template packs: ready-made Remotion components (title cards, charts, lower thirds, transitions...).
 //   npm run packs -- list                      packs that are installed and components that are enabled
-//   npm run packs -- add <pack>                download a pack and write its searchable index (rendercomp | rve | remocn)
+//   npm run packs -- add <pack>                download a pack and write its searchable index (rendercomp | rve | remocn | bits)
 //   npm run packs -- find <words> [pack]       search the indexes
 //   npm run packs -- info <pack>/<id>          show a component's props
 //   npm run packs -- use <pack>/<id> [--install]   enable a component so a scene's "template" can use it
 //   npm run packs -- remove <pack>/<id>        disable it
 //   npm run packs -- update <pack>             pull the newest version of a pack
-// All three packs are MIT licensed; the licence files stay inside the downloaded folders.
+// All four packs are MIT licensed; the licence files stay inside the downloaded folders.
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -25,7 +25,18 @@ export const SOURCES = {
   rendercomp: { url: 'https://github.com/RenderComp/free-remotion-templates.git', title: 'RenderComp Free (50 templates)' },
   rve: { url: 'https://github.com/reactvideoeditor/remotion-templates.git', title: 'React Video Editor Templates (81 templates)' },
   remocn: { url: 'https://github.com/remocn/remocn.git', title: 'Remocn (700+ components)' },
+  bits: { url: 'https://github.com/av/remotion-bits.git', title: 'Remotion Bits (text, counters, 3D, particles)' },
 };
+
+/** The parts of Remotion Bits that take their words as props (apps/render/src/packs/bits.tsx). */
+const BITS_PARTS = [
+  { id: 'text', component: 'Text', description: 'Words or letters of a line come in one after the other. Props: text, split (word | character | none), color, background, size, font' },
+  { id: 'counter', component: 'Counter', description: 'A number counts up or down. Props: from, to, prefix, suffix, decimals, label, color, background, size, font' },
+  { id: 'typewriter', component: 'Typewriter', description: 'A text is typed letter by letter. Props: text, speed, color, background, size, font' },
+  { id: 'gradient', component: 'Gradient', description: 'A moving colour gradient as a ground. Props: gradients (CSS gradients)' },
+];
+// culori is used by the package but missing from its own list of dependencies.
+const BITS_PACKAGES = ['remotion-bits', 'culori'];
 
 const fail = (text) => { console.error(text); process.exit(1); };
 const readJson = (file, fallback) => { try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return fallback; } };
@@ -75,7 +86,17 @@ export function readPack(name, dir = path.join(packsDir, name)) {
       .filter((item) => remocnComponentName(path.join(dir, 'registry', 'remocn', item.files.find((file) => /^components\/remocn\/[^/]+(\/index)?\.tsx$/.test(file.target)).path), item.name))
       .map((item) => ({ id: item.name, title: item.title ?? item.name, category: 'remocn', description: item.description ?? '', file: path.join('registry', 'remocn', item.files.find((file) => /^components\/remocn\/[^/]+(\/index)?\.tsx$/.test(file.target)).path) }));
   }
-  fail(msg(`Bilinmeyen paket: ${name} (rendercomp, rve, remocn)`, `Unknown pack: ${name} (rendercomp, rve, remocn)`));
+  if (name === 'bits') {
+    const base = path.join(dir, 'docs', 'src', 'bits', 'examples');
+    const field = (source, key) => source.match(new RegExp(`^  ${key}: "([^"]*)"`, 'm'))?.[1] ?? '';
+    const examples = readdirSync(base, { withFileTypes: true }).filter((entry) => entry.isDirectory()).flatMap((entry) => readdirSync(path.join(base, entry.name)).filter((file) => file.endsWith('.tsx')).flatMap((file) => {
+      const source = readFileSync(path.join(base, entry.name, file), 'utf8');
+      if (!/export const Component\b/.test(source)) return [];
+      return [{ id: file.replace(/\.tsx$/, '').replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase(), title: field(source, 'name') || file, category: entry.name, description: `${field(source, 'description')} (example: its words are fixed inside)`, file: path.join('docs', 'src', 'bits', 'examples', entry.name, file) }];
+    }));
+    return [...BITS_PARTS.map(({ id, component, description }) => ({ id, title: component, category: 'parts', description, component, file: null })), ...examples];
+  }
+  fail(msg(`Bilinmeyen paket: ${name} (rendercomp, rve, remocn, bits)`, `Unknown pack: ${name} (rendercomp, rve, remocn, bits)`));
 }
 
 function writeIndex(name) {
@@ -174,6 +195,8 @@ function enable(spec, { install }) {
     }
     const copy = copyRemocn(id);
     packages = [...new Set([...externalImports(copy.written.filter((file) => /\.(tsx?|jsx?)$/.test(file))), ...copy.packages])];
+  } else if (name === 'bits') {
+    packages = [...new Set([...BITS_PACKAGES, ...(entry.file ? externalImports(componentFiles(name, entry)) : [])])];
   } else {
     packages = externalImports(componentFiles(name, entry));
   }
@@ -216,6 +239,11 @@ export function regenerate() {
         entries.push(`  '${spec}': { component: (${variable} as any).${component} },`);
         return;
       }
+      if (name === 'bits' && !entry.file) {
+        imports.push(`import * as ${variable} from './bits';`);
+        entries.push(`  '${spec}': { component: (${variable} as any).${entry.component} },`);
+        return;
+      }
       const file = path.join(packsDir, name, entry.file);
       const source = readFileSync(file, 'utf8');
       const target = `../../packs/${name}/${entry.file.replace(/\\/g, '/').replace(/\.tsx$/, '')}`;
@@ -224,6 +252,8 @@ export function regenerate() {
         const defaultsName = source.match(/export const (default\w+Props)\b/)?.[1];
         const component = defaultsName ? defaultsName.replace(/^default/, '').replace(/Props$/, '') : null;
         entries.push(`  '${spec}': { component: (${variable} as any).${component ?? 'default'} ?? (${variable} as any).default${defaultsName ? `, defaults: (${variable} as any).${defaultsName}` : ''}, durationInFrames: (${variable} as any).DURATION_FRAMES },`);
+      } else if (name === 'bits') {
+        entries.push(`  '${spec}': { component: (${variable} as any).Component, durationInFrames: ${Number(source.match(/^  duration: (\d+)/m)?.[1]) || 'undefined'} },`);
       } else {
         entries.push(`  '${spec}': { component: (${variable} as any).default },`);
       }
@@ -243,8 +273,9 @@ function info(spec) {
   const [name, id] = spec.split('/');
   const entry = readPack(name).find((item) => item.id === id);
   if (!entry) fail(msg(`Bulunamadı: ${spec}`, `Not found: ${spec}`));
-  const source = readFileSync(path.join(packsDir, name, entry.file), 'utf8');
   console.log(`${spec}: ${entry.title}\n${entry.description}\n`);
+  if (!entry.file) return;
+  const source = readFileSync(path.join(packsDir, name, entry.file), 'utf8');
   const props = source.match(/export (?:type|interface) \w*Props[^{=]*[={]?[\s\S]*?\n\}(;)?/);
   const defaults = source.match(/export const default\w+Props[\s\S]*?\n\};/);
   console.log(props ? props[0] : msg('Bu bileşen prop almıyor (metinler içinde sabit).', 'This component takes no props (its texts are fixed inside).'));
@@ -275,7 +306,7 @@ function main(argv) {
   switch (command) {
     case 'add': {
       const name = args[0];
-      if (!SOURCES[name]) fail(msg('Paketler: rendercomp, rve, remocn', 'Packs: rendercomp, rve, remocn'));
+      if (!SOURCES[name]) fail(msg('Paketler: rendercomp, rve, remocn, bits', 'Packs: rendercomp, rve, remocn, bits'));
       if (!existsSync(path.join(packsDir, name))) {
         mkdirSync(packsDir, { recursive: true });
         git(['clone', '--depth', '1', SOURCES[name].url, path.join(packsDir, name)]);

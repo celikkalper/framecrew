@@ -213,6 +213,18 @@ npm run visuals -- "<video folder>" # check pictures and clips before rendering
 
 The words check finds places without a source, sentences copied from the channel's other videos, figures that are not in `research.md` and worn-out phrases. In `New video` and `New script` both run by themselves. Neither can judge pronunciation, tone or whether a joke works: you still watch the video before approving it. Parts adapted from [Vidbucks](https://github.com/eynalliomer/vidbucks) (MIT).
 
+## Transitions
+
+The editor agent looks at every change of picture, with the words spoken there, and decides what the two pictures have to do with each other: the same thing, a detail, another place, later, a contrast, a reveal, a new chapter. From that the video gets a small set of transitions of its own; where nothing has to be said there is a plain cut. 520 ready-made transitions come with the office: 501 from [gl-transitions](https://github.com/gl-transitions/gl-transitions) (MIT, two of them BSD) and 19 from [Remotion](https://www.remotion.dev/docs/transitions). They are free and rendered on your computer.
+
+```bash
+npm run transitions -- look "<video folder>"    # every change side by side
+npm run transitions -- find paper               # search all of them
+npm run transitions -- check "<video folder>"   # complete, and not too much?
+```
+
+The choice is in `cuts.json` in the video folder; a channel can fix its own set in `look.json`. More in [setup/guides/transitions.md](setup/guides/transitions.md).
+
 ## Template packs (optional)
 
 Title cards, counters, charts, lower thirds and transitions you can drop into a scene. All are MIT licensed and are downloaded to your computer, not shipped in this repository.
@@ -221,6 +233,7 @@ Title cards, counters, charts, lower thirds and transitions you can drop into a 
 npm run packs -- add rendercomp      # RenderComp Free, 50 templates
 npm run packs -- add rve             # React Video Editor Templates, 81
 npm run packs -- add remocn          # Remocn, 700+ components
+npm run packs -- add bits            # Remotion Bits, text and counters
 npm run packs -- find chapter        # search the indexes
 npm run packs -- use rendercomp/chapter-title --install
 ```

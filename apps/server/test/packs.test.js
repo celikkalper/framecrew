@@ -89,3 +89,23 @@ test('an enabled entry whose files are gone is skipped, not fatal', () => {
   run(env, 'use', 'remocn/flat-comp');
   assert.deepEqual(JSON.parse(readFileSync(path.join(render, 'packs', 'enabled.json'), 'utf8')), ['remocn/flat-comp', 'remocn/folder-comp']);
 });
+
+test('Remotion Bits: its parts take props, its examples keep the words they came with', () => {
+  const render = mkdtempSync(path.join(os.tmpdir(), 'packs-bits-'));
+  const index = mkdtempSync(path.join(os.tmpdir(), 'packs-index-'));
+  const env = { ...process.env, PACKS_RENDER_DIR: render, PACKS_INDEX_DIR: index };
+  writeFileSync(path.join(render, 'package.json'), '{"name":"x"}');
+  for (const name of ['remotion-bits', 'culori']) { mkdirSync(path.join(render, 'node_modules', name), { recursive: true }); writeFileSync(path.join(render, 'node_modules', name, 'package.json'), `{"name":"${name}"}`); }
+  const examples = path.join(render, 'packs', 'bits', 'docs', 'src', 'bits', 'examples', 'animated-counter');
+  mkdirSync(examples, { recursive: true });
+  writeFileSync(path.join(examples, 'BarChart.tsx'), 'import { AnimatedCounter } from "remotion-bits";\nexport const metadata = {\n  name: "Bar Chart",\n  description: "Bars grow in.",\n  duration: 120,\n};\nexport const Component = () => null;\n');
+  run(env, 'add', 'bits');
+  assert.match(run(env, 'find', 'counts', 'bits'), /bits\/counter/);
+  assert.match(run(env, 'find', 'bars'), /bits\/bar-chart.*fixed inside/);
+  run(env, 'use', 'bits/counter');
+  run(env, 'use', 'bits/bar-chart');
+  const generated = readFileSync(path.join(render, 'src', 'packs', 'registry.generated.ts'), 'utf8');
+  assert.match(generated, /from '\.\/bits'/);
+  assert.match(generated, /'bits\/counter': \{ component: \(m\d+_counter as any\)\.Counter \}/);
+  assert.match(generated, /'bits\/bar-chart': \{ component: \(m\d+_bar_chart as any\)\.Component, durationInFrames: 120 \}/);
+});

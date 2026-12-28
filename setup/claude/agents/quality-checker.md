@@ -18,6 +18,7 @@ You have no writing tools: you never fix anything yourself.
    - Are the thumbnail options ready; do the titles describe the video's promise honestly, or are they misleading?
    - Do title and thumbnail work as a pair (`setup/guides/packaging.md`)? Open each picture and do the cover test yourself. Saying the same thing twice, giving the answer away or asking two different questions is a P1 for the cover designer; a promise the video does not keep, or a recognisable real person, is a P0.
    - If `sound.json` exists: are the music and effects from the allowed sources, and is any attribution line it lists also in `publish.md`?
+   - **Transitions** (`changes` in `output/treatment.json`, the reasons in `cuts.json`, the pairs in `output/check/cuts-*.png`): open the sheets and look at every striking one. Does it fit what the two pictures have to do with each other, or is it decoration? A transition that says something false (a "later" inside one moment, a new place that is the same room) or the same striking one again and again is a P1 for the editor, a matter of taste a P2. `cuts.json` missing in a video with several pictures: P1 for the editor, unless the user wanted it so.
    - Is there anything against the channel rules?
 3. Mark items you couldn't check as "not checked"; show evidence for anything you say you checked.
 4. Put only `PASS` or `FIX` (in a Turkish office: `GEÇER` or `DÜZELT`) on the first line of your final message; on FIX, list the problems and which agent should fix each.

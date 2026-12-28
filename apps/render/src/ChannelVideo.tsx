@@ -1,5 +1,6 @@
 import React from 'react';
 import { AbsoluteFill, Audio, Easing, Freeze, Img, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { Change } from './Change';
 import { OverlayLayer } from './overlays/OverlayLayer';
 import { sceneStarts } from './timing';
 import type { CaptionStyle, EndScreen, Grade, Intro, Motion, Music, MusicPiece, Scene, ShotExtras, Transition, VideoProps } from './types';
@@ -69,21 +70,28 @@ function SingleVisual({ file, motion, durationInFrames, playbackRate = 1, holdFr
   );
 }
 
+/** Frames a picture stays under the one that comes after it. */
+const overlapBefore = (next: { transitionFrames?: number; change?: { durationInFrames: number } }) => Math.max(TRANSITION_FRAMES, next.transitionFrames ?? 0, next.change?.durationInFrames ?? 0);
+
 /** The picture of a scene, or its shots one after another under the same narration. */
-function Visual({ scene, overlap, index: sceneIndex, accent }: { scene: Scene; overlap: number; index: number; accent?: string }) {
-  if (!scene.shots?.length) return <SingleVisual file={scene.visual} motion={scene.motion ?? 'zoom-in'} durationInFrames={scene.durationInFrames} playbackRate={scene.playbackRate} holdFrom={scene.holdFrom} reframe={scene.reframe} />;
+function Visual({ scene, overlap, leaving = 0, index: sceneIndex, accent }: { scene: Scene; overlap: number; leaving?: number; index: number; accent?: string }) {
+  // While a ready-made transition takes the picture away it goes on moving instead of standing still.
+  if (!scene.shots?.length) return <SingleVisual file={scene.visual} motion={scene.motion ?? 'zoom-in'} durationInFrames={scene.durationInFrames + leaving} playbackRate={scene.playbackRate} holdFrom={scene.holdFrom} reframe={scene.reframe} />;
   let cursor = 0;
   return (
     <AbsoluteFill style={{ overflow: 'hidden', backgroundColor: '#000' }}>
-      {scene.shots.map((shot, index) => {
+      {scene.shots.map((shot, index, shots) => {
         const from = cursor;
         cursor += shot.durationInFrames;
-        const length = shot.durationInFrames + (index < scene.shots!.length - 1 ? TRANSITION_FRAMES : overlap);
+        const lengthOf = (at: number) => shots[at]!.durationInFrames + (at < shots.length - 1 ? overlapBefore(shots[at + 1]!) : overlap);
+        const picture = (at: number) => <SingleVisual file={shots[at]!.visual} motion={shots[at]!.motion ?? scene.motion ?? 'zoom-in'} durationInFrames={lengthOf(at)} playbackRate={shots[at]!.playbackRate} holdFrom={shots[at]!.holdFrom} reframe={shots[at]!.reframe} />;
+        const length = lengthOf(index);
+        const before = shots[index - 1];
         return (
           <Sequence key={index} from={from} durationInFrames={length} layout="none">
-            <Enter transition={index === 0 ? 'cut' : shot.transition ?? 'fade'} mirrored={(sceneIndex + index) % 2 === 0} accent={accent}>
-              <SingleVisual file={shot.visual} motion={shot.motion ?? scene.motion ?? 'zoom-in'} durationInFrames={length} playbackRate={shot.playbackRate} holdFrom={shot.holdFrom} reframe={shot.reframe} />
-            </Enter>
+            {before && shot.change
+              ? <Change transition={shot.change} durationInFrames={length} before={<Sequence from={-before.durationInFrames} layout="none">{picture(index - 1)}</Sequence>}>{picture(index)}</Change>
+              : <Enter transition={index === 0 ? 'cut' : shot.transition ?? 'fade'} frames={shot.transitionFrames} mirrored={(sceneIndex + index) % 2 === 0} accent={accent}>{picture(index)}</Enter>}
           </Sequence>
         );
       })}
@@ -92,11 +100,11 @@ function Visual({ scene, overlap, index: sceneIndex, accent }: { scene: Scene; o
 }
 
 /** The new picture comes in from the side behind a slanted edge with a thin line, like a turned page. Which side changes from one to the next. */
-function PageTurn({ mirrored, accent, children }: { mirrored: boolean; accent: string; children: React.ReactNode }) {
+function PageTurn({ mirrored, accent, frames = PAGE_TURN_FRAMES, children }: { mirrored: boolean; accent: string; frames?: number; children: React.ReactNode }) {
   const frame = useCurrentFrame();
-  const edge = interpolate(frame, [0, PAGE_TURN_FRAMES], [0, 112], { extrapolateRight: 'clamp', easing: Easing.bezier(0.16, 1, 0.3, 1) });
+  const edge = interpolate(frame, [0, frames], [0, 112], { extrapolateRight: 'clamp', easing: frames > PAGE_TURN_FRAMES ? Easing.bezier(0.6, 0, 0.3, 1) : Easing.bezier(0.16, 1, 0.3, 1) });
   const shape = (...points: [number, number][]) => `polygon(${points.map(([x, y]) => `${mirrored ? 100 - x : x}% ${y}%`).join(', ')})`;
-  if (frame >= PAGE_TURN_FRAMES) return <AbsoluteFill>{children}</AbsoluteFill>;
+  if (frame >= frames) return <AbsoluteFill>{children}</AbsoluteFill>;
   return (
     <AbsoluteFill>
       <AbsoluteFill style={{ clipPath: shape([0, 0], [edge, 0], [edge - 12, 100], [0, 100]) }}>{children}</AbsoluteFill>
@@ -106,11 +114,11 @@ function PageTurn({ mirrored, accent, children }: { mirrored: boolean; accent: s
 }
 
 /** Plays a scene's picture in with its own transition; the first scene (and "cut") just appears. */
-function Enter({ transition, mirrored = false, accent = '#ffffff', children }: { transition: Transition; mirrored?: boolean; accent?: string; children: React.ReactNode }) {
+function Enter({ transition, frames = undefined, mirrored = false, accent = '#ffffff', children }: { transition: Transition; frames?: number; mirrored?: boolean; accent?: string; children: React.ReactNode }) {
   const frame = useCurrentFrame();
-  if (transition === 'page-turn') return <PageTurn mirrored={mirrored} accent={accent}>{children}</PageTurn>;
+  if (transition === 'page-turn') return <PageTurn mirrored={mirrored} accent={accent} frames={frames}>{children}</PageTurn>;
   if (transition === 'cut') return <AbsoluteFill>{children}</AbsoluteFill>;
-  const t = interpolate(frame, [0, TRANSITION_FRAMES], [0, 1], { extrapolateRight: 'clamp' });
+  const t = interpolate(frame, [0, frames ?? TRANSITION_FRAMES], [0, 1], { extrapolateRight: 'clamp' });
   const eased = 1 - (1 - t) * (1 - t);
   const style: React.CSSProperties = {};
   switch (transition) {
@@ -284,14 +292,21 @@ export function ChannelVideo({ scenes, music, captions, captionStyle = 'box', gr
         {scenes.map((scene, index) => {
           const from = starts[index]!;
           // The scene stays a little longer under the next one so slides and wipes have something to cover.
-          const overlap = index < scenes.length - 1 || endScreen ? TRANSITION_FRAMES : 0;
+          const overlapOf = (at: number) => (at < scenes.length - 1 ? overlapBefore(scenes[at + 1]!) : endScreen ? TRANSITION_FRAMES : 0);
+          const overlap = overlapOf(index);
+          const content = (at: number) => (
+            <>
+              <Visual scene={scenes[at]!} overlap={overlapOf(at)} leaving={scenes[at + 1]?.change?.durationInFrames} index={at} accent={style?.colors.accent} />
+              <TemplateLayer scene={scenes[at]!} available={scenes[at]!.durationInFrames + overlapOf(at)} />
+            </>
+          );
+          const before = scenes[index - 1];
           return (
             <Sequence key={scene.id} from={from} durationInFrames={scene.durationInFrames + overlap} name={`Scene ${scene.id}`} layout="none">
               <AbsoluteFill>
-                <Enter transition={scene.transition ?? (index === 0 ? 'cut' : 'fade')} mirrored={index % 2 === 0} accent={style?.colors.accent}>
-                  <Visual scene={scene} overlap={overlap} index={index} accent={style?.colors.accent} />
-                  <TemplateLayer scene={scene} available={scene.durationInFrames + overlap} />
-                </Enter>
+                {before && scene.change
+                  ? <Change transition={scene.change} durationInFrames={scene.durationInFrames + overlap} before={<Sequence from={-before.durationInFrames} layout="none">{content(index - 1)}</Sequence>}>{content(index)}</Change>
+                  : <Enter transition={scene.transition ?? (index === 0 ? 'cut' : 'fade')} frames={scene.transitionFrames} mirrored={index % 2 === 0} accent={style?.colors.accent}>{content(index)}</Enter>}
               </AbsoluteFill>
             </Sequence>
           );

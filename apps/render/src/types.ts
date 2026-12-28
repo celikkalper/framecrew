@@ -1,5 +1,13 @@
 export type Motion = 'zoom-in' | 'zoom-out' | 'pan-left' | 'pan-right' | 'pan-up' | 'pan-down' | 'drift' | 'still';
 export type Transition = 'fade' | 'slide-left' | 'slide-right' | 'slide-up' | 'zoom-in' | 'wipe-right' | 'blur' | 'cut' | 'page-turn';
+/** One of the ready-made transitions ("gl/LensPush", "remotion/zoom-blur"; the list is in ../transitions.mjs). */
+export interface LibraryTransition {
+  name: string;
+  durationInFrames: number;
+  params?: Record<string, unknown>;
+  /** Pictures a few of them need, by name, in the public folder. */
+  textures?: Record<string, string>;
+}
 export type CaptionStyle = 'box' | 'shadow' | 'top-box' | 'bar' | 'pill' | 'words';
 export type Grade = 'none' | 'warm' | 'cool' | 'mono' | 'contrast' | 'faded';
 
@@ -57,6 +65,10 @@ export interface SceneShot extends ShotExtras {
   durationInFrames: number;
   motion?: Motion;
   transition?: Transition;
+  /** How long it takes; without it as long as always. */
+  transitionFrames?: number;
+  /** A ready-made transition in place of `transition`. */
+  change?: LibraryTransition;
   /** Below 1 a clip plays a little slower so that it lasts; it is never looped or reversed. */
   playbackRate?: number;
 }
@@ -81,6 +93,10 @@ export interface Scene extends ShotExtras {
   /** How the visual moves and how this scene comes in. Always set by render.mjs. */
   motion?: Motion;
   transition?: Transition;
+  /** How long it takes; without it as long as always. */
+  transitionFrames?: number;
+  /** A ready-made transition in place of `transition`. */
+  change?: LibraryTransition;
   template?: SceneTemplate;
   overlays?: Overlay[];
   /** Sound effects in this scene: from = frames after the scene starts. */
