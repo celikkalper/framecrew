@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { BellRing, CalendarDays, ChartLine, CircleCheck, CircleDashed } from 'lucide-react';
+import { BellRing, CalendarDays, ChartLine, CircleCheck, CircleDashed, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { cn } from '@/lib/utils';
@@ -27,9 +27,11 @@ export function ToolBadge({ platform, connected }: { platform: Platform; connect
 
 const initial = 'grid size-6 flex-none place-content-center rounded-sm bg-cell text-xs font-bold';
 /** Small like a badge; taller where a finger has to hit it. Its frame blinks while something in it waits for the user. */
-const tabClass = 'group flex min-h-11 max-w-56 flex-none items-center gap-1.5 rounded-md border-2 py-0.5 pr-2.5 pl-1 text-left text-[13px] leading-tight font-semibold transition-colors data-waiting:animate-waiting data-waiting:border-primary data-waiting:ring-2 data-waiting:ring-primary lg:min-h-8';
+const tabClass = 'flex min-h-11 max-w-64 flex-none rounded-md border-2 text-[13px] leading-tight font-semibold transition-colors has-[>button:first-child:hover]:bg-accent data-waiting:animate-waiting data-waiting:border-primary data-waiting:ring-2 data-waiting:ring-primary lg:min-h-8';
 /** Outlined in the colour of the channel; the open one is tinted with it as well. */
-const channelClass = 'border-channel-ink bg-card hover:bg-accent aria-[current]:bg-[color-mix(in_srgb,var(--channel)_24%,var(--card))]';
+const channelClass = 'border-channel-ink bg-card has-[>[aria-current]]:bg-[color-mix(in_srgb,var(--channel)_24%,var(--card))]';
+/** FrameCrew Desktop shows it and opens the chat; a browser has no chat to open. */
+const chatClass = 'hidden w-8 flex-none place-content-center rounded-r-sm border-l border-edge hover:bg-foreground hover:text-background in-data-desktop:grid';
 /** Calendar and statistics are no channels, so they are filled. The open one has a ring. */
 const viewClass = 'border-transparent text-white hover:text-white hover:opacity-90 aria-[current]:ring-2 aria-[current]:ring-foreground dark:text-background dark:hover:text-background';
 
@@ -64,13 +66,16 @@ export function ChannelTabs({ tabs, selected, onSelect }: { tabs: ChannelTab[]; 
         const state = tab.waiting ? s.waitingForYou : tab.running ? s.jobStateRunning : tab.key === generalTab ? '' : s.videoCount(tab.channel?.videoCount ?? 0);
         const active = tab.key === selected;
         return (
-          <button key={tab.key} ref={active ? current : undefined} type="button" className={cn(tabClass, tab.channel ? channelClass : 'border-edge bg-card hover:bg-accent aria-[current]:bg-selected')} style={colour[tab.key]} data-waiting={tab.waiting > 0 || undefined} aria-current={active ? 'page' : undefined}
-            title={state ? `${name}: ${state}` : name} onClick={() => onSelect(tab.key)}>
-            <Logo channel={tab.channel} name={name} />
-            <span className="truncate">{name}</span>
-            {tab.waiting > 0 ? <BellRing className="size-3.5 flex-none text-primary-ink" aria-hidden="true" /> : tab.running && <i aria-hidden="true" className="size-2 flex-none rounded-full bg-running" />}
-            {state && <span className="sr-only">, {state}</span>}
-          </button>
+          <div key={tab.key} className={cn(tabClass, tab.channel ? channelClass : 'border-edge bg-card has-[>[aria-current]]:bg-selected')} style={colour[tab.key]} data-waiting={tab.waiting > 0 || undefined}>
+            <button ref={active ? current : undefined} type="button" className="flex min-w-0 items-center gap-1.5 rounded-sm py-0.5 pr-2 pl-1 text-left" aria-current={active ? 'page' : undefined}
+              title={state ? `${name}: ${state}` : name} onClick={() => onSelect(tab.key)}>
+              <Logo channel={tab.channel} name={name} />
+              <span className="truncate">{name}</span>
+              {tab.waiting > 0 ? <BellRing className="size-3.5 flex-none text-primary-ink" aria-hidden="true" /> : tab.running && <i aria-hidden="true" className="size-2 flex-none rounded-full bg-running" />}
+              {state && <span className="sr-only">, {state}</span>}
+            </button>
+            {tab.channel && <button type="button" className={chatClass} data-chat={name} aria-label={s.openChat(name)} title={s.openChat(name)} onClick={() => onSelect(tab.key)}><MessageCircle className="size-3.5" aria-hidden="true" /></button>}
+          </div>
         );
       })}
     </Sideways></nav>

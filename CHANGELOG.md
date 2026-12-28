@@ -2,6 +2,10 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.39.0
+
+- **A chat from the channel's tab:** in FrameCrew Desktop each channel tab has a small button that opens a chat for that channel.
+
 ## 1.38.0
 
 - **No subject twice:** the office keeps a list of everything a connected channel has published, also from before the office: title, date, what the video is about (from its description) and its chapters (`published.md` in the channel folder, and in the Obsidian vault). The planner and the trend analyst read it before they propose an idea, and `npm run topics` shows the videos nearest to an idea.
