@@ -8,8 +8,8 @@ import { locale } from '../i18n/lang';
 import { t } from '../i18n/strings';
 import { loadMedia, mediaUrl } from '../live/liveConnection';
 import { Empty, Segmented, Title } from './kit';
-import { clock } from './text';
-import { videoFrame } from './videoFrame';
+import { clock, lengthText } from './text';
+import { glimpseOf, type Glimpse } from './videoFrame';
 
 /** The time belongs to the address: a picture that was made again is not taken from the browser's memory. */
 const source = ({ file, at }: MediaItem) => `${mediaUrl(file)}?at=${at}`;
@@ -38,20 +38,45 @@ export function useMedia(live: boolean, jobId: string | null, channel: string | 
   return found && found.place === place ? found.items : [];
 }
 
-function Picture({ item }: { item: MediaItem }) {
+function useGlimpse(item: MediaItem): Glimpse | null {
   const src = source(item);
-  const [frame, setFrame] = useState<string | null>(null);
+  const [found, setFound] = useState<{ src: string; glimpse: Glimpse } | null>(null);
   useEffect(() => {
-    if (item.kind !== 'video') return;
+    if (item.kind === 'image') return;
     let left = false;
-    void videoFrame(src).then((picture) => { if (!left) setFrame(picture); });
+    void glimpseOf(src, item.kind).then((glimpse) => { if (!left) setFound({ src, glimpse }); });
     return () => { left = true; };
   }, [src, item.kind]);
+  return found?.src === src ? found.glimpse : null;
+}
+
+function Picture({ item }: { item: MediaItem }) {
+  const src = source(item);
+  const frame = useGlimpse(item)?.picture;
   if (item.kind === 'image') return <img src={src} alt="" loading="lazy" className="size-full object-contain" />;
   return <>{frame && <img src={frame} alt="" className="size-full object-contain" />}<span className="absolute inset-0 grid place-items-center"><span className="grid size-9 place-items-center rounded-full bg-black/60 text-white"><Play className="size-4 fill-current" aria-hidden="true" /></span></span></>;
 }
 
-const when = (at: number) => (new Date(at).toDateString() === new Date().toDateString() ? clock(at) : new Date(at).toLocaleDateString(locale(), { day: 'numeric', month: 'short' }));
+const when = (at: number) => (new Date(at).toDateString() === new Date().toDateString() ? t().media.today(clock(at)) : new Date(at).toLocaleDateString(locale(), { day: 'numeric', month: 'short' }));
+
+/** What the file is, how long it plays and when it was made. */
+function About({ item }: { item: MediaItem }) {
+  const seconds = useGlimpse(item)?.seconds;
+  return <>{[t().media.parts[mediaPart(item)], seconds ? lengthText(seconds) : null, when(item.at)].filter(Boolean).join(' · ')}</>;
+}
+
+/** The same on a card, each fact on a line with its name in front. */
+function Facts({ item, className }: { item: MediaItem; className?: string }) {
+  const s = t().media;
+  const glimpse = useGlimpse(item);
+  const facts = [
+    [s.name[item.kind], nameOf(item.file)],
+    ...(item.kind === 'image' ? [] : [[s.length[item.kind], glimpse ? (glimpse.seconds ? lengthText(glimpse.seconds) : '–') : '…']]),
+    [s.day, new Date(item.at).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })],
+    [s.time, clock(item.at)],
+  ];
+  return <span className={cn('block space-y-0.5 text-xs', className)}>{facts.map(([name, value]) => <span key={name} className="block break-words"><span className="text-muted-foreground">{name}:</span> <strong className="font-semibold">{value}</strong></span>)}</span>;
+}
 
 /** Only one sound at a time. */
 const playAlone = (own: HTMLMediaElement) => { for (const other of document.querySelectorAll<HTMLMediaElement>('audio, video')) if (other !== own) other.pause(); };
@@ -77,7 +102,6 @@ export function MediaPanel({ items, bare, few = 6 }: { items: MediaItem[]; bare?
     if (event.key === 'ArrowLeft') step(-1);
     if (event.key === 'ArrowRight') step(1);
   };
-  const about = (item: MediaItem) => `${s.parts[mediaPart(item)]} · ${when(item.at)}`;
 
   if (!items.length) return bare ? <Empty>{s.empty}</Empty> : null;
   return (
@@ -91,8 +115,8 @@ export function MediaPanel({ items, bare, few = 6 }: { items: MediaItem[]; bare?
           {shown(seen).map((item) => (
             <li key={item.file}>
               <button type="button" aria-label={s.open(nameOf(item.file))} onClick={() => setOpen(item.file)} className="group block w-full rounded-lg border bg-cell p-1 text-left hover:border-strong">
-                <span className="relative block aspect-video overflow-hidden rounded-md bg-black/85"><Picture item={item} /></span>
-                <span className="block px-1 pt-1.5 pb-0.5 text-xs"><strong className="block truncate font-semibold">{nameOf(item.file)}</strong><span className="text-muted-foreground">{about(item)}</span></span>
+                <span className="relative block aspect-video overflow-hidden rounded-md bg-black/85"><Picture item={item} /><span className="absolute bottom-1 left-1 rounded bg-black/80 px-1.5 py-0.5 text-[11px] font-medium text-white">{s.parts[mediaPart(item)]}</span></span>
+                <Facts item={item} className="px-1 pt-1.5 pb-0.5" />
               </button>
             </li>
           ))}
@@ -102,7 +126,7 @@ export function MediaPanel({ items, bare, few = 6 }: { items: MediaItem[]; bare?
         <ul className={cn('grid gap-2 @xl:grid-cols-2', seen.length > 0 && 'mt-3')}>
           {shown(sounds).map((item) => (
             <li key={item.file} className="rounded-lg border bg-cell px-2.5 py-2">
-              <p className="mb-1.5 flex justify-between gap-2 text-xs"><strong className="truncate font-semibold">{nameOf(item.file)}</strong><span className="flex-none text-muted-foreground">{about(item)}</span></p>
+              <div className="mb-1.5 flex items-start justify-between gap-2"><Facts item={item} className="min-w-0" /><span className="flex-none rounded border px-1.5 py-0.5 text-[11px] text-muted-foreground">{s.parts[mediaPart(item)]}</span></div>
               <audio key={item.at} src={source(item)} controls preload="none" aria-label={nameOf(item.file)} className="h-9 w-full" onPlay={(event) => playAlone(event.currentTarget)} />
             </li>
           ))}
@@ -114,7 +138,7 @@ export function MediaPanel({ items, bare, few = 6 }: { items: MediaItem[]; bare?
         {current && (
           <DialogContent showCloseButton={false} aria-describedby={undefined} onKeyDown={onKeyDown} className="max-h-[96dvh] w-fit max-w-[96vw] gap-2 border-border bg-card p-3 text-sm sm:max-w-[96vw]">
             <div className="flex items-center gap-2">
-              <DialogTitle className="min-w-0 flex-1 truncate text-sm font-semibold">{nameOf(current.file)} <span className="font-normal text-muted-foreground">{about(current)}</span></DialogTitle>
+              <DialogTitle className="min-w-0 flex-1 truncate text-sm font-semibold">{nameOf(current.file)} <span className="font-normal text-muted-foreground"><About item={current} /></span></DialogTitle>
               {seen.length > 1 && <>
                 <Button size="icon-sm" aria-label={s.previous} title={s.previous} disabled={at === 0} onClick={() => step(-1)}><ChevronLeft /></Button>
                 <Button size="icon-sm" aria-label={s.next} title={s.next} disabled={at === seen.length - 1} onClick={() => step(1)}><ChevronRight /></Button>

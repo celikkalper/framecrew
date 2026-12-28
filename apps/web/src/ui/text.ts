@@ -8,6 +8,16 @@ export const statusText = (status: AgentStatus) => t().status[status];
 
 export const clock = (at: number) => new Date(at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 
+/** Length of a video or sound, with its unit so that it is not taken for a time of day: "20:19 min", "12 s". */
+export function lengthText(seconds: number): string {
+  const s = t().render;
+  const total = Math.max(1, Math.round(seconds));
+  const two = (value: number) => String(value).padStart(2, '0');
+  if (total < 60) return `${total} ${s.second}`;
+  if (total < 3600) return `${Math.floor(total / 60)}:${two(total % 60)} ${s.minute}`;
+  return `${Math.floor(total / 3600)}:${two(Math.floor(total / 60) % 60)}:${two(total % 60)} ${s.hour}`;
+}
+
 export interface FeedItem { who: string; text: string; tone?: 'fix' | 'pass' | 'you' }
 
 export function describe(event: TimedEvent): FeedItem | null {

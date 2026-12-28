@@ -137,7 +137,9 @@ const tr = {
   media: {
     title: 'Medya', all: 'Tümü', kinds: { image: 'Resim', video: 'Video', sound: 'Ses' }, empty: 'Üretilen resim, ses ve videolar burada görünür.',
     parts: { draft: 'Taslak', finished: 'Bitmiş', cover: 'Kapak', voice: 'Seslendirme', effects: 'Müzik ve efekt', brand: 'Marka', visual: 'Görsel', other: 'Dosya' },
-    open: (name: string) => `${name} dosyasını büyüt`, more: (n: number) => `${n} dosya daha göster`, fewer: 'Daha az göster', previous: 'Önceki', next: 'Sonraki', close: 'Kapat',
+    open: (name: string) => `${name} dosyasını büyüt`, more: (n: number) => `${n} dosya daha göster`, fewer: 'Daha az göster', today: (time: string) => `bugün ${time}`,
+    name: { image: 'Resim Adı', video: 'Video Adı', sound: 'Ses Adı' }, length: { video: 'Video Uzunluğu', sound: 'Ses Uzunluğu' }, day: 'Üretildiği Tarih', time: 'Üretildiği Saat',
+    previous: 'Önceki', next: 'Sonraki', close: 'Kapat',
   },
   sentBack: (note: string) => `Geri gönderdim${note ? `: ${note}` : '.'}`,
   working: (n: number) => `${n} çalışıyor`,
@@ -420,7 +422,9 @@ const en: Strings = {
   media: {
     title: 'Media', all: 'All', kinds: { image: 'Pictures', video: 'Videos', sound: 'Sound' }, empty: 'Pictures, sounds and videos show up here once they are made.',
     parts: { draft: 'Draft', finished: 'Finished', cover: 'Thumbnail', voice: 'Voice', effects: 'Music and effects', brand: 'Brand', visual: 'Visual', other: 'File' },
-    open: (name: string) => `Enlarge ${name}`, more: (n: number) => `Show ${n} more`, fewer: 'Show fewer', previous: 'Previous', next: 'Next', close: 'Close',
+    open: (name: string) => `Enlarge ${name}`, more: (n: number) => `Show ${n} more`, fewer: 'Show fewer', today: (time: string) => `today ${time}`,
+    name: { image: 'Image name', video: 'Video name', sound: 'Sound name' }, length: { video: 'Video length', sound: 'Sound length' }, day: 'Date made', time: 'Time made',
+    previous: 'Previous', next: 'Next', close: 'Close',
   },
   sentBack: (note: string) => `Sent back${note ? `: ${note}` : '.'}`,
   working: (n: number) => `${n} working`,

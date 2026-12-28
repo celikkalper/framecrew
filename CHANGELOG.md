@@ -2,6 +2,10 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.36.4
+
+- **Media cards name every fact:** video name, video length, date made and time made, each on its own line; sounds likewise, pictures without a length. Before, only the time of day stood there and was easily taken for the length. Draft, finished and so on is now a small label.
+
 ## 1.36.3
 
 - **Antigravity, first message of a chat:** the office tools appear there only from the second message on. The agent now says so and asks you to write "continue" after about 20 seconds, instead of suggesting a new chat, which did not help.
