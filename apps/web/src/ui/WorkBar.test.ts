@@ -20,6 +20,8 @@ describe('work in hand', () => {
     expect(rows.map((row) => row.title)).toEqual(['Görsel yönetmen']);
     expect(rowTime(rows[0]!, 1000)).toEqual({ text: '12/40 görsel, yaklaşık 14 dk kaldı', percent: 30 });
     expect(rowTime(rows[0]!, 1000 + 20 * minute).text).toBe('12/40 görsel, beklenenden uzun sürüyor');
+    // Flow has made them, the agent has not put them into the video yet.
+    expect(rowTime({ ...rows[0]!, progress: { unit: 'visuals', done: 0, total: 67, flow: 58, endsAt: 5000 } }, 1000 + 20 * minute).text).toBe("0/67 görsel, Flow'dan 58 dosya geldi, beklenenden uzun sürüyor");
     const closed = workRows(run(visuals, director), { visualDirector: { endsAt: 5000 } }, true).rows[0]!;
     expect(rowTime(closed, 4000).text).toBe('1 dakikadan az kaldı');
     expect(rowTime(closed, 6000).text).toBe('sohbet kapalı, iş durmuş olabilir');

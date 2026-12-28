@@ -24,7 +24,7 @@ async function office(name, extra = {}) {
   const dir = path.join(scratch, name);
   const port = await freePort();
   ports.push(port);
-  const env = { ...process.env, FLOW_MCP_HOME: path.join(dir, "home"), FLOW_MCP_OUTPUT: path.join(dir, "out"), FLOW_MCP_PORT: String(port), FLOW_MCP_CDP_PORT: "1", FLOW_MCP_PAUSE_MIN_S: "0", FLOW_MCP_PAUSE_MAX_S: "0", FLOW_MCP_QUIET_S: "3", FAKE_LOG: path.join(scratch, `${name}.log`), ...extra };
+  const env = { ...process.env, FLOW_MCP_HOME: path.join(dir, "home"), FLOW_MCP_OUTPUT: path.join(dir, "out"), FLOW_MCP_PORT: String(port), FLOW_MCP_CDP_PORT: "1", FLOW_MCP_PAUSE_MIN_S: "0", FLOW_MCP_PAUSE_MAX_S: "0", FLOW_MCP_QUIET_S: "3", FLOW_MCP_HOLD_S: "1", FAKE_LOG: path.join(scratch, `${name}.log`), ...extra };
   const chat = async () => {
     const client = new Client({ name: "test", version: "1" });
     const transport = new StdioClientTransport({ command: process.execPath, args: ["--import", pathToFileURL(path.join(here, "fake-flow.mjs")).href, path.join(here, "../dist/index.js")], env, stderr: "inherit" });
@@ -56,12 +56,32 @@ test("two chats queue at the same time and each scene is made in its own project
   assert.deepEqual(log.filter((l) => l.clash || l.moved), []);
   assert.equal(new Set(log.map((l) => l.pid)).size, 1, "one process works in the window");
   assert.ok(made.every((l) => l.in === (l.did[1] === "a" ? "aaaaaaaa" : "bbbbbbbb")), JSON.stringify(made));
-  assert.deepEqual(made.filter((l) => l.did[1] === "a").map((l) => l.did), ["#a1", "#a2", "#a3", "#a4"]);
-  assert.ok(made.findIndex((l) => l.did === "#b2") < made.length - 1 || made.findIndex((l) => l.did === "#b1") < made.findIndex((l) => l.did === "#a4"), "a long batch does not hold up the other chat");
+  assert.deepEqual(made.map((l) => l.did), ["#a1", "#a2", "#a3", "#a4", "#b1", "#b2"], "the chat that began first finishes first");
   assert.equal(first.jobs.length, 4);
   const { jobs, this_chat } = await b.call("flow_status");
   assert.deepEqual(jobs.map((j) => j.chat).sort(), ["another chat", "another chat", "another chat", "another chat", "this chat", "this chat"]);
   assert.match(this_chat.flow_project, /bbbbbbbb/);
+});
+
+test("the chat that began first keeps its place between two batches, until it is done", async () => {
+  const o = await office("order", { FLOW_MCP_HOLD_S: "60" });
+  const [a, b] = [await o.chat(), await o.chat()];
+  await b.call("flow_new_project", { title: "bbbbbbbb" }); await a.call("flow_new_project", { title: "aaaaaaaa" });
+  const one = await a.call("flow_generate", { project: "one", scenes: images("#a1") });
+  await b.call("flow_generate", { project: "two", scenes: images("#b1", "#b2") });
+  const cast = b.call("flow_character", { name: "Maya", describe: "green hat" });
+  await finish(a, one.jobs);
+  // The first chat looks at its picture; nobody takes its place, but a short look of the other goes in between.
+  await sleep(1500);
+  assert.equal((await b.call("flow_assets"))[0].name, "in bbbbbbbb");
+  assert.match((await b.call("flow_status")).pacing, /began earlier/);
+  await finish(a, (await a.call("flow_generate", { project: "one", scenes: images("#a2") })).jobs);
+  const made = () => o.log().filter((l) => l.did?.startsWith("#")).map((l) => l.did);
+  assert.deepEqual(made(), ["#a1", "#a2"]);
+  await a.call("flow_done");
+  await finish(b); await cast;
+  assert.deepEqual(made(), ["#a1", "#a2", "#b1", "#b2"]);
+  assert.deepEqual(o.log().filter((l) => l.clash || l.moved), []);
 });
 
 test("retrying repeats only one's own failed jobs", async () => {

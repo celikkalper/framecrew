@@ -1,6 +1,7 @@
 // What the office screen says about the work in hand: how many pictures or recordings are ready, and when it should be done.
 // Two sources: the files that appear in the video folder, else how long the same work took before. Without either there is no guess.
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { shotsOf } from '../../render/shots.mjs';
 import { videoFolders } from './videoFolders.js';
@@ -103,7 +104,22 @@ export function countFiles({ unit, made }, startedAt) {
   return progress;
 }
 
-/** What is known about each piece of work of a job right now: { <agentId or stage:id>: { endsAt?, unit?, done?, total? } }. */
+/**
+ * Pictures and clips Flow has saved for this video since the agent started. They lie in Flow's own folder until the agent has looked
+ * at them and copies them, so without this a long batch looks like standing still. All names a chat used in the video's Flow project count.
+ */
+function fromFlow(folder, startedAt) {
+  const video = path.basename(folder);
+  const channel = path.basename(path.resolve(folder, '..', '..'));
+  const projects = readJson(path.join(process.env.FLOW_MCP_HOME ?? path.join(os.homedir(), '.framecrew-flow'), 'projects.json')) ?? {};
+  const id = projects[`${channel}-${video}`.replace(/[^\w.-]+/g, '_').toLowerCase()];
+  if (!id) return 0;
+  const root = process.env.FLOW_MCP_OUTPUT ?? path.join(os.homedir(), 'flow-mcp-out');
+  return Object.keys(projects).filter((name) => projects[name] === id).map((name) => path.join(root, name)).filter((dir) => existsSync(dir))
+    .flatMap((dir) => readdirSync(dir).filter((name) => /\.(png|jpe?g|webp|mp4|webm|mov)$/i.test(name)).map((name) => madeAt(path.join(dir, name)))).filter((at) => at !== null && at >= startedAt).length;
+}
+
+/** What is known about each piece of work of a job right now: { <agentId or stage:id>: { endsAt?, unit?, done?, total?, flow? } }. */
 export function progressOf(events, folder, history) {
   const running = new Map();
   let stage = null;
@@ -118,6 +134,8 @@ export function progressOf(events, folder, history) {
   for (const [agentId, { at, stageId }] of running) {
     const files = folder ? expected(agentId, folder) : null;
     result[agentId] = { ...usual(agentId, stageId, at), ...(files ? countFiles(files, at) : {}) };
+    const flow = folder && agentId === 'visualDirector' ? fromFlow(folder, at) : 0;
+    if (flow > (result[agentId].done ?? 0)) result[agentId].flow = flow;
   }
   if (stage) result[`stage:${stage.id}`] = usual(`stage:${stage.id}`, stage.id, stage.at);
   return result;

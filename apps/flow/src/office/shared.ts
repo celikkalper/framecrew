@@ -13,7 +13,7 @@ export class SharedCore extends LocalCore {
   private fresh = new Map<string, string>();
 
   get idle(): boolean {
-    return tabFree() && !this.queue.list().some((j) => j.status === "queued" || j.status === "running");
+    return tabFree() && !this.queue.turns.anyWaiting && !this.queue.list().some((j) => j.status === "queued" || j.status === "running");
   }
 
   private async projectFor(film?: string): Promise<string> {
@@ -54,6 +54,7 @@ export class SharedCore extends LocalCore {
 
   // Clicks in the tab right away, as soon as it is free.
   private async inTab<T>(film: string | undefined, work: () => Promise<T>): Promise<T> {
+    this.queue.turns.stillThere(caller()?.session);
     const project = await this.projectFor(film);
     return as({ session: "", ...caller(), project }, () =>
       withTab(async () => {
@@ -61,6 +62,14 @@ export class SharedCore extends LocalCore {
         return work();
       }),
     );
+  }
+
+  // Makes something in the tab right away: not in the middle of the work of a chat that began earlier.
+  private async inTurn<T>(work: () => Promise<T>): Promise<T> {
+    // Without a project of its own the chat is refused now, not after the wait.
+    await this.projectFor();
+    await this.queue.turns.mine();
+    return this.inTab(undefined, work).finally(() => this.queue.turns.stillThere(caller()?.session));
   }
 
   // Asking how the jobs are doing does not open a window that was closed after the work.
@@ -98,14 +107,15 @@ export class SharedCore extends LocalCore {
   override async download(a: Args<"download">) { return this.inTab(a.project, () => super.download(a)); }
   override async assets(a: Args<"assets">) { return this.inTab(undefined, () => super.assets(a)); }
   override async trash(a: Args<"trash">) { return this.inTab(undefined, () => super.trash(a)); }
-  override async character(a: Args<"character">) { return this.inTab(undefined, () => super.character(a)); }
-  override async character_edit(a: Args<"character_edit">) { return this.inTab(undefined, () => super.character_edit(a)); }
+  override async character(a: Args<"character">) { return this.inTurn(() => super.character(a)); }
+  override async character_edit(a: Args<"character_edit">) { return this.inTurn(() => super.character_edit(a)); }
   override async characters() { return this.inTab(undefined, () => super.characters()); }
 
   closeIfUnused = () => closeIfUnused(() => this.idle);
 
   override async done() {
     isDone(caller()?.session ?? "");
+    this.queue.turns.leave(caller()?.session);
     await this.closeIfUnused();
     return (await windowOpen()) ? { flow_window: "open", note: "It closes by itself when the queued jobs and the other chats are done." } : { flow_window: "closed" };
   }

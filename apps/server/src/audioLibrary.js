@@ -18,6 +18,12 @@ export function creditFor({ title, artist, licence }) {
 
 const problem = (reason, message) => Object.assign(new Error(message), { reason });
 
+/** Opens an address of the library. The window stays open between commands, so a sign-in may have run out since. */
+async function go(page, address) {
+  await page.goto(address, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+  if (/accounts\.google\.com|\/signin/.test(page.url())) throw problem('signin', `not signed in: ${new URL(page.url()).host}`);
+}
+
 /** Opens the library and returns its address, which holds the channel. */
 export async function enter(page) {
   if (!/\/creator_music/.test(page.url())) await page.goto(libraryUrl, { waitUntil: 'domcontentloaded', timeout: 30_000 });
@@ -47,13 +53,13 @@ const finished = (rows) => rows.map(({ length, ...row }) => ({ ...row, seconds: 
 export async function searchMusic(page, home, words) {
   // Another address first: with the same page open, Studio would keep the old rows on the screen.
   await page.goto('about:blank');
-  await page.goto(searchAddress(home, words), { waitUntil: 'domcontentloaded', timeout: 30_000 });
+  await go(page, searchAddress(home, words));
   return finished(await readRows(page));
 }
 
 export async function searchEffects(page, home, words) {
   await page.goto('about:blank');
-  await page.goto(`${home}/sfx`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+  await go(page, `${home}/sfx`);
   const before = (await readRows(page)).map(({ title }) => title).join('\n');
   // The first search field of the page is Studio's own; the library's stands inside the page.
   const field = page.locator('main, [role=main]').last().getByRole('searchbox');
@@ -76,7 +82,7 @@ async function press(page, button, target) {
 }
 
 export async function downloadMusic(page, home, id, target) {
-  await page.goto(`${home}/track/${encodeURIComponent(id)}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+  await go(page, `${home}/track/${encodeURIComponent(id)}`);
   const button = page.locator('#download-button').first();
   await button.waitFor().catch(() => { throw problem('unknown', `no track ${id}`); });
   await press(page, button, target);
@@ -94,7 +100,7 @@ export async function downloadEffect(page, home, name, target) {
 /** What a track's own page says about it. */
 export async function trackAbout(page, home, id) {
   if (!/^[\w-]{6,20}$/.test(id)) throw problem('unknown', `no track ${id}`);
-  await page.goto(`${home}/track/${id}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+  await go(page, `${home}/track/${id}`);
   await page.locator('#download-button').first().waitFor().catch(() => { throw problem('unknown', `no track ${id}`); });
   const lines = (await page.locator('main, [role=main]').last().innerText()).split('\n').map((line) => line.trim()).filter(Boolean);
   return aboutTrack(lines);

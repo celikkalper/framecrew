@@ -10,7 +10,7 @@ export const calendarTab = '~calendar';
 export const statisticsTab = '~statistics';
 
 /** What the server knows about running work, by agent id or `stage:<id>`. */
-export interface WorkProgress { endsAt?: number; unit?: 'visuals' | 'recordings'; done?: number; total?: number }
+export interface WorkProgress { endsAt?: number; unit?: 'visuals' | 'recordings'; done?: number; total?: number; flow?: number }
 
 export interface JobInfo { id: string; platform: Platform | null; clientName: string | null; folder: string | null; channel: string | null; startedAt: number; connected: boolean;
   /** Nobody in the chat waits for the open card. */ silent?: boolean;

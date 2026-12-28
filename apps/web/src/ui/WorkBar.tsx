@@ -45,9 +45,9 @@ export function rowTime(row: WorkRow, now: number): { text: string; percent: num
   if (row.still !== undefined) return { text: row.still, percent: null };
   if (row.kind === 'approval') return { text: s.waited(since), percent: null };
   if (!row.progress) return { text: s.busy, percent: null };
-  const { endsAt, unit, done = 0, total = 0 } = row.progress;
+  const { endsAt, unit, done = 0, total = 0, flow = 0 } = row.progress;
   const counted = unit && total ? s.count[unit](done, total) : '';
-  const join = (text: string) => [counted, text].filter(Boolean).join(', ');
+  const join = (text: string) => [counted, flow ? s.fromFlow(flow) : '', text].filter(Boolean).join(', ');
   if (counted && done >= total) return { text: join(s.checking), percent: 100 };
   const byFiles = counted ? (done / total) * 100 : null;
   if (endsAt === undefined) return { text: join(s.running(since)), percent: byFiles };

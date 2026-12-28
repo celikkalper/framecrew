@@ -72,7 +72,7 @@ export class JobQueue {
   private jobs = new Map<string, Job>();
   private working = false;
   private lastFinished = 0;
-  private turns = new Turns();
+  readonly turns = new Turns(() => this.list());
   pausedReason: string | null = null;
 
   constructor(private runner: JobRunner) {}
@@ -88,6 +88,7 @@ export class JobQueue {
       createdAt: new Date().toISOString(),
     };
     this.jobs.set(job.id, job);
+    this.turns.begin(job.session);
     void this.work();
     return job;
   }
@@ -116,6 +117,7 @@ export class JobQueue {
     if (job && (job.status === "failed" || job.status === "cancelled")) {
       job.status = "queued";
       job.session = caller()?.session ?? job.session;
+      this.turns.begin(job.session);
       job.error = undefined;
       job.finishedAt = undefined;
       void this.work();
@@ -137,8 +139,14 @@ export class JobQueue {
     this.working = true;
     try {
       for (;;) {
-        const job = this.turns.next(this.list());
-        if (!job) return;
+        const job = this.turns.next();
+        if (!job) {
+          if (!this.list().some((j) => j.status === "queued")) return;
+          this.pausedReason = "waiting: a chat that began earlier is still working in Flow";
+          await new Promise((r) => setTimeout(r, 250));
+          this.pausedReason = null;
+          continue;
+        }
         if (this.lastFinished) {
           const pause = PAUSE_MIN_MS + Math.random() * (PAUSE_MAX_MS - PAUSE_MIN_MS);
           const remaining = this.lastFinished + pause - Date.now();
@@ -164,6 +172,7 @@ export class JobQueue {
         }
         job.finishedAt = new Date().toISOString();
         this.lastFinished = Date.now();
+        this.turns.stillThere(job.session);
       }
     } finally {
       this.working = false;

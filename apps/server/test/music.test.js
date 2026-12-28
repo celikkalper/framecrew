@@ -37,6 +37,8 @@ test('search, take, reuse, effects and errors in a real Chrome with a page like 
     const url = new URL(request.url, 'http://x');
     const send = (body) => { response.setHeader('content-type', 'text/html; charset=utf-8'); response.end(body); };
     if (url.pathname === '/file') { files.push(decodeURIComponent(url.search.slice(1))); response.setHeader('content-disposition', 'attachment; filename="x.mp3"'); return response.end(`sound of ${files.at(-1)}`); }
+    // Like Studio: signed out, its open pages lead to the sign-in as well.
+    if (!signedIn && url.pathname.startsWith('/channel/')) { response.writeHead(302, { location: '/signin' }); return response.end(); }
     if (url.pathname === '/audiolibrary') { response.writeHead(302, { location: signedIn ? '/channel/UC1/creator_music' : '/signin' }); return response.end(); }
     if (url.pathname.endsWith('/search')) return send(page(tracks.map(row).join('')));
     if (url.pathname.endsWith('/sfx')) return send(page(`<input type="search" onkeydown="if(event.key==='Enter')setTimeout(()=>{shown.innerHTML=found.innerHTML},400)"><div id="shown">${row({ title: 'Thunder', about: 'Weather', length: '1:00' })}</div><template id="found">${effects.map(row).join('')}</template>`));
@@ -49,13 +51,18 @@ test('search, take, reuse, effects and errors in a real Chrome with a page like 
   const video = path.join(office, 'workspace', 'channels', 'bread', 'videos', 'one');
   mkdirSync(video, { recursive: true });
   t.after(() => { site.close(); site.closeAllConnections(); rmSync(office, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); });
-  const env = { ...process.env, OFFICE_ROOT: office, OFFICE_CHROME: chrome, OFFICE_MUSIC_HEADLESS: '1', OFFICE_MUSIC_PORT: String(20000 + (process.pid % 20000)), OFFICE_MUSIC_PROFILE: path.join(office, 'profile'), OFFICE_MUSIC_URL: `http://127.0.0.1:${site.address().port}/audiolibrary` };
-  const run = (...args) => new Promise((resolve) => execFile(process.execPath, [script, ...args], { env, timeout: 60_000 }, (error, out, wrong) => resolve({ ok: !error, text: out + wrong })));
+  const env = { ...process.env, OFFICE_ROOT: office, OFFICE_CHROME: chrome, OFFICE_MUSIC_HEADLESS: '1', OFFICE_MUSIC_CLOSE_S: '10', OFFICE_MUSIC_PORT: String(20000 + (process.pid % 20000)), OFFICE_MUSIC_PROFILE: path.join(office, 'profile'), OFFICE_MUSIC_URL: `http://127.0.0.1:${site.address().port}/audiolibrary` };
+  const runAs = (chat, ...args) => new Promise((resolve) => execFile(process.execPath, [script, ...args], { env: { ...env, FRAMECREW_CHAT: chat }, timeout: 60_000 }, (error, out, wrong) => resolve({ ok: !error, text: out + wrong })));
+  const run = (...args) => runAs('one', ...args);
+  // The id of the running Chrome: the same one means that no command closed it and opened another.
+  const running = () => fetch(`http://127.0.0.1:${env.OFFICE_MUSIC_PORT}/json/version`).then((answer) => answer.json()).then((about) => about.webSocketDebuggerUrl, () => null);
   const inVideo = (name) => readFileSync(path.join(video, 'sound', name), 'utf8');
 
   const found = await run('search', 'calm', '--min', '60');
   assert.match(found.text, /aaaaaaaaaaa \| Soft Rain - Ada \| Rahat \| 90 BPM \| 3:10/);
   assert.doesNotMatch(found.text, /Credit Me|Short/);
+  const opened = await running();
+  assert.ok(opened, 'the window stays open for the next command');
   const folder = 'workspace/channels/bread/videos/one';
   const [first, second] = await Promise.all([run('get', 'aaaaaaaaaaa', folder), run('get', 'aaaaaaaaaaa', folder)]);
   assert.ok(first.ok && second.ok, first.text + second.text);
@@ -67,6 +74,7 @@ test('search, take, reuse, effects and errors in a real Chrome with a page like 
   assert.match((await run('list')).text, /Soft Rain - Ada .*bread\/videos\/one/);
   assert.ok((await run('effect', 'Page Turn', folder, 'turn.mp3')).ok);
   assert.equal(inVideo('turn.mp3'), 'sound of Page Turn');
+  assert.equal(await running(), opened, 'one window for searches, music and effects');
   // Another channel: what the office has comes first, and an effect it has is not downloaded again.
   const other = path.join(office, 'workspace', 'channels', 'sea', 'videos', 'two');
   mkdirSync(path.join(other, 'sound'), { recursive: true });
@@ -85,11 +93,24 @@ test('search, take, reuse, effects and errors in a real Chrome with a page like 
   assert.equal(inVideo('music.mp3'), 'by hand');
   assert.match((await run('list')).text, /Dream - The Tides .*sea\/videos\/two, bread\/videos\/one/);
   for (const args of [['get', 'zzzzzzzzzzz', folder], ['get', 'aaaaaaaaaaa', '../elsewhere'], ['effect', 'Nothing', folder], ['get', '../../x', folder], ['upload']]) assert.equal((await run(...args)).ok, false, args.join(' '));
+  // Two chats work in the window: it closes at once when the second one is done as well.
+  assert.ok((await runAs('two', 'search', 'calm')).ok);
+  assert.ok((await run('search', 'calm')).ok);
+  assert.ok((await run('done')).ok);
+  assert.ok(await running(), 'the other chat still works');
+  assert.ok((await runAs('two', 'done')).ok);
+  assert.equal(await running(), null);
   signedIn = false;
   const refused = await run('search', 'calm');
   assert.ok(!refused.ok && /giriş|signed in/i.test(refused.text), refused.text);
-  // The window waits for the user to sign in; the next command goes on in it and closes it.
+  // The window waits for the user to sign in, however long it takes; the next command goes on in it.
+  const waiting = await running();
+  await new Promise((resolve) => setTimeout(resolve, 16_000));
+  assert.equal(await running(), waiting);
   signedIn = true;
   assert.ok((await run('search', 'calm')).ok);
-  await assert.rejects(fetch(`http://127.0.0.1:${env.OFFICE_MUSIC_PORT}/json/version`));
+  assert.equal(await running(), waiting);
+  // Nobody uses it any more: it closes by itself.
+  for (let tries = 0; tries < 60 && await running(); tries += 1) await new Promise((resolve) => setTimeout(resolve, 500));
+  assert.equal(await running(), null);
 });

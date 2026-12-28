@@ -455,7 +455,7 @@ export const IMAGE_ASPECTS = ["21:9", "16:9", "4:3", "3:2", "5:4", "4:1", "8:1",
 // switches the model to 2.1 (and on 2.1 the model menu then disappears).
 export const CLASSIC_ASPECTS = ["16:9", "9:16", "4:3", "3:4", "1:1"];
 
-async function pickAspect(page: Page, ratio: string, scope?: Locator): Promise<void> {
+export async function pickAspect(page: Page, ratio: string, scope?: Locator): Promise<void> {
   const where = scope ?? page;
   const button = where.getByRole("button", { name: /^Aspect ratio:/ }).first();
   // The model menu's Escape can close the whole settings popover; open it again before deciding there is no menu.
@@ -474,8 +474,14 @@ async function pickAspect(page: Page, ratio: string, scope?: Locator): Promise<v
     throw new Error(`Flow has no ${ratio} aspect ratio here. It offered: ${offered.map((t) => t.replace(/\s+/g, " ").trim()).join(", ")}`);
   }
   await item.click();
-  await pause(page, 500);
-  if ((await current()) !== ratio) throw new Error(`Flow did not switch the aspect ratio to ${ratio} (it shows ${await current()}).`);
+  // Flow writes the new ratio on the button when it gets to it, which took longer than half a second on a busy computer
+  // (2026-12-28: "did not switch to 1:1 (it shows 1:1)" stopped two batches).
+  let shown = await current();
+  for (let tries = 0; shown !== ratio && tries < 25; tries++) {
+    await page.waitForTimeout(200);
+    shown = await current();
+  }
+  if (shown !== ratio) throw new Error(`Flow did not switch the aspect ratio to ${ratio} (it shows ${shown}).`);
 }
 
 // Image jobs use the newest Nano Banana unless another model is named (the user's call, 2026-10-13: "should always

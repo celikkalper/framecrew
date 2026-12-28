@@ -5,13 +5,18 @@
 //   npm run music -- get "<track id>" "<video folder>"      puts the track into <video folder>/sound/music.mp3 and into workspace/library/music/
 //   npm run music -- effect "<name>" "<video folder>" [<file name>]   puts the effect into <video folder>/sound/
 //   npm run music -- keep "<video folder>"                   puts the music a video already has into the shared library, with the title and source from its sound.json
+//   npm run music -- done                                   this chat needs no more music and effects: closes the music window, unless another chat still works in it
 //   npm run music -- list                                   the tracks and effects all channels share (workspace/library/) and the videos that used them
-// search and effects show what the office already has first.
+// search and effects show what the office already has first. The window works minimised and stays open until every chat that used it has said it is done, or nobody has used it for ten minutes.
+import { spawn } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { msg } from './lang.mjs';
 
+/** The window stays open that long after a command of a chat that never says it is done. */
+const unused = Number(process.env.OFFICE_MUSIC_CLOSE_S ?? 600) * 1000;
 const root = path.resolve(process.env.OFFICE_ROOT ?? path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
 const channels = path.join(root, 'workspace', 'channels');
 const shared = path.join(root, 'workspace', 'library');
@@ -66,13 +71,31 @@ const messages = {
   unknown: msg('Bu parça bulunamadı. Aramadaki kimliği ya da adı aynen yaz.', 'This track was not found. Write the id or the name exactly as the search shows it.'),
 };
 
-/** Opens the window, does the work and closes it again; it stays open only for the user to sign in. */
+/** The chats that work in the window and when each last did. FrameCrew Desktop gives every chat its own name; the others count as one. */
+const chat = process.env.FRAMECREW_CHAT || 'chat';
+const working = ({ readNote }, change = {}) => Object.fromEntries(Object.entries({ ...readNote().working, ...change }).filter(([, at]) => at && Date.now() - at < unused));
+
+/** A process of its own closes the window later: the next command, seconds from now, finds it open. The newest one does it, the ones before it end. */
+function closeLater({ note }) {
+  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), 'close-unused'], { cwd: os.homedir(), detached: true, stdio: 'ignore', windowsHide: true });
+  child.unref();
+  note({ used: Date.now(), signin: false, closer: child.pid });
+}
+
+/** Opens the window, or takes the open one, and does the work. When nobody is signed in it comes to the front and waits for the user. */
 const inLibrary = (work) => alone(async () => {
-  const { closeWindow, openWindow } = await import('../apps/server/src/musicWindow.js');
+  const office = await import('../apps/server/src/musicWindow.js');
   const audio = await import('../apps/server/src/audioLibrary.js');
-  const { browser, page } = await openWindow();
-  let stays = false;
-  try { return await work(audio, page, await audio.enter(page)); } catch (error) { stays = error.reason === 'signin'; throw error; } finally { if (!stays) await closeWindow(browser); }
+  office.note({ used: Date.now(), working: working(office, { [chat]: Date.now() }) });
+  const { page } = await office.openWindow();
+  let signin = false;
+  try {
+    const home = await audio.enter(page);
+    if (office.readNote().signin) await office.hideWindow(page);
+    return await work(audio, page, home);
+  } catch (error) { signin = error.reason === 'signin'; throw error; } finally {
+    if (signin) { office.note({ signin }); await office.showWindow(page); } else closeLater(office);
+  }
 });
 
 const line = ({ id, title, artist, about, seconds, credit, usedIn }) => [id, artist ? `${title} - ${artist}` : title, about, time(seconds), credit && msg('atıf gerekir', 'needs credit'), usedIn.length ? `${msg('kullanıldı', 'used in')}: ${usedIn.join(', ')}` : msg('hiç kullanılmadı', 'not used yet')].filter(Boolean).join(' | ');
@@ -96,10 +119,40 @@ function show(rows, tracks) {
 
 const commands = {
   open: () => alone(async () => {
-    const { openWindow } = await import('../apps/server/src/musicWindow.js');
-    await openWindow();
+    const { libraryUrl, note, openWindow, showWindow } = await import('../apps/server/src/musicWindow.js');
+    note({ signin: true });
+    const { page } = await openWindow();
+    if (!/^https?:/.test(page.url())) await page.goto(libraryUrl, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await showWindow(page);
     console.log(msg('Müzik penceresi açık. YouTube\'a orada kullanıcı kendisi girer.', 'The music window is open. The user signs in to YouTube there.'));
   }),
+  done: () => alone(async () => {
+    const office = await import('../apps/server/src/musicWindow.js');
+    const others = working(office, { [chat]: 0 });
+    office.note({ working: others });
+    const open = await office.isOpen();
+    if (open && Object.keys(others).length) return console.log(msg('Müzik penceresi açık kalıyor: başka bir sohbet kullanıyor.', 'The music window stays open: another chat is using it.'));
+    if (open && office.readNote().signin) return console.log(msg('Müzik penceresi açık kalıyor: kullanıcının giriş yapması bekleniyor.', 'The music window stays open: it waits for the user to sign in.'));
+    if (open) await office.closeWindow((await office.openWindow()).browser);
+    console.log(msg('Müzik penceresi kapandı.', 'The music window is closed.'));
+  }),
+  /** Not for agents: started by the commands above. It ends with the window, or leaves it to the user who signs in. */
+  async 'close-unused'() {
+    const { closeWindow, isOpen, openWindow, readNote, note } = await import('../apps/server/src/musicWindow.js');
+    const free = () => !readNote().signin && Date.now() - readNote().used > unused;
+    const replaced = () => { const { closer = process.pid } = readNote(); return closer !== process.pid; };
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    while (await isOpen() && !readNote().signin && !replaced()) {
+      await new Promise((resolve) => setTimeout(resolve, Math.min(5000, unused)));
+      if (!free()) continue;
+      await alone(async () => {
+        if (!free() || !await isOpen()) return;
+        await closeWindow((await openWindow()).browser);
+        // It stays while the user has pages of their own in it: looked at again after the same time.
+        note({ used: Date.now() });
+      }).catch(() => {});
+    }
+  },
   list: () => {
     for (const [name, tracks] of [[msg('Müzik', 'Music'), readList()], [msg('Efekt', 'Effects'), readList(effectFolder)]]) {
       console.log(`${name}: ${tracks.length || msg('henüz yok', 'none yet')}`);
@@ -167,7 +220,7 @@ const commands = {
 
 const needs = { search: 1, effects: 1, get: 2, effect: 2, keep: 1 };
 try {
-  if (!Object.hasOwn(commands, command ?? '') || args.length - 1 < (needs[command] ?? 0)) fail(msg('Kullanım: npm run music -- open | search "<sözcükler>" [--min <saniye>] | get "<kimlik>" "<video klasörü>" | effects "<sözcükler>" | effect "<ad>" "<video klasörü>" | keep "<video klasörü>" | list', 'Usage: npm run music -- open | search "<words>" [--min <seconds>] | get "<id>" "<video folder>" | effects "<words>" | effect "<name>" "<video folder>" | keep "<video folder>" | list'));
+  if (!Object.hasOwn(commands, command ?? '') || args.length - 1 < (needs[command] ?? 0)) fail(msg('Kullanım: npm run music -- open | search "<sözcükler>" [--min <saniye>] | get "<kimlik>" "<video klasörü>" | effects "<sözcükler>" | effect "<ad>" "<video klasörü>" | keep "<video klasörü>" | done | list', 'Usage: npm run music -- open | search "<words>" [--min <seconds>] | get "<id>" "<video folder>" | effects "<words>" | effect "<name>" "<video folder>" | keep "<video folder>" | done | list'));
   await commands[command]();
   process.exit(0);
 } catch (error) {

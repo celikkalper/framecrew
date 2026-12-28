@@ -48,6 +48,28 @@ test('visuals and recordings of a video folder are counted', () => {
   rmSync(folder, { recursive: true, force: true });
 });
 
+test('what Flow has saved for the video shows before the agent has put it in place', () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'work-'));
+  const before = { home: process.env.FLOW_MCP_HOME, out: process.env.FLOW_MCP_OUTPUT };
+  process.env.FLOW_MCP_HOME = root; process.env.FLOW_MCP_OUTPUT = path.join(root, 'out');
+  const folder = path.join(root, 'channels', 'nest', 'videos', 'winter');
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(path.join(root, 'projects.json'), JSON.stringify({ 'nest-winter': 'p1', 'nest-clips': 'p1', other: 'p2' }));
+  for (const [name, at] of [['nest-winter/scene-01.jpeg', 100], ['nest-winter/old.jpeg', 10], ['nest-winter/notes.json', 100], ['nest-clips/scene-01.mp4', 100], ['other/scene-01.jpeg', 100]]) {
+    const file = path.join(root, 'out', name);
+    mkdirSync(path.dirname(file), { recursive: true }); writeFileSync(file, 'x'); utimesSync(file, at, at);
+  }
+  try {
+    const running = [{ type: 'job.started', at: 0, stages: [] }, { type: 'agent.started', agentId: 'visualDirector', at: 50_000 }];
+    assert.deepEqual(progressOf(running, folder, new WorkHistory()).visualDirector, { flow: 2 });
+    writeFileSync(path.join(folder, 'scenes.json'), JSON.stringify({ scenes: [{ id: 1, visual: 'assets/01.png' }] }));
+    assert.deepEqual(progressOf(running, folder, new WorkHistory()).visualDirector, { unit: 'visuals', done: 0, total: 1, flow: 2 });
+  } finally {
+    for (const [name, value] of [['FLOW_MCP_HOME', before.home], ['FLOW_MCP_OUTPUT', before.out]]) if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('the hub learns from a finished agent and tells the screen the next estimate', () => {
   let now = 0;
   const hub = new OfficeHub({ now: () => now });

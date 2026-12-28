@@ -2,6 +2,13 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.39.1
+
+- **Music window opens once:** searching and fetching tracks and effects no longer opens and closes Chrome every time. The window opens minimised, stays in the background until the video has all its music and effects, and then closes. It comes to the front only when you have to sign in.
+- **Flow finishes one channel, then the next:** when two channels make pictures at the same time, the one that began first makes all of its pictures and clips before the other begins. Before, Flow went back and forth between them.
+- **The visuals counter shows what Flow has made:** the card says how many files have come from Flow while they are not in the video yet, instead of only "0/67". The visual director now puts each accepted file in place at once.
+- **A slow Flow page no longer stops a batch** with "did not switch the aspect ratio to 1:1 (it shows 1:1)".
+
 ## 1.39.0
 
 - **A chat from the channel's tab:** in FrameCrew Desktop each channel tab has a small button that opens a chat for that channel.

@@ -104,7 +104,7 @@ Kurulumda ya da sonradan `Ofis ayarları` ile seçilir; `workspace/office.config
 | [Higgsfield](https://higgsfield.ai/mcp) | Görsel, klip | `https://mcp.higgsfield.ai/mcp` adresine özel connector |
 | Canva (Claude Connectors) | Görsel, kapak, başlık kartı | Ayarlar → Connectors → Canva |
 | [Topview](https://topview.ai/mcp) | Görsel, klip | `https://mcp.topview.ai/mcp` adresine özel connector |
-| YouTube Ses Kitaplığı | Müzik, efekt | YouTube hesabınla oturum açık Claude in Chrome |
+| YouTube Ses Kitaplığı | Müzik, efekt | Google Chrome. `npm run music -- open` ayrı bir pencere açar; YouTube'a orada bir kez kendin girersin. Pencere sonra küçültülmüş çalışır, videonun bütün müzik ve efektleri alınana kadar açık kalır, sonra kapanır. YouTube'un koşulları otomatik erişimi kısıtlar: kanallarının olmadığı bir hesap kullan ya da parçayı elle indir |
 | Kendi kitaplığın | Müzik, efekt | Dosyaları `workspace/library/music/` ve `workspace/library/sfx/` klasörlerine koy |
 | Elle | Hepsi | Kendi dosyalarını videonun `audio/`, `assets/` ve `sound/` klasörlerine koy |
 
