@@ -2,6 +2,10 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.36.3
+
+- **Antigravity, first message of a chat:** the office tools appear there only from the second message on. The agent now says so and asks you to write "continue" after about 20 seconds, instead of suggesting a new chat, which did not help.
+
 ## 1.36.2
 
 - **Same character, same object, same place** is now a general rule for every channel: whoever or whatever is seen in more than one shot looks the same in all of them. The visual director lists what comes back before the first picture, fixes each look once, uses reference pictures and makes a picture that differs again.
