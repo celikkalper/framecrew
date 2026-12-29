@@ -137,21 +137,31 @@ async function useCommand(page: Page, command: DirectCommand | null): Promise<vo
   await pause(page, 600);
 }
 
-// The agent's own image model, set to the newest Nano Banana like single images. Best effort: a batch never fails over it.
+// The agent's own image model: the newest Nano Banana like single images (best effort: a batch never fails over that),
+// or the one that was asked for by name, for example when the newest has reached its limit. Then it has to be that one:
+// going on quietly with another model would run into the same limit again. Returns the label of the model asked for.
 // Since 2026-11-21 it is a radio group "Model" inside the "Image defaults" sub-panel (radios "🍌 Nano Banana 2.1" ...).
-async function pickAgentImageModel(page: Page, scope: Locator = page.locator("flow-agent-panel")): Promise<void> {
+export async function pickAgentImageModel(page: Page, scope: Locator = page.locator("flow-agent-panel"), model?: string): Promise<string | undefined> {
+  const wanted = NEWEST_AGENT_MODEL.test(model ?? "") ? undefined : model;
   const group = scope.getByRole("radiogroup", { name: "Model" });
   const radios = group.getByRole("radio");
-  if (!(await radios.first().isVisible().catch(() => false))) return;
+  if (!(await radios.first().isVisible().catch(() => false))) {
+    if (wanted) throw new Error(`Flow's agent settings show no model choice, so "${wanted}" could not be set.`);
+    return;
+  }
   // The radios are bare <input>s named by their <label>: no aria-label, no text of their own, so reading attributes gave
   // empty names and the agent silently stayed on its old model (found 2026-12-08 when Nano Banana 3 arrived). The
   // accessibility snapshot carries the computed names, in the same order as the radios.
   const names = [...(await group.ariaSnapshot()).matchAll(/- radio "((?:[^"\\]|\\.)*)"/g)].map((m) => m[1].replace(/\s+/g, " ").trim());
-  const index = names.length === (await radios.count()) ? newestNanoBanana(names) : -1;
-  if (index < 0 || (await radios.nth(index).isChecked().catch(() => true))) return;
+  const index = names.length !== (await radios.count()) ? -1 : wanted ? namedImageModel(names, wanted) : newestNanoBanana(names);
+  if (index < 0 && wanted) throw new Error(`Flow's agent has no model "${wanted}". Available there: ${names.join(", ")}.`);
+  const label = wanted ? names[index].replace(/^[^\p{L}]+/u, "") : undefined;
+  if (index < 0 || (await radios.nth(index).isChecked().catch(() => !wanted))) return label;
   // A click on the <input> itself times out (its label takes the pointer); the label's own text is what a person clicks.
   await group.getByText(names[index], { exact: true }).first().click({ timeout: 4000 }).catch(() => radios.nth(index).click({ timeout: 2000, force: true }).catch(() => {}));
   await pause(page, 400);
+  if (wanted && !(await radios.nth(index).isChecked().catch(() => false))) throw new Error(`Flow's agent did not switch to ${label}.`);
+  return label;
 }
 
 // The agent settings panel replaces the composer, hiding the Agent button. Back leaves it; since 2026-11-21 the defaults
@@ -501,6 +511,16 @@ export function newestNanoBanana(names: string[]): number {
     if (newer) best = i;
   });
   return best;
+}
+
+// Agent mode's list held 2 Lite, 2.1 and 3 on 2026-12-29. A name counts whole: "Nano Banana 2" is 2 Lite there, not 2.1.
+const NEWEST_AGENT_MODEL = /^\s*(nano banana|latest)?\s*$/i;
+export function namedImageModel(names: string[], model: string): number {
+  const plain = (n: string) => n.replace(/^[^\p{L}]+/u, "").replace(/\s+/g, " ").trim().toLowerCase();
+  const want = plain(model);
+  const all = names.map(plain);
+  const exact = all.indexOf(want);
+  return exact >= 0 ? exact : all.findIndex((n) => n.startsWith(`${want} `));
 }
 
 async function pickModel(page: Page, model: string): Promise<void> {
@@ -2093,7 +2113,8 @@ async function setAgentMode(page: Page, on: boolean): Promise<void> {
 }
 
 // "Never" lets the agent generate without asking; it is switched back to "Always" as soon as the batch ends.
-async function setAgentSettings(page: Page, confirm: "Always" | "Never", imageAspect?: string): Promise<void> {
+async function setAgentSettings(page: Page, confirm: "Always" | "Never", imageAspect?: string, model?: string): Promise<string | undefined> {
+  let label: string | undefined;
   // Scoped to the prompt box: Flow added a second "Settings" button to the top bar ("View settings", seen 2026-10-13),
   // and an unscoped lookup matched both and failed every agent batch.
   // Renamed "Settings" -> "Agent settings" on 2026-11-21; either name works.
@@ -2126,7 +2147,7 @@ async function setAgentSettings(page: Page, confirm: "Always" | "Never", imageAs
       }
       const sub = page.locator("flow-agent-panel, [role=dialog]").filter({ has: page.getByRole("heading", { name: "Image defaults" }) }).first();
       // Model first: on 2.1 a new shape could hide the model choice, as it does in the composer.
-      await pickAgentImageModel(page, sub);
+      label = await pickAgentImageModel(page, sub, model);
       await pickAspect(page, imageAspect, sub);
       const x1 = sub.getByRole("radio", { name: "x1", exact: true }).first();
       if (!(await x1.isChecked().catch(() => false))) await x1.click({ timeout: 4000 }).catch(() => sub.getByText("x1", { exact: true }).first().click({ timeout: 4000 }));
@@ -2140,6 +2161,7 @@ async function setAgentSettings(page: Page, confirm: "Always" | "Never", imageAs
     // Saved or not, never leave the panel covering the composer: the next step needs the Agent button.
     await closeAgentSettings(page);
   }
+  return label;
 }
 
 // "Reuse prompt" on an agent-made tile opens the agent's session panel, which hides the normal composer.
@@ -2514,6 +2536,8 @@ export async function runContinue(job: Job): Promise<string[]> {
   }
 }
 
+const OTHER_MODEL_HINT = 'If the model has reached its limit, stay in Agent mode with another one: the same flow_agent_images call, or flow_retry with the job id, with model "Nano Banana 2.1".';
+
 export async function runAgentBatch(job: Job): Promise<string[]> {
   const state = await getFlowState();
   if (!state.signedIn || !state.inProject) throw new Error(state.hint);
@@ -2532,6 +2556,8 @@ export async function runAgentBatch(job: Job): Promise<string[]> {
   let failedTiles = 0;
   let agentRetries = 0;
   let agentProblem = "";
+  let agentReply = "";
+  let model: string | undefined;
   let collectionProblem = "";
   try {
     // References are uploaded once with readable names (the agent sees them), before Agent mode hides the upload menu.
@@ -2548,7 +2574,7 @@ export async function runAgentBatch(job: Job): Promise<string[]> {
     step(job, "switching Agent mode on");
     await setAgentMode(page, true);
     step(job, "setting the agent to generate without asking");
-    await setAgentSettings(page, "Never", s.aspect_ratio ?? "16:9");
+    model = await setAgentSettings(page, "Never", s.aspect_ratio ?? "16:9", s.model);
     rounds: for (let round = 0; round < 3; round++) {
       const todo = scenes.map((_, i) => i).filter((i) => !done.has(i));
       if (!todo.length) break;
@@ -2564,6 +2590,7 @@ export async function runAgentBatch(job: Job): Promise<string[]> {
         failedTiles = out.failedTiles;
         if (!out.produced) {
           // The agent drew nothing for a whole request: stop asking it, and never quietly switch to one by one.
+          agentReply = out.reply ?? "";
           if (!done.size) agentProblem = `it drew nothing${out.reply ? `; it said: "${out.reply}"` : ""}.`;
           break rounds;
         }
@@ -2590,7 +2617,7 @@ export async function runAgentBatch(job: Job): Promise<string[]> {
   // "I always see you creating one by one"). Stop and say why; the one-by-one route is only for the few scenes a
   // working agent dropped.
   if (agentProblem && !done.size) {
-    throw new Error(`Flow's agent could not run this batch: ${agentProblem} Nothing was made one by one instead.`);
+    throw new Error(`Flow's agent could not run this batch: ${agentProblem} Nothing was made one by one instead. ${OTHER_MODEL_HINT}`);
   }
   if (collectionProblem) {
     throw new Error(
@@ -2635,6 +2662,7 @@ export async function runAgentBatch(job: Job): Promise<string[]> {
         prompt: scenes[i],
         type: "image",
         max_credits: 0,
+        model,
         reference_images: refsFor(i),
         aspect_ratio: s.aspect_ratio,
         download_quality: s.download_quality,
@@ -2661,7 +2689,9 @@ export async function runAgentBatch(job: Job): Promise<string[]> {
   files.sort();
   job.note = [
     // What still needs doing first: the panel shows only the start of a long note.
-    failed.length ? `still failed: scene ${failed.join(", ")} (use Retry)` : "",
+    failed.length ? `still failed: scene ${failed.join(", ")} (use Retry). ${OTHER_MODEL_HINT}` : "",
+    model ? `made with ${model}` : "",
+    agentReply ? `the agent said: "${agentReply.slice(0, 200)}"` : "",
     agentProblem ? `agent mode failed (${agentProblem}), so the images were made one by one` : "",
     agentTimedOut ? "the agent stalled and was stopped" : "",
     `${done.size} of ${scenes.length} scenes came from the agent`,

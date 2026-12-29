@@ -138,7 +138,9 @@ export const shapes = {
     timeout_seconds: z.number().int().min(5).max(900).default(40).describe("An MCP call returns after at most 40 s whatever this says, so call again until finished is true."),
   },
   cancel: { job_id: z.string() },
-  retry: { job_ids: z.array(z.string()).optional().describe("Jobs to re-queue. Default: every failed job of this chat.") },
+  retry: { job_ids: z.array(z.string()).optional().describe("Jobs to re-queue. Default: every failed job of this chat."),
+    model: z.string().min(1).optional().describe("Another image model for the image jobs among them, e.g. 'Nano Banana 2.1' when Nano Banana 3 has reached its limit. An Agent-mode batch stays in Agent mode. Leave it out to keep each job's own model."),
+  },
   assets: { kind: z.enum(["image", "video", "scene"]).optional() },
   download: {
     project: z.string().min(1).describe("Local folder name under the output root."),
@@ -296,6 +298,7 @@ export const shapes = {
     project: z.string().min(1).describe("Folder name for the downloaded images."),
     scenes: z.array(z.string().min(1)).min(1).max(50).describe("One image description per scene, in order."),
     aspect_ratio: z.enum(IMAGE_ASPECTS).default("16:9").describe("Any of Flow's 14 image shapes: 21:9, 16:9, 4:3, 3:2, 5:4, 4:1, 8:1, 9:16, 3:4, 2:3, 4:5, 1:4, 1:8, 1:1."),
+    model: z.string().min(1).optional().describe("Image model of the whole batch, as Flow's agent settings name it: 'Nano Banana 3', 'Nano Banana 2.1' or 'Nano Banana 2 Lite'. Leave it out for the newest. When the newest has reached its limit, call this again with 'Nano Banana 2.1' instead of going over to flow_generate."),
     download_quality: z.enum(["original", "upscaled"]).optional(),
     references: z
       .array(
@@ -632,7 +635,7 @@ export class LocalCore implements Core {
     return jobView(job);
   }
 
-  async retry({ job_ids }: Args<"retry">) {
+  async retry({ job_ids, model }: Args<"retry">) {
     const ids = job_ids ?? this.queue.mine().filter((j) => j.status === "failed" || j.failed_scenes?.length).map((j) => j.id);
     const jobs: Job[] = [];
     for (const id of ids) {
@@ -648,6 +651,7 @@ export class LocalCore implements Core {
         jobs.push(
           this.queue.add({
             ...p,
+            model: model ?? p.model,
             prompt: `Agent batch: ${pick.length} failed image(s) again`,
             agent_scenes: pick.map((i) => p.agent_scenes![i]),
             agent_numbers: pick.map((i) => numbers[i]),
@@ -657,6 +661,7 @@ export class LocalCore implements Core {
         );
         continue;
       }
+      if (model && p?.type === "image" && (job?.status === "failed" || job?.status === "cancelled")) p.model = model;
       const again = this.queue.retry(id);
       if (again) jobs.push(again);
     }
@@ -728,7 +733,7 @@ export class LocalCore implements Core {
     return `${prefix}-${String(Math.max(0, ...onDisk, ...queued) + 1).padStart(2, "0")}`;
   }
 
-  async agent({ project, scenes, aspect_ratio, download_quality, references, scene_references }: Args<"agent">) {
+  async agent({ project, scenes, aspect_ratio, model, download_quality, references, scene_references }: Args<"agent">) {
     const output_dir = projectDir(project);
     if (scene_references && scene_references.length !== scenes.length) {
       throw new Error(`scene_references has ${scene_references.length} entries for ${scenes.length} scenes; give one list per scene (empty for none).`);
@@ -745,6 +750,7 @@ export class LocalCore implements Core {
       prompt: `Agent batch: ${scenes.length} images`,
       type: "image",
       max_credits: 0,
+      model,
       aspect_ratio,
       download_quality,
       agent_scenes: scenes,

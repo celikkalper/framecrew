@@ -12,7 +12,7 @@ process.env.FLOW_MCP_OUTPUT = join(scratch, "out");
 after(() => rmSync(scratch, { recursive: true, force: true }));
 
 const { inEnglish } = await import("../dist/chrome.js");
-const { CLASSIC_ASPECTS, IMAGE_ASPECTS, QUOTE_LINK, extensionOf, matchScenes, newestNanoBanana } = await import("../dist/flow.js");
+const { CLASSIC_ASPECTS, IMAGE_ASPECTS, QUOTE_LINK, extensionOf, matchScenes, namedImageModel, newestNanoBanana } = await import("../dist/flow.js");
 const { alignText } = await import("../dist/captions.js");
 const { LocalCore, shapes } = await import("../dist/core.js");
 const { z } = await import("zod");
@@ -24,6 +24,14 @@ describe("inEnglish", () => {
   test("replaces another language", () => {
     assert.equal(inEnglish("https://flow.google.com/?hl=es"), "https://flow.google.com/?hl=en");
   });
+});
+
+describe("namedImageModel", () => {
+  // Agent mode's own list, 2026-12-29.
+  const list = ["🍌 Nano Banana 2 Lite", "🍌 Nano Banana 2.1", "🍌 Nano Banana 3"];
+  for (const [name, index] of [["Nano Banana 3", 2], ["nano banana 2.1", 1], ["Nano Banana 2 Lite", 0], ["Nano Banana 2", 0], ["🍌 Nano Banana 2.1", 1], ["Nano Banana 4", -1]]) {
+    test(`finds ${name}`, () => assert.equal(namedImageModel(list, name), index));
+  }
 });
 
 describe("newestNanoBanana", () => {
@@ -140,6 +148,30 @@ describe("generate refuses impossible requests before queueing anything", () => 
     refuse([{ type: "image", prompt: "a", aspect_ratio: "4:5", model: "Nano Banana Pro" }], /come only from Nano Banana 3/));
   test("chain_previous on the first scene", () => refuse([{ type: "video", prompt: "a", chain_previous: true }], /chain_previous needs a preceding video scene/));
   test("an unknown technique", () => refuse([{ type: "image", prompt: "a", technique: "no-such-thing" }], /Unknown technique/));
+});
+
+describe("the image model of an Agent-mode batch", () => {
+  const fresh = () => {
+    const core = new LocalCore();
+    core.queue.work = async () => {}; // nothing is made here
+    return core;
+  };
+  const batch = (extra) => z.object(shapes.agent).parse({ project: "unit", scenes: ["a", "b", "c"], ...extra });
+  test("goes with the job, and without one the newest is used", async () => {
+    const core = fresh();
+    await core.agent(batch({ model: "Nano Banana 2.1" }));
+    await core.agent(batch());
+    assert.deepEqual(core.queue.list().map((j) => j.params.model), ["Nano Banana 2.1", undefined]);
+  });
+  test("a retry with another model stays an Agent-mode batch, for a whole job and for some of its scenes", async () => {
+    const core = fresh();
+    const [{ jobs: [whole] }, { jobs: [part] }] = [await core.agent(batch()), await core.agent(batch())];
+    core.queue.get(whole.id).status = "failed";
+    Object.assign(core.queue.get(part.id), { status: "done", failed_scenes: [core.queue.get(part.id).params.file_stem.match(/\d+/)[0] * 1 + 1] });
+    const { jobs } = await core.retry({ job_ids: [whole.id, part.id], model: "Nano Banana 2.1" });
+    const params = jobs.map((j) => core.queue.get(j.id).params);
+    assert.deepEqual(params.map((p) => [p.model, p.agent_scenes]), [["Nano Banana 2.1", ["a", "b", "c"]], ["Nano Banana 2.1", ["b"]]]);
+  });
 });
 
 describe("credit cap", () => {

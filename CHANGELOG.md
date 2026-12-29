@@ -2,6 +2,10 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.41.1
+
+- **Agent mode stays on after a change of model:** when Nano Banana 3 has reached its limit and the work goes on with 2.1, Flow makes the pictures together in Agent mode as before. Until now the model could not be chosen there, so the agents went over to making them one by one.
+
 ## 1.41.0
 
 - **Palettes and fonts:** the office screen has nine palettes, each for day and night, and a choice of fifteen fonts, Montserrat among them, behind the new Appearance button.
