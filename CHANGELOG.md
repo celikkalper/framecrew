@@ -2,6 +2,14 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.40.0
+
+- **The size is chosen when the draft is approved:** the card with the draft offers 1080p, 2K and 4K for the final render, all at 30 frames a second. The draft is 720p.
+- **No final render without that approval:** the render itself refuses to start, and a new draft has to be approved anew.
+- **The draft goes by itself:** once the final render is done and has no fault, `video-draft.mp4` is deleted. Until now it stayed until the video was public.
+- **Single lost frames are found (black, or a wrong picture for a moment):** the measurement after a render looks at every frame. Before it looked at 12 a second and only counted black of half a second or more.
+- **A ready-made transition ends when it is over:** the picture after it was drawn through the graphics layer for the rest of the shot. That made renders slower and is where black single frames were seen.
+
 ## 1.39.1
 
 - **Music window opens once:** searching and fetching tracks and effects no longer opens and closes Chrome every time. The window opens minimised, stays in the background until the video has all its music and effects, and then closes. It comes to the front only when you have to sign in.

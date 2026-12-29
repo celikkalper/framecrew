@@ -50,7 +50,7 @@ export function ApprovalCard({ approval, jobTitle, silent, onDecide }: ApprovalC
         : <p className="mt-1.5 text-[13px] wrap-anywhere whitespace-pre-wrap text-muted-foreground">{formatted(approval.body)}</p>}
 
       {approval.options && (
-        <RadioGroup className="mt-3 gap-2" aria-label={s.ideas} value={optionId} onValueChange={setOptionId}>
+        <RadioGroup className="mt-3 gap-2" aria-label={approval.kind === 'video' ? s.renderSize : s.ideas} value={optionId} onValueChange={setOptionId}>
           {approval.options.map((option) => (
             <label key={option.id} className={approvalOptionClass}>
               <RadioGroupItem value={option.id} />
@@ -75,7 +75,7 @@ export function ApprovalCard({ approval, jobTitle, silent, onDecide }: ApprovalC
         </form>
       ) : (
         <Actions className={decision}>
-          <Button variant="default" onClick={() => onDecide({ approved: true, optionId })}>{approval.kind === 'upload' && approval.options?.length ? s.approveChoice : (s.approveText[approval.kind] ?? s.approve)}</Button>
+          <Button variant="default" onClick={() => onDecide({ approved: true, optionId })}>{approval.kind === 'video' && approval.options?.length ? s.approveDraft : approval.kind === 'upload' && approval.options?.length ? s.approveChoice : (s.approveText[approval.kind] ?? s.approve)}</Button>
           {approval.kind !== 'upload' && <Button onClick={() => setReturning(true)}>{s.sendBack}</Button>}
         </Actions>
       )}

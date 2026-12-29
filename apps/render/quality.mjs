@@ -102,6 +102,33 @@ export function measureFrames(frames, limit = limits) {
   return { black, still, flashAt, hookChange: hookSteps.length ? Math.max(...hookSteps) : 0, steps };
 }
 
+/**
+ * Moments where the render lost the picture: for one to three frames most of it is black, or another picture stands there, and then it
+ * goes on as before. Writing on top stays visible in such a frame, so its brightness alone says little. A fade gets dark step by step and
+ * is not counted. Needs every frame: at SAMPLE_FPS most of them fall between two samples. Returns the index of the first frame of each.
+ */
+export function lostFrames(frames) {
+  const change = (a, b) => { let sum = 0; for (let i = 0; i < a.length; i += 1) sum += Math.abs(a[i] - b[i]); return sum / a.length; };
+  // The part of a frame that is black although there was a picture right before and is one right after.
+  const gone = (frame, before, after) => frame.reduce((count, value, i) => count + (value < 4 && before[i] >= 24 && after[i] >= 24 ? 1 : 0), 0) / frame.length;
+  const lost = [];
+  let back = -1; // where the picture came back last: the step into that frame says nothing
+  for (let index = 1; index < frames.length - 1; index += 1) {
+    const before = frames[index - 1];
+    const step = change(before, frames[index]);
+    if (step < 12) continue;
+    // Another picture comes at once. In a fade the step before was about as large.
+    const sudden = index === 1 || index - 1 === back || step >= 2 * change(frames[index - 2], before);
+    for (let end = index + 1; end <= index + 3 && end < frames.length; end += 1) {
+      const between = frames.slice(index, end);
+      const after = frames[end];
+      const away = Math.min(...between.map((frame) => Math.min(change(frame, before), change(frame, after))));
+      if ((gone(frames[index], before, after) >= 0.3 && between.every((frame) => gone(frame, before, after) >= 0.1)) || (sudden && away >= 12 && away >= 3 * change(before, after))) { lost.push(index); back = end; index = end; break; }
+    }
+  }
+  return lost;
+}
+
 /** Scene times from the caption file the render writes. */
 export function readSceneTimes(srt) {
   const seconds = (stamp) => { const [h, m, s] = stamp.replace(',', '.').split(':').map(Number); return h * 3600 + m * 60 + s; };
@@ -130,6 +157,8 @@ async function loudnessPass(file, filter) {
 }
 const parseLoudness = (log) => { const block = log.match(/\{[^{}]*"input_i"[^{}]*\}/); return block ? JSON.parse(block[0]) : null; };
 
+const rate = (value = '') => { const [frames, seconds = 1] = value.split('/').map(Number); return frames / seconds || 0; };
+
 export async function probe(file) {
   await loadFfmpeg();
   const { stdout } = await ff('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', file]);
@@ -137,7 +166,7 @@ export async function probe(file) {
   const video = info.streams.find((stream) => stream.codec_type === 'video');
   const audio = info.streams.find((stream) => stream.codec_type === 'audio');
   const total = Number(info.format?.duration) || 0;
-  return { width: video?.width, height: video?.height, video: Number(video?.duration) || total, audio: audio ? Number(audio.duration) || total : 0, hasAudio: Boolean(audio) };
+  return { width: video?.width, height: video?.height, fps: rate(video?.avg_frame_rate) || rate(video?.r_frame_rate) || 30, video: Number(video?.duration) || total, audio: audio ? Number(audio.duration) || total : 0, hasAudio: Boolean(audio) };
 }
 
 /** Loudness and the number of longer silences of a file. */
@@ -284,6 +313,12 @@ export async function checkVideo(videoDir, { draft = false, targetLoudness = DEF
   for (const { start, end } of picture.still) if (start < endFrom - 1 && !inIntro(start, end)) add('WARN', 'still', start, msg(`Görüntü ${(end - start).toFixed(1)} saniye hiç değişmiyor.`, `Nothing in the picture changes for ${(end - start).toFixed(1)} seconds.`));
   if (picture.flashAt !== null && !inIntro(picture.flashAt, picture.flashAt)) add('FAIL', 'flash', picture.flashAt, msg('Saniyede 3\'ten fazla parlama var (ışığa duyarlı izleyiciler için riskli).', 'More than 3 flashes in a second (a risk for photosensitive viewers).'));
   if (picture.hookChange < limits.hookStep) add('WARN', 'hook', 0, msg('İlk 2 saniyede görüntü neredeyse hiç hareket etmiyor.', 'The picture hardly moves in the first 2 seconds.'));
+
+  const small = [];
+  await eachFrame(file, { fps: info.fps, width: 16, height: 9, pixelFormat: 'gray' }, (frame) => small.push(Uint8Array.from(frame)));
+  const lost = lostFrames(small).map((index) => index / info.fps).filter((at) => !inIntro(at, at));
+  // Another render loses other frames: in a draft that is no reason to begin again.
+  if (lost.length) add(draft ? 'INFO' : 'FAIL', 'lostFrame', lost[0], msg(`${lost.length} yerde görüntü bir anlığına kayboluyor (siyah ya da yanlış resim): ${lost.slice(0, 12).map(clock).join(', ')}. Render sırasında kaybolan kareler; videoyu yeniden render et.`, `The picture is lost for a moment (black or a wrong picture) in ${lost.length} place(s): ${lost.slice(0, 12).map(clock).join(', ')}. The render lost them; render the video again.`));
 
   // Rhythm and repeated pictures
   if (isMetronome(times)) add('WARN', 'rhythm', null, msg('Bütün sahneler neredeyse aynı uzunlukta; kurgu metronom gibi hissettirir.', 'All scenes are nearly the same length; the edit feels like a metronome.'));

@@ -16,6 +16,7 @@ import { channelsDir, listChannels } from './channels.js';
 import { applyModelToAgentFile, platformIds as platforms, toPlatform } from './platforms.js';
 import { listMedia } from './mediaList.js';
 import { releaseMedia, serveMedia, toMediaPath } from './media.js';
+import { draftShown, noteDraftDecision, QUALITIES, qualityOptions } from './renderApproval.js';
 import { createPromptLibrary } from './prompts.js';
 import { readRules, saveRules } from './rules.js';
 import { chooseVault, readVault } from '../../../scripts/notes.mjs';
@@ -329,13 +330,21 @@ export function createOfficeServer(source, { configFile = defaultConfigFile, age
           id: text(option?.id, 60) || `option-${index + 1}`, title: text(option?.title, 160), reason: text(option?.reason, 400),
         })) : undefined;
         const requested = Array.isArray(body.media) ? body.media.slice(0, 12) : [];
-        const media = requested.map((file) => toMediaPath(file)).filter(Boolean);
-        const { store } = hub.forCaller(caller(request, body.jobId));
+        const media = requested.map((file) => toMediaPath(file, channelsRoot)).filter(Boolean);
+        const job = hub.forCaller(caller(request, body.jobId));
+        const { store } = job;
         const stageId = text(body.stageId, 60);
         const kind = text(body.kind, 30) || 'plan';
+        // A video card without its video: show the draft of the job, so that nobody approves what they have not seen.
+        if (kind === 'video' && stageId === 'videoApproval' && hub.folder(job) && !media.some((file) => /\.mp4$/i.test(file))) {
+          const draft = toMediaPath(path.resolve(projectRoot, hub.folder(job), 'output', 'video-draft.mp4'), channelsRoot);
+          if (draft) media.unshift(draft);
+        }
         const auto = autoApproves(configFile) && mayPassAlone({ kind, stageId });
         const approval = store.requestApproval({
-          stageId, kind, auto, title: text(body.title, 160) || 'Your approval is needed', body: text(body.body, 200_000), options, media,
+          stageId, kind, auto, title: text(body.title, 160) || 'Your approval is needed', body: text(body.body, 200_000), media,
+          // The draft of a video: whoever approves it also picks the size of the final render.
+          options: draftShown({ kind, media }, channelsRoot) ? qualityOptions(readConfig(configFile).language) : options,
         });
         if (auto) store.decide(approval.id, { approved: true, optionId: approval.options?.[0]?.id }, { auto: true });
         return send(response, 200, { id: approval.id, media, missingMedia: requested.length - media.length }, origin);
@@ -366,7 +375,13 @@ export function createOfficeServer(source, { configFile = defaultConfigFile, age
       }
       const decideMatch = url.pathname.match(/^\/approvals\/([\w-]+)\/decision$/);
       if (request.method === 'POST' && decideMatch) {
-        const decided = (hub.withApproval(decideMatch[1]) ?? hub.lobby).store.decide(decideMatch[1], await readJson(request), { inChat: Boolean(request.headers['x-office-client']) });
+        const { store } = hub.withApproval(decideMatch[1]) ?? hub.lobby;
+        const asked = store.events.find((event) => event.type === 'approval.requested' && event.approval.id === decideMatch[1]);
+        const videoDir = asked && draftShown(asked.approval, channelsRoot);
+        const decision = await readJson(request);
+        if (videoDir && decision?.approved && !Object.hasOwn(QUALITIES, decision.optionId ?? '')) return send(response, 400, { error: 'optionId is missing: ask the user for the size of the final render (1080p, 2k or 4k)' }, origin);
+        const decided = store.decide(decideMatch[1], decision, { inChat: Boolean(request.headers['x-office-client']) });
+        if (decided && videoDir) noteDraftDecision(videoDir, decision, asked.at);
         return send(response, decided ? 200 : 409, decided ? { ok: true } : { error: 'This approval was already decided or does not exist' }, origin);
       }
       return send(response, 404, { error: 'Not found' }, origin);

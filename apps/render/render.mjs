@@ -1,5 +1,7 @@
 // Usage: npm run render -- <video folder> [--draft] [--gpu] [--fast] [--no-cache]
-//   --draft     half size, faster encoding, written as output/video-draft.mp4 (for checking; the final render is done once at the end)
+//   --draft     720p, faster encoding, written as output/video-draft.mp4: the user watches it and approves it on its card
+//   (without)   the final render. Only after that approval, in the size chosen on the card: 1080p, 2K or 4K (apps/server/src/renderApproval.js)
+//   --approved=1080p|2k|4k  the user approved the draft in the chat while the office was closed; refused while it is open
 //   --gpu       the graphics card draws the frames and encodes the video (faster where it works; try it once; or "render": { "gpu": true } in office.config.json)
 //   --fast      normal priority (the computer is slower to use meanwhile, the render a little faster)
 //   --allow-visuals  final render although the check of the visuals failed (only when the user wants it so)
@@ -19,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { msg } from '../../scripts/lang.mjs';
 import { nameFinalVideo } from '../server/src/finalVideo.js';
 import { readPorts } from '../server/src/ports.js';
+import { approvedQuality, DRAFT_SCALE, forgetDraftApproval, QUALITIES, removeDraft } from '../server/src/renderApproval.js';
 import { captionLines, writeSrt } from './captions.mjs';
 import { buildInputProps } from './inputProps.mjs';
 import { readCuts } from './transitions.mjs';
@@ -59,6 +62,16 @@ process.on('uncaughtException', async (error) => {
 const clock = (seconds) => (seconds >= 60 ? `${Math.floor(seconds / 60)}m ${Math.round(seconds % 60)}s` : `${Math.round(seconds)}s`);
 
 if (!videoArg || !existsSync(path.join(videoDir, 'scenes.json'))) fail(`scenes.json not found: ${videoDir}`);
+// No final render before the user has approved the draft. With the office closed there is no card: then the chat's word counts.
+const inChat = args.find((arg) => arg.startsWith('--approved='))?.slice('--approved='.length).toLowerCase();
+const officeOpen = () => fetch(`${officeUrl}/config`, { signal: AbortSignal.timeout(2000) }).then(({ ok }) => ok, () => false);
+const quality = draft ? null : approvedQuality(videoDir) ?? (Object.hasOwn(QUALITIES, inChat ?? '') && !await officeOpen() ? inChat : null);
+if (!draft && !quality) {
+  fail(msg('Son render başlamadı: taslağı henüz kullanıcı onaylamadı. Önce --draft ile taslağı üret, "video" türünde onay kartında göster (media: output/video-draft.mp4) ve kararı bekle; boyutu (1080p, 2K, 4K) kullanıcı kartta seçer.',
+    'The final render did not start: the user has not approved the draft yet. Make the draft with --draft, show it on an approval card of kind "video" (media: output/video-draft.mp4) and wait for the decision; the user picks the size (1080p, 2K, 4K) on the card.'));
+}
+// A new draft has to be approved anew.
+if (draft) forgetDraftApproval(videoDir);
 // Several jobs may want to render at once: they take turns.
 let toldToWait = false;
 await waitForTurn(path.join(here, '.cache', 'render.lock'), videoLabel, { onWait: (other) => {
@@ -71,7 +84,7 @@ const plan = JSON.parse(readFileSync(path.join(videoDir, 'scenes.json'), 'utf8')
 /** A mistake in the user's files: one sentence on the screen and in the console, no stack. */
 const orFail = async (work) => { try { return await work(); } catch (error) { const message = fitMessage(error.message); await report({ phase: 'failed', percent: 0, message }); return fail(message); } };
 const look = await orFail(() => readLook(videoDir, plan));
-const fps = 30;
+const fps = 30; // for every size: 2K and 4K are never made with fewer
 // Repeated, looped or reversed pictures are found before the long part of the work. A draft is made all the same, to be looked at.
 report({ phase: 'bundle', percent: 0 });
 const visualCheck = await checkVisuals(videoDir);
@@ -143,7 +156,7 @@ if (findings.some(({ level }) => level === 'FAIL') && !draft && !args.includes('
   await report({ phase: 'failed', percent: 0, message });
   fail(message);
 }
-console.log(`${scenes.length} scenes, ${(spokenFrames / fps).toFixed(1)} seconds${endScreen ? ` and an end screen of ${endSeconds} seconds from ${clock(spokenFrames / fps)}` : ''}. Rendering...`);
+console.log(`${scenes.length} scenes, ${(spokenFrames / fps).toFixed(1)} seconds${endScreen ? ` and an end screen of ${endSeconds} seconds from ${clock(spokenFrames / fps)}` : ''}, ${draft ? '720p' : quality}, ${fps} fps. Rendering...`);
 
 // Render settings from workspace/office.config.json: { "render": { "cores": 4, "gpu": true, "priority": "low" } }.
 // By default half of the cores are used and the render runs at low priority, so the computer stays usable:
@@ -197,12 +210,13 @@ let smoothedRate = 0; // seconds per percent, averaged so the estimate does not 
 const gpuFailedFile = path.join(cacheRoot, 'gpu-failed');
 const run = (gpu) => renderMedia({
   composition, serveUrl, codec: 'h264', outputLocation, inputProps,
-  browserExecutable, concurrency,
+  // The edit is always drawn 1080 high and enlarged as a whole, so nothing moves between the draft and the final video.
+  browserExecutable, concurrency, timeoutInMilliseconds: 120_000, scale: draft ? DRAFT_SCALE : QUALITIES[quality],
   // With the graphics card on, it encodes the video and Chrome draws the frames on it too (ANGLE).
   hardwareAcceleration: gpu ? 'if-possible' : 'disable',
   ...(gpu ? { chromiumOptions: { gl: 'angle' } } : {}),
   // x264Preset only applies to the processor's encoder.
-  ...(draft ? { scale: 0.5, jpegQuality: 70, ...(gpu ? {} : { x264Preset: 'veryfast' }) } : {}),
+  ...(draft ? { jpegQuality: 70, ...(gpu ? {} : { x264Preset: 'veryfast' }) } : {}),
   onProgress: ({ progress }) => {
     const percent = Math.floor(progress * 100);
     const elapsed = (Date.now() - renderStartedAt) / 1000;
@@ -273,6 +287,7 @@ try {
   const check = await checkVideo(videoDir, { draft, targetLoudness });
   console.log(`Measured: ${check.verdict}, ${check.findings.length} finding(s). See output/check/report.md`);
   for (const { level, id, at, text } of check.findings) console.log(`  ${level} [${id}]${at === undefined ? '' : ` ${at}s`} ${text}`);
+  if (!draft && check.verdict !== 'FAIL' && removeDraft(videoDir)) console.log('The approved draft was removed; the finished video stays.');
 } catch (error) { console.log(`The video could not be measured (${String(error.message).split('\n')[0].slice(0, 160)}).`); }
 console.log(`Done in ${Math.round((Date.now() - startedAt) / 1000)}s: ${doneFile}`);
 await report({ phase: 'done', percent: 100, elapsedSeconds: (Date.now() - startedAt) / 1000 });

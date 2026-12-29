@@ -48,9 +48,12 @@ export function Change({ transition, before, durationInFrames, children }: { tra
   const frame = useCurrentFrame();
   const { durationInFrames: frames, name } = transition;
   const easing = EVEN.has(name.split('/')[1]!) ? Easing.bezier(0.65, 0, 0.35, 1) : undefined;
+  // Once it is over the new picture stands by itself. Left inside, it goes on being drawn through a WebGL canvas for the rest of the
+  // shot, and a busy computer lost single frames of that: black flashes seconds after the transition (2026-12-29, 150 in one video).
+  if (frame >= frames) return <AbsoluteFill>{children}</AbsoluteFill>;
   return (
     // The old picture still lies underneath: without a ground it would show through where a transition leaves the frame empty.
-    <AbsoluteFill style={frame < frames ? { background: '#000' } : undefined}>
+    <AbsoluteFill style={{ background: '#000' }}>
       <TransitionSeries layout="none">
         <TransitionSeries.Sequence durationInFrames={frames}>{before}</TransitionSeries.Sequence>
         <TransitionSeries.Transition presentation={presentationOf(transition, { width, height })} timing={linearTiming({ durationInFrames: frames, easing })} />

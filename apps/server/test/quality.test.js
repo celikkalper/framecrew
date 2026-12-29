@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { checkWords, figures, paragraphs } from '../../../scripts/words.mjs';
-import { SAMPLE_FPS, encodePng, isMetronome, measureFrames, readSceneTimes } from '../../render/quality.mjs';
+import { SAMPLE_FPS, encodePng, isMetronome, measureFrames, readSceneTimes, lostFrames } from '../../render/quality.mjs';
 
 const frame = (value) => new Uint8Array(64 * 36).fill(value);
 const ids = (findings) => findings.map(({ level, id }) => `${level} ${id}`);
@@ -48,4 +48,18 @@ test('the contact sheet is a valid PNG', () => {
   const png = encodePng(Buffer.alloc(2 * 2 * 3, 255), 2, 2);
   assert.equal(png.subarray(1, 4).toString(), 'PNG');
   assert.equal(png.readUInt32BE(16), 2);
+});
+
+test('a picture lost for a moment is found, also under writing; cuts, fades and black on purpose are not', () => {
+  const plain = (value) => new Uint8Array(20).fill(value);
+  const written = (value) => { const frame = plain(value); frame.fill(200, 0, 5); return frame; };
+  const [a, b, black] = [plain(90), plain(160), plain(0)];
+  assert.deepEqual(lostFrames([a, black, a, a, black, black, a]), [1, 4]);
+  assert.deepEqual(lostFrames([written(90), written(0), written(90)]), [1], 'the writing on top stays');
+  assert.deepEqual(lostFrames([a, b, a, a]), [1], 'another picture for one frame');
+  assert.deepEqual(lostFrames([a, black, b, b]), [1], 'black exactly at a cut');
+  assert.deepEqual(lostFrames([a, a, b, b, a, a, a]).length, 1, 'two frames are too short for a shot');
+  assert.deepEqual(lostFrames([a, a, b, b, b, b, a, a]), [], 'cuts');
+  assert.deepEqual(lostFrames([90, 70, 50, 30, 10, 0, 10, 30, 50, 70, 90].map(plain)), [], 'a fade through black');
+  assert.deepEqual(lostFrames([a, black, black, black, black, black, a]), [], 'black on purpose, the other check counts it');
 });

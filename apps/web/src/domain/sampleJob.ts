@@ -155,7 +155,7 @@ const videoStages = (): Stage[] => [
   {
     kind: 'work', id: 'edit', label: L('Kurgu ve kapak', 'Edit and thumbnail'), departmentIds: ['production', 'design'],
     tasks: [
-      { agentId: 'editor', task: L('Videoyu birleştiriyor', 'Assembling the video'), notes: [L('Görüntü ve ses eşlendi', 'Matched picture and sound'), L('Altyazı ekleniyor', 'Adding captions')], output: L('Video hazır: output/video.mp4', 'Video ready: output/video.mp4') },
+      { agentId: 'editor', task: L('Videoyu birleştiriyor', 'Assembling the video'), notes: [L('Görüntü ve ses eşlendi', 'Matched picture and sound'), L('Altyazı ekleniyor', 'Adding captions')], output: L('Taslak hazır: output/video-draft.mp4', 'Draft ready: output/video-draft.mp4') },
       { agentId: 'coverDesigner', task: L('Üç kapak taslağı hazırlıyor', 'Preparing three thumbnail drafts'), notes: [L('Kısa yazı, tek nesne', 'Short text, one object')], output: L('3 kapak taslağı hazır.', '3 thumbnail drafts ready.') },
     ],
   },
@@ -169,7 +169,7 @@ const videoStages = (): Stage[] => [
   },
   {
     kind: 'approval', id: 'videoApproval', label: L('3. onay', 'Approval 3'), approvalKind: 'video',
-    title: L('Video yayına hazır mı?', 'Is the video ready to publish?'), body: L('Kalite kontrol GEÇER verdi. Gerçek işte bitmiş video burada oynar.', 'Quality check gave a PASS. In a real job the finished video plays here.'),
+    title: L('Taslak onaylansın mı?', 'Approve the draft?'), body: L('Kalite kontrol GEÇER verdi. Gerçek işte taslak burada oynar, son render boyutu da burada seçilir.', 'Quality check gave a PASS. In a real job the draft plays here, and the size of the final render is chosen here.'),
     reworkTo: { stageId: 'edit', agentIds: ['editor', 'coverDesigner'] },
   },
   {

@@ -213,7 +213,7 @@ server.registerTool('office_request_approval', {
     options: z.array(z.object({ id: z.string(), title: z.string(), reason: z.string() })).max(8).optional()
       .describe('For choices, e.g. three video ideas'),
     media: z.array(z.string()).max(12).optional()
-      .describe('Files to show on screen (under workspace/channels): finished video, thumbnails. Relative to the project root or absolute.'),
+      .describe('Files to show on screen (under workspace/channels): finished video, thumbnails. Relative to the project root or absolute. With output/video-draft.mp4 the card offers the sizes of the final render by itself.'),
   },
 }, (input, extra) => guarded(async () => {
   const { id, missingMedia } = await call('/approvals', input);
@@ -236,11 +236,12 @@ server.registerTool('office_resolve_approval', {
   const ids = approvalId ? [approvalId] : (await call(`/approvals/pending${query({ jobId })}`, null, 'GET')).approvals.map((item) => item.id);
   if (!ids.length) return 'No approval was waiting on the office screen.';
   const closed = [];
+  let why = '';
   for (const id of ids) {
-    const done = await call(`/approvals/${id}/decision`, { approved, ...(optionId ? { optionId } : {}), ...(note ? { note } : {}) }).catch(() => null);
+    const done = await call(`/approvals/${id}/decision`, { approved, ...(optionId ? { optionId } : {}), ...(note ? { note } : {}) }).catch((error) => { if (/optionId/.test(error.message)) why = error.message; return null; });
     if (done?.ok) closed.push(id);
   }
-  return closed.length ? `Closed ${closed.length} approval card(s) on the office screen.` : 'The approval was already decided or no longer exists.';
+  return closed.length ? `Closed ${closed.length} approval card(s) on the office screen.` : why || 'The approval was already decided or no longer exists.';
 }));
 
 server.registerTool('office_wait_approval', {
