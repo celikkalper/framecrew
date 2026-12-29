@@ -28,7 +28,7 @@ export function formatted(text: string): ReactNode[] {
 }
 
 /** The buttons stay in sight while a long script or a list of pictures scrolls. */
-const decision = 'lg:sticky bottom-0 z-10 -mx-4 -mb-4 rounded-b-[12px] bg-card px-4 pt-2 pb-4 max-lg:grid max-lg:*:w-full max-lg:*:h-11';
+const decision = 'lg:sticky bottom-0 z-10 -mx-4 -mb-4 rounded-b-lg bg-card px-4 pt-2 pb-4 max-lg:grid max-lg:*:w-full max-lg:*:h-11';
 
 export const WaitingBadge = () => <span className="inline-flex flex-none items-center gap-1 rounded-sm border border-primary bg-primary-soft px-2 py-0.5 text-xs font-medium whitespace-nowrap text-primary-ink"><BellRing className="size-3" aria-hidden="true" />{t().waitingForYou}</span>;
 

@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { Box, CalendarDays, ChartLine, LayoutGrid, Moon, SlidersHorizontal, Sun } from 'lucide-react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { Box, CalendarDays, ChartLine, LayoutGrid, Moon, Palette, SlidersHorizontal, Sun } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { TabsContent } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
@@ -26,6 +26,9 @@ import { livePromptStore, localPromptStore, type PromptState } from './prompts/p
 import { Actions, Hint, Notice, Panel, Segmented, Tabbed, Title } from './ui/kit';
 import { DepartmentList, Feed, SimpleOffice, StageStrip } from './ui/Panels';
 import { Logo } from './ui/Logo';
+import { LookPicker } from './ui/LookPicker';
+import { wear } from './looks';
+import { useLook } from './useLook';
 import { WorkBar } from './ui/WorkBar';
 import { getLang, setLang, type Lang } from './i18n/lang';
 import { t } from './i18n/strings';
@@ -159,6 +162,8 @@ export function App() {
   const narrow = useNarrow();
   const [showUpdate, setShowUpdate] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [choosingLook, setChoosingLook] = useState(false);
+  const look = useLook();
   /** Brings the panel into view: it scrolls on its own beside the scene, with the page on small screens. */
   const showPanel = () => {
     if (matchMedia(narrowQuery).matches) requestAnimationFrame(() => panel.current?.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' }));
@@ -168,7 +173,7 @@ export function App() {
 
   useEffect(() => () => runner.stop(), [runner]);
   useEffect(() => { promptStore.load().then(setPrompts).catch(() => {}); }, [live]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { document.documentElement.dataset.time = time; }, [time]);
+  useLayoutEffect(() => { document.documentElement.dataset.time = time; wear(document.documentElement.style, look, time); }, [time, look]);
   useEffect(() => { if (live && liveOffice.jobTitle && !liveOffice.jobFinished) setTab('feed'); }, [live, liveOffice.jobKind, liveOffice.jobFinished]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!office.approval) return;
@@ -226,12 +231,15 @@ export function App() {
               {prompts.activeId && <span className="size-2 rounded-full bg-[#2fa583]" aria-label={s.promptChosen} />}
             </Button>
             <Button size="icon-sm" title={time === 'day' ? s.toNight : s.toDay} aria-label={time === 'day' ? s.toNight : s.toDay} onClick={() => setTime(time === 'day' ? 'night' : 'day')}>{time === 'day' ? <Moon /> : <Sun />}</Button>
+            {/* The desktop app has this in its own settings. */}
+            <Button size="icon-sm" className="in-data-desktop:hidden" title={s.look} aria-label={s.look} onClick={() => setChoosingLook(true)}><Palette /></Button>
             {has3d && <Button size="icon-sm" title={simple ? s.view3d : s.viewSimple} aria-label={simple ? s.view3d : s.viewSimple} onClick={() => setSimple(!simple)}>{simple ? <Box /> : <LayoutGrid />}</Button>}
             <Segmented label={s.languageLabel} value={lang} onChange={changeLang} options={[['tr', 'TR'], ['en', 'EN']] as const} />
             <a className="px-1 py-2 text-xs font-semibold opacity-80 hover:underline hover:opacity-100" href={`https://github.com/celikkalper/framecrew/releases/tag/v${__APP_VERSION__}`} target="_blank" rel="noreferrer" title={s.versionHint}>{s.officeVersion(__APP_VERSION__)}</a>
             {live && liveAll.news.newVersion && <Button id="new-version" variant="strong" onClick={() => { setShowUpdate(true); setSelected(null); setView('office'); setMenuOpen(false); showPanel(); }}>{s.newVersion(liveAll.news.newVersion)}</Button>}
           </div>
         </header>
+        {choosingLook && <LookPicker time={time} onClose={() => setChoosingLook(false)} />}
         {showChannels && <div className={cn(overview && 'max-lg:hidden')}><ChannelTabs tabs={tabs} selected={overview ? choice.channel! : channelTab.key} onSelect={(key) => choose({ channel: key, job: null })} /></div>}
       </div>
 

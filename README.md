@@ -184,6 +184,10 @@ npm run setup:codex   # Codex (ChatGPT app, CLI, IDE)
 
 It writes `AGENTS.md` (the tool follows `CLAUDE.md` and starts each agent by name; Codex only starts subagents when asked), the 19 agents as `.codex/agents/*.toml`, and `.codex/config.toml` with the `office` MCP server and hooks. Your own text in `AGENTS.md` and your own settings in `config.toml` are kept; only the marked block is rewritten. Then open the folder in Codex and trust the project. Codex asks you to review hooks before they run (`/hooks`); until you do, the office screen will not show agents moving, but the work itself still runs. Add providers (ai33, Flow...) to Codex's MCP settings too. It uses your ChatGPT plan's quota. In the agent settings, "fast" and "strong" use the names in `codexModels` in `workspace/office.config.json` (default `gpt-5.4-mini` and `gpt-5.5`); change them if your Codex uses other model names.
 
+## The look of the office
+
+The palette button in the top row opens **Appearance**: nine palettes, eighteen ready themes with their own font, corners and shadow (from [tweakcn](https://tweakcn.com)) and fifteen fonts. In FrameCrew Desktop you choose in its settings, for the app and the office together. This is only the screen; the colours of your videos are chosen below.
+
 ## Choose the colours
 
 Open [Color Hunt](https://colorhunt.co), click a palette you like, copy the link from the address bar and paste it: `Palette: https://colorhunt.co/palette/222831393e46ffd369eeeeee`. Colours work too (`Palette: #222831 #393e46 #ffd369 #eeeeee`). The office asks whether it is for the whole channel or only this video, says which colour is used for what, and pictures, drawn clips, thumbnails, logo and banner follow it. You can also paste the link into the note of an approval card.

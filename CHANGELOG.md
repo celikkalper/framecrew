@@ -2,6 +2,12 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.41.0
+
+- **Palettes and fonts:** the office screen has nine palettes, each for day and night, and a choice of fifteen fonts, Montserrat among them, behind the new Appearance button.
+- **Ready themes:** eighteen themes from [tweakcn](https://tweakcn.com), each with its own font, corners and shadow; the font can still be changed after choosing one. Where a theme's text would be hard to read it is made a little darker or lighter.
+- **One choice for both:** the 3D office takes the colours too. In FrameCrew Desktop the choice is made once, in its settings, and counts for the app and the office together.
+
 ## 1.40.0
 
 - **The size is chosen when the draft is approved:** the card with the draft offers 1080p, 2K and 4K for the final render, all at 30 frames a second. The draft is 720p.

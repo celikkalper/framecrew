@@ -1,11 +1,28 @@
+import { useMemo } from 'react';
 import type { AgentStatus } from '../domain/types';
+import { coloursOf, hex, mix, paletteOf, palettes } from '../looks';
+import { useLook } from '../useLook';
 
-export type TimeOfDay = 'day' | 'night';
+export type { TimeOfDay } from '../looks';
+import type { TimeOfDay } from '../looks';
 
-export const sceneTheme = {
+const sceneTheme = {
   day: { background: '#a9d5d8', wood: '#dcb98a', corridor: '#f3ead9', wall: '#ffffff', desk: '#fffaf0', sky: '#ffffff', ground: '#c9a878', hemisphere: 1.5, sun: 2.4, sunColor: '#fff3dc', carpet: 0.62, glow: 0.95 },
   night: { background: '#0d2a33', wood: '#a08468', corridor: '#5d7f88', wall: '#7fa3ac', desk: '#eadfce', sky: '#a9d2e2', ground: '#4a6a74', hemisphere: 1.55, sun: 1.25, sunColor: '#bfe0f2', carpet: 0.62, glow: 0.8 },
 } as const;
+
+/** The light and the furniture of the office. With another palette the floor around it and, at night, its walls take that hue. */
+export function useSceneTheme(time: TimeOfDay) {
+  const { palette: id } = useLook();
+  return useMemo(() => {
+    const palette = paletteOf(id);
+    if (palette === palettes[0]) return sceneTheme[time];
+    const { background } = coloursOf(palette, time);
+    if ('font' in palette) return time === 'day' ? { ...sceneTheme.day, background } : { ...sceneTheme.night, background, corridor: mix(background, '#ffffff', 0.35), wall: mix(background, '#ffffff', 0.52), sky: mix(background, '#ffffff', 0.75), ground: mix(background, '#ffffff', 0.28) };
+    const of = (lightness: number) => hex(lightness, Math.min(palette.tint, 0.04), palette.hue);
+    return time === 'day' ? { ...sceneTheme.day, background } : { ...sceneTheme.night, background, corridor: of(0.57), wall: of(0.7), sky: of(0.84), ground: of(0.5) };
+  }, [id, time]);
+}
 
 export const statusColor: Record<AgentStatus, string> = {
   idle: '#8fa3a6',

@@ -181,6 +181,10 @@ npm run setup:codex   # Codex (ChatGPT uygulaması, CLI, IDE)
 
 `AGENTS.md` (araç `CLAUDE.md`'yi izler ve her ajanı adıyla başlatır; Codex alt ajanı yalnızca istenince başlatır), 19 ajanı `.codex/agents/*.toml` olarak ve `office` MCP sunucusu ile hook'lar içeren `.codex/config.toml` dosyasını yazar. `AGENTS.md` içindeki kendi yazın ve `config.toml` içindeki kendi ayarların korunur; yalnızca işaretli blok yeniden yazılır. Sonra klasörü Codex'te aç ve projeye güven. Codex hook'ları çalışmadan önce gözden geçirmeni ister (`/hooks`); bunu yapana kadar ofis ekranı ajanların hareketini göstermez ama iş yine de yürür. Sağlayıcıları (ai33, Flow…) Codex'in MCP ayarlarına da ekle. ChatGPT planının kotasını kullanır. Ajan ayarlarında "hızlı" ve "güçlü", `workspace/office.config.json` içindeki `codexModels` adlarını kullanır (varsayılan `gpt-5.4-mini` ve `gpt-5.5`); Codex'in model adları farklıysa değiştir.
 
+## Ofisin görünümü
+
+Üst satırdaki palet düğmesi **Görünüm**'ü açar: dokuz palet, kendi yazı tipi, köşesi ve gölgesi olan on sekiz hazır tema ([tweakcn](https://tweakcn.com)'den) ve on beş yazı tipi. FrameCrew Desktop'ta seçimi uygulamanın ayarlarından yaparsın; uygulama ve ofis birlikte değişir. Bu yalnızca ekranın görünümüdür; videolarının renkleri aşağıda seçilir.
+
 ## Renkleri seç
 
 [Color Hunt](https://colorhunt.co) sitesini aç, beğendiğin palete tıkla, adres çubuğundaki linki kopyala ve yapıştır: `Palet: https://colorhunt.co/palette/222831393e46ffd369eeeeee`. Renk kodu da olur (`Palet: #222831 #393e46 #ffd369 #eeeeee`). Ofis bütün kanal için mi yoksa yalnızca bu video için mi olduğunu sorar, hangi rengin nerede kullanılacağını söyler; görseller, çizilen klipler, kapaklar, logo ve banner ona uyar. Linki onay kartının not alanına da yazabilirsin.

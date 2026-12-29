@@ -10,7 +10,7 @@ import { FounderRoom, JobReel } from './Founder';
 import { LabelProjector, Labels } from './Labels';
 import { departmentAngle, place, rooms } from './layout';
 import { Room } from './Room';
-import { sceneTheme, type TimeOfDay } from './theme';
+import { useSceneTheme, type TimeOfDay } from './theme';
 
 interface OfficeSceneProps {
   office: OfficeState;
@@ -28,7 +28,7 @@ interface OfficeSceneProps {
 }
 
 export function OfficeScene({ office, time, calm, still, paused = false, focus, selected, onFocus, onSelect, onOpenApproval }: OfficeSceneProps) {
-  const theme = sceneTheme[time];
+  const theme = useSceneTheme(time);
   const workingIds = agents.filter((agent) => office.agents[agent.id].status !== 'idle').map((agent) => agent.id);
 
   const layer = useRef<HTMLDivElement>(null);

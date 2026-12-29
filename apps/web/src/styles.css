@@ -8,13 +8,18 @@
 @custom-variant dark (&:where([data-time='night'], [data-time='night'] *));
 
 @theme inline {
-  --font-sans: 'Onest Variable', system-ui, sans-serif;
+  --font-sans: var(--font, 'Onest Variable', system-ui, sans-serif);
   --breakpoint-sm: 37.5rem;
   --breakpoint-lg: 60rem;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 10px;
-  --radius-xl: 14px;
+  --font-mono: var(--mono, Consolas, Menlo, monospace);
+  /* 6, 8, 10 and 14 px, unless a theme has other corners. */
+  --radius-sm: calc(var(--round, 10px) * 0.6);
+  --radius-md: calc(var(--round, 10px) * 0.8);
+  --radius-lg: var(--round, 10px);
+  --radius-xl: calc(var(--round, 10px) * 1.4);
+  /* The main button where nothing is being approved. */
+  --color-main: var(--main, var(--foreground));
+  --color-main-foreground: var(--main-foreground, var(--background));
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -65,6 +70,7 @@
   /* Three steps of depth: the page, cards on it, and `cell` for the boxes set into a card. `accent` is a raised button, `selected` what is chosen.
      `primary` belongs to approvals alone; errors and falling numbers have `danger`. `edge` outlines the buttons that stand on the page itself.
      A card that names a channel has the channel's colour as its outline; the calendar and the statistics have a colour of their own. */
+  /* These are the first palette's; looks.ts works the others out and puts them on <html>, together with `--font` and what a theme has besides (`--round`, `--raised`, `--mono`, `--tracking`). */
   :root {
     --background: #a9d5d8; --foreground: #10282f; --card: #ffffff; --panel: #ffffff; --cell: #eef7f8; --accent: #e3f1f2; --selected: #c9e4e6; --strong: #7ea8ad; --edge: #2f6b74; --calendar: #24509c; --statistics: #8a2c63;
     --primary: #c9301f; --primary-foreground: #fff; --primary-soft: #ffedea; --primary-ink: #7a1408; --danger: #b3261e; --muted: #e6f2f3; --muted-foreground: #40585e; --border: #b8d6d9;
@@ -78,7 +84,9 @@
     color-scheme: dark;
   }
   * { @apply min-w-0 border-border outline-ring/50; }
-  body { @apply bg-background text-sm leading-normal text-foreground; }
+  body { @apply bg-background text-sm leading-normal text-foreground; letter-spacing: var(--tracking, normal); }
+  /* The shadow of a theme, under its cards and buttons. */
+  .bg-card.rounded-xl, [data-slot='button']:not([data-variant='ghost'], [data-variant='link']) { box-shadow: var(--raised, none); }
   button, select, [role='button'] { cursor: pointer; }
   :focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

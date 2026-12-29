@@ -14,7 +14,7 @@ const buttonVariants = cva(
         outline:
           "border bg-accent hover:border-strong hover:bg-selected aria-pressed:border-strong aria-pressed:bg-selected",
         // The main button where nothing is being approved.
-        strong: "border border-transparent bg-foreground text-background hover:bg-foreground/85",
+        strong: "border border-transparent bg-main text-main-foreground hover:bg-main/85",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost:

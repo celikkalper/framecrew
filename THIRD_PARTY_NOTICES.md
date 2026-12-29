@@ -127,6 +127,14 @@ SOFTWARE.
 
 Installed as npm packages by `npm run setup` (`@fontsource-variable/...`), each under the SIL Open Font License 1.1: Onest, Bricolage Grotesque, Archivo and Fraunces. The licence is in each package's `LICENSE` file.
 
+## Typefaces of the office screen
+
+Installed as npm packages by `npm run setup` (`@fontsource-variable/...` and `@fontsource/...`), each under the SIL Open Font License 1.1: Onest, Inter, Manrope, Figtree, Montserrat, Poppins, Outfit, DM Sans, Plus Jakarta Sans, Open Sans, Oxanium, Libre Baskerville, Source Serif 4, Geist Mono, JetBrains Mono, Fira Code, Roboto Mono, Source Code Pro, Space Mono and IBM Plex Mono. The licence is in each package's `LICENSE` file.
+
+## Themes of the office screen
+
+The eighteen ready themes in `apps/web/src/themes.ts` (Amber Minimal, Bubblegum, Caffeine, Candyland, Claude, Cyberpunk, Darkmatter, Doom 64, Elegant Luxury, Neo Brutalism, Northern Lights, Ocean Breeze, Retro Arcade, Soft Pop, Solar Dusk, Starry Night, Supabase and Twitter) come from [tweakcn](https://github.com/jnsahaj/tweakcn), Apache License 2.0; the licence is in `licenses/tweakcn.txt`. Changed: the colours are written as hex, and `looks.ts` fits them to this screen and moves text and surfaces apart where they would be hard to read. The names are those of the themes there; the companies and games they recall have no part in them.
+
 ## Transitions
 
 Installed as npm packages by `npm run setup`: [gl-transitions](https://github.com/gl-transitions/gl-transitions) and `@gl-transitions/remotion`, MIT License. Each transition names its author and licence (`npm run transitions -- info <name>`): `InvertedPageCurl` (Hewlett-Packard) is under the BSD 3-Clause License, `StereoViewer` (Ted Schundler) under the BSD 2-Clause License. Remotion's own transitions come with `@remotion/transitions` under the Remotion License.

@@ -1,0 +1,26 @@
+/** The files of the fonts in looks.ts and themes.ts. A page loads only those it shows. */
+import '@fontsource-variable/dm-sans';
+import '@fontsource-variable/figtree';
+import '@fontsource-variable/fira-code';
+import '@fontsource-variable/geist-mono';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/jetbrains-mono';
+import '@fontsource-variable/libre-baskerville';
+import '@fontsource-variable/manrope';
+import '@fontsource-variable/montserrat';
+import '@fontsource-variable/onest';
+import '@fontsource-variable/open-sans';
+import '@fontsource-variable/outfit';
+import '@fontsource-variable/oxanium';
+import '@fontsource-variable/plus-jakarta-sans';
+import '@fontsource-variable/roboto-mono';
+import '@fontsource-variable/source-code-pro';
+import '@fontsource-variable/source-serif-4';
+import '@fontsource/ibm-plex-mono';
+import '@fontsource/ibm-plex-mono/700.css';
+import '@fontsource/poppins/400.css';
+import '@fontsource/poppins/500.css';
+import '@fontsource/poppins/600.css';
+import '@fontsource/poppins/700.css';
+import '@fontsource/space-mono';
+import '@fontsource/space-mono/700.css';

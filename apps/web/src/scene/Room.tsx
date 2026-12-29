@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { Color, ExtrudeGeometry, Shape } from 'three';
 import type { Department, DepartmentId } from '../domain/types';
 import { departmentAngle, place, rooms } from './layout';
-import { sceneTheme, type TimeOfDay } from './theme';
+import { useSceneTheme, type TimeOfDay } from './theme';
 
 function ringSector(inner: number, outer: number, center: number, half: number, height: number) {
   const shape = new Shape();
@@ -22,7 +22,7 @@ interface RoomProps {
 }
 
 export function Room({ department, time, onFocus }: RoomProps) {
-  const theme = sceneTheme[time];
+  const theme = useSceneTheme(time);
   const angle = departmentAngle(department.id);
   const floor = useMemo(() => ringSector(rooms.inner, rooms.outer, angle, rooms.halfAngle, 0.5), [angle]);
   const carpet = useMemo(() => ringSector(rooms.inner + 0.45, rooms.outer - 0.55, angle, rooms.halfAngle * 0.91, 0.02), [angle]);

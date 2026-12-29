@@ -5,7 +5,7 @@ import { agents, getDepartment } from '../domain/catalog';
 import type { Agent, AgentStatus } from '../domain/types';
 import { deskPlacement } from './layout';
 import { glowTexture } from './textures';
-import { sceneTheme, statusColor, type TimeOfDay } from './theme';
+import { useSceneTheme, statusColor, type TimeOfDay } from './theme';
 
 const skins = ['#f0c9a4', '#c98f65', '#8a5a3c', '#e3b088', '#a8734d'];
 const hairs = ['#2b211d', '#5b3a26', '#171717', '#a5672f', '#3b3b46'];
@@ -23,7 +23,7 @@ interface DeskProps {
 export function Desk({ agent, status, selected, time, calm, onSelect, onHover }: DeskProps) {
   const placement = deskPlacement[agent.id];
   const index = agents.indexOf(agent);
-  const theme = sceneTheme[time];
+  const theme = useSceneTheme(time);
   const person = useRef<Group>(null);
   const leftArm = useRef<Group>(null);
   const rightArm = useRef<Group>(null);

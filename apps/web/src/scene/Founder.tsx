@@ -4,7 +4,7 @@ import { AdditiveBlending, ExtrudeGeometry, Path, Shape, Vector3, type Group, ty
 import type { AgentId } from '../domain/types';
 import { deskPlacement, rooms } from './layout';
 import { glowTexture } from './textures';
-import { founderColor, sceneTheme, type TimeOfDay } from './theme';
+import { founderColor, useSceneTheme, type TimeOfDay } from './theme';
 
 interface FounderRoomProps {
   waiting: boolean;
@@ -14,7 +14,7 @@ interface FounderRoomProps {
 }
 
 export function FounderRoom({ waiting, time, calm, onOpen }: FounderRoomProps) {
-  const theme = sceneTheme[time];
+  const theme = useSceneTheme(time);
   const lamp = useRef<MeshStandardMaterial>(null);
 
   useFrame(({ clock }) => {
