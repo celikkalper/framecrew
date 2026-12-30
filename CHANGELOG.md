@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 1.47.0
 
 - **Research for Instagram and TikTok:** a new agent, the social media researcher, looks at the niche and its audience, similar accounts and current trends, and proposes post ideas with evidence. `Instagram niche research` and `TikTok niche research` do all of it, `Instagram trends` and `TikTok trends` are the quick look. Setting up a profile offers it first. It reads public pages only, never signs in, and leaves YouTube's agents and files alone.
 - **YouTube, Instagram and TikTok are logos** beside the open channel, without their names; the name shows when you point at one.
