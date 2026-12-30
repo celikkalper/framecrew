@@ -69,7 +69,7 @@ test('Instagram keeps its own rhythm, and a post can get a fixed time', () => {
 });
 
 test('TikTok has limits, a rhythm and posts of its own', () => {
-  const root = office({ 'bread/profile.md': 'x', 'bread/schedule.json': { days: ['tue'], time: '18:00', timezone: 'Europe/Istanbul' }, 'bread/tiktok/profile.md': 'x', 'bread/tiktok/posts/keep/publish.json': { title: 'Keep', format: 'carousel' }, 'bread/tiktok/posts/keep/output/01.jpg': 'x', 'bread/videos/tiktok/fridge/output/video.mp4': 'x' });
+  const root = office({ 'bread/profile.md': 'x', 'bread/schedule.json': { days: ['tue'], time: '18:00', timezone: 'Europe/Istanbul' }, 'bread/planned.json': [{ date: '2027-01-08', title: 'Crumbs', platform: 'tiktok' }, { date: '2027-01-08', title: 'Rye', platform: 'instagram' }], 'bread/tiktok/profile.md': 'x', 'bread/tiktok/posts/keep/publish.json': { title: 'Keep', format: 'carousel' }, 'bread/tiktok/posts/keep/output/01.jpg': 'x', 'bread/videos/tiktok/fridge/output/video.mp4': 'x' });
   const channel = path.join(root, 'bread');
   const post = path.join(channel, 'tiktok', 'posts', 'keep');
   assert.equal(schedule('config', channel, '--platform', 'tiktok', '--days', 'mon', '--time', '19:30', '--tz', 'Europe/Istanbul').status, 0);
@@ -78,7 +78,8 @@ test('TikTok has limits, a rhythm and posts of its own', () => {
   assert.equal(new Date(JSON.parse(readFileSync(path.join(post, 'publish.json'))).publishAt).getUTCDay(), 1);
   assert.equal(channelOfVideo(post), channel);
   const { items } = read(root);
-  assert.deepEqual(items.map(({ video, kind, format, status }) => [video, kind, format ?? null, status]).sort(), [['tiktok/fridge', 'tiktok', null, 'ready'], ['tiktok/posts/keep', 'tiktok', 'carousel', 'ready']]);
+  assert.deepEqual(items.filter((item) => !item.video).map(({ title, at }) => [title, at]).sort(), [['Crumbs', '2027-01-08T16:30:00.000Z'], ['Rye', '2027-01-08T15:00:00.000Z']]);
+  assert.deepEqual(items.filter((item) => item.video).map(({ video, kind, format, status }) => [video, kind, format ?? null, status]).sort(), [['tiktok/fridge', 'tiktok', null, 'ready'], ['tiktok/posts/keep', 'tiktok', 'carousel', 'ready']]);
 
   assert.equal(isTikTok({}, post), true);
   assert.equal(isTikTok({}, path.join(channel, 'videos', 'crust', 'tiktok', 'keep')), true);

@@ -142,9 +142,11 @@ function readChannel(root, slug, { now, days, zone }) {
   // A profile that lives on Instagram or TikTok alone needs no weekly rhythm for long videos.
   if (socialFolders.some((social) => existsSync(path.join(dir, social, 'profile.md'))) && !channel.connected && !items.some((item) => item.kind === 'long')) channel.socialOnly = true;
   for (const plan of readPlanned(dir).valid) {
+    // Instagram and TikTok may have days and a time of their own.
+    const rhythm = (socialFolders.includes(plan.kind) && readSchedule(path.join(dir, plan.kind))) || schedule;
     const [year, month, day] = plan.date.split('-').map(Number);
-    const [hour, minute] = (plan.time ?? schedule?.time ?? '12:00').split(':').map(Number);
-    const at = zonedInstant(year, month, day, hour, minute, schedule?.timezone ?? zone).toISOString();
+    const [hour, minute] = (plan.time ?? rhythm?.time ?? '12:00').split(':').map(Number);
+    const at = zonedInstant(year, month, day, hour, minute, rhythm?.timezone ?? zone).toISOString();
     const made = plan.video ? findVideo(items.filter((item) => item.video).map((item) => ({ name: item.video, item })), plan.video)?.item : items.find((item) => sameTitle(item.title, plan.title) && (plan.kind === 'long' || item.kind === plan.kind));
     // The video exists: its own time counts, the plan only fills the gap.
     if (made) {
