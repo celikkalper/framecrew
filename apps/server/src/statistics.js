@@ -1,14 +1,14 @@
 // The numbers of the connected YouTube channels, for the Statistics tab. Only reads from YouTube.
 // Two sources: the ordinary connection gives subscribers, views and videos (the office writes them down once a day, so a course builds up);
 // YouTube Analytics gives watch time, subscribers won and lost, likes, comments, revenue and the days before, when the connection has the permission for it.
-// Kept in workspace/.office/statistics/<channel>.json, outside the channel folder, so going back to a restore point does not lose days.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+// Kept in <channel>/.office/statistics.json (see channelData.js): it goes along with the channel, and going back to a restore point does not lose days.
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { ownFile, saveOwn } from './channelData.js';
 import { channelsDir, listChannels } from './channels.js';
-import { officeDataDir } from './config.js';
 import { accessToken, listConnections } from './youtube.js';
 
-export const statisticsDir = path.join(officeDataDir, 'statistics');
+const fileOf = (root, slug) => ownFile(root, slug, 'statistics.json', path.join('statistics', `${slug}.json`));
 export const periods = [7, 28, 90];
 const keepDays = 400;
 const dayLength = 86_400_000;
@@ -33,10 +33,10 @@ const video = (item) => ({
 });
 
 /** Asks YouTube for one channel and writes what it answers. Returns { channel, error? }. */
-export async function collectChannel(slug, { dir = statisticsDir, fetchImpl = fetch, now = () => new Date(), connections = listConnections, tokenFor = (name) => accessToken({ slug: name, fetchImpl }) } = {}) {
+export async function collectChannel(slug, { root = channelsDir, fetchImpl = fetch, now = () => new Date(), connections = listConnections, tokenFor = (name) => accessToken({ slug: name, fetchImpl }) } = {}) {
   const connection = connections().find((item) => item.slug === slug);
   if (!connection) return { channel: slug, error: 'notConnected' };
-  const file = path.join(dir, `${slug}.json`);
+  const file = fileOf(root, slug);
   const saved = readJson(file);
   try {
     const token = await tokenFor(slug);
@@ -107,12 +107,11 @@ export async function collectChannel(slug, { dir = statisticsDir, fetchImpl = fe
     const videos = [];
     for (let start = 0; start < ids.length; start += 50) videos.push(...(await ask(`videos?part=snippet,statistics,contentDetails,status&maxResults=50&id=${ids.slice(start, start + 50).join(',')}`)).filter((item) => item.status?.privacyStatus !== 'private').map(video));
 
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(file, `${JSON.stringify({
+    saveOwn(file, {
       channelId: channel.id, checkedAt: now().toISOString(), analytics, revenue, totals,
       snapshots: byDate(before?.snapshots, [{ date: localDay(now()), subscribers: totals.subscribers, views: totals.views }]),
       days: byDate(before?.days, days), best: analytics === 'ok' ? best : before?.best ?? {}, videos,
-    })}\n`);
+    });
     return { channel: slug, analytics };
   } catch (error) {
     return { channel: slug, error: error.message };
@@ -121,13 +120,13 @@ export async function collectChannel(slug, { dir = statisticsDir, fetchImpl = fe
 
 export const collectAll = ({ connections = listConnections, root = channelsDir, ...options } = {}) => {
   const here = new Set(listChannels(root).map((channel) => channel.slug));
-  return Promise.all(connections().filter(({ slug }) => here.has(slug)).map(({ slug }) => collectChannel(slug, { connections, ...options })));
+  return Promise.all(connections().filter(({ slug }) => here.has(slug)).map(({ slug }) => collectChannel(slug, { root, connections, ...options })));
 };
 
 /** What the screen shows: every channel folder with the last answer. */
-export function readStatistics({ root = channelsDir, dir = statisticsDir } = {}) {
+export function readStatistics({ root = channelsDir } = {}) {
   return { channels: listChannels(root).map(({ slug, name, logo, connected }) => {
-    const { channelId: _channelId, ...saved } = readJson(path.join(dir, `${slug}.json`)) ?? {};
+    const { channelId: _channelId, ...saved } = readJson(fileOf(root, slug)) ?? {};
     return { slug, name, logo, connected, numbers: connected && saved.checkedAt ? saved : null };
   }) };
 }

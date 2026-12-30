@@ -25,6 +25,7 @@ test('tidy moves the Shorts with their plan, restore points and vault notes, and
     [`${at}/videos/spino/script.md`]: 'long', [`${at}/videos/spino-short-1/script.md`]: 'one', [`${at}/videos/spino-short-1/scenes.json`]: { format: 'vertical' }, [`${at}/videos/spino-short-2/script.md`]: 'two',
     [`${at}/planned.json`]: [{ date: '2027-01-02', title: 'x', video: 'spino-short-1' }],
     'workspace/.versions/points/1.json': { id: '1', folder: 'hatch/videos/spino-short-1', files: {} }, 'workspace/.versions/points/2.json': { id: '2', folder: 'hatch/videos/spino', files: {} },
+    [`${at}/.office/versions/points/3.json`]: { id: '3', folder: 'hatch/videos/spino-short-1', files: {} },
     'vault/.obsidian/app.json': '{}',
   });
   const obsidian = { vault: path.join(root, 'vault'), folder: 'Framecrew' };
@@ -38,6 +39,7 @@ test('tidy moves the Shorts with their plan, restore points and vault notes, and
   assert.equal(json(channel, 'planned.json')[0].video, 'spino/shorts/spino-short-1');
   assert.equal(json(root, 'workspace/.versions/points/1.json').folder, 'hatch/videos/spino/shorts/spino-short-1');
   assert.equal(json(root, 'workspace/.versions/points/2.json').folder, 'hatch/videos/spino');
+  assert.equal(json(channel, '.office/versions/points/3.json').folder, 'hatch/videos/spino/shorts/spino-short-1');
   const next = syncOffice(root, obsidian);
   // Only the calendar entry changed: it names the new place.
   assert.deepEqual([next.copiedToVault, next.copiedToProject, next.conflicts], [['hatch/planned.json'], [], []]);
@@ -79,7 +81,7 @@ test('a Short shared from inside its long video stays inside it', () => {
 
 test('going back in a long video leaves its Shorts alone, and both can be worked on at once', async () => {
   const { root, channel } = office({ [`${at}/videos/spino/script.md`]: 'first' });
-  const versions = createVersionStore({ channelsDir: path.dirname(channel), dir: path.join(root, '.versions') });
+  const versions = createVersionStore({ channelsDir: path.dirname(channel) });
   const point = await versions.save('hatch/videos/spino');
   const short = path.join(channel, 'videos/spino/shorts/spino-short-1');
   mkdirSync(short, { recursive: true });

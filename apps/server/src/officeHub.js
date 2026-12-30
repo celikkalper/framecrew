@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { channelName, channelsDir } from './channels.js';
+import { channelData, channelFolders } from './channelData.js';
+import { channelName, channelsDir as officeChannels } from './channels.js';
 import { projectRoot } from './config.js';
 import { OfficeStore } from './officeStore.js';
 import { platformIds } from './platforms.js';
@@ -44,9 +45,13 @@ export const channelOf = (folder) => cleanFolder(folder).split('/')[0] || null;
 /**
  * All jobs of the office. Every job has its own event log and approvals, so jobs given from Claude, Antigravity
  * or several chats at once run side by side. What belongs to no job goes to the lobby.
+ * A job is kept in the folder of its channel (channelData.js); one that has no channel yet in workspace/.office/jobs.
  */
 export class OfficeHub {
-  constructor({ dataDir = null, now = () => Date.now(), lobby = null } = {}) {
+  constructor({ dataDir = null, channelsDir = officeChannels, now = () => Date.now(), lobby = null } = {}) {
+    this.channelsDir = channelsDir;
+    /** Logs that came with a copied channel, with their size: taken in once they stop growing. */
+    this.arriving = new Map();
     this.now = now;
     this.dir = dataDir ? path.join(dataDir, 'jobs') : null;
     this.jobs = new Map();
@@ -59,7 +64,7 @@ export class OfficeHub {
       mkdirSync(this.dir, { recursive: true });
       this.adoptOldJob(path.join(dataDir, 'current-job.jsonl'));
       this.load();
-      this.history.seed(this.list().map((job) => job.store.events), path.join(projectRoot, 'workspace', 'channels'));
+      this.history.seed(this.list().map((job) => job.store.events), this.channelsDir);
     }
     this.lobby = { id: lobbyId, store: lobby ?? new OfficeStore({ now }), platform: null, clientId: null };
     this.watch(this.lobby);
@@ -76,12 +81,36 @@ export class OfficeHub {
   }
 
   load() {
-    for (const name of readdirSync(this.dir).filter((entry) => entry.endsWith('.json'))) {
+    for (const dir of [...channelFolders(this.channelsDir).map((slug) => channelData(this.channelsDir, slug, 'jobs')), this.dir]) this.loadFrom(dir);
+    this.prune();
+  }
+
+  /** `ready` says of a job's log whether it may be read now. */
+  loadFrom(dir, ready = () => true) {
+    let found = 0;
+    // The Mac puts "._job-….json" beside files it copies to other disks.
+    for (const name of existsSync(dir) ? readdirSync(dir).filter((entry) => /^job-[\w-]+\.json$/.test(entry)) : []) {
       try {
-        const { id, platform, clientName, startedAt } = JSON.parse(readFileSync(path.join(this.dir, name), 'utf8'));
-        const job = { id, platform, clientName, startedAt, clientId: null, store: new OfficeStore({ file: path.join(this.dir, `${id}.jsonl`), now: this.now }) };
+        const { id, platform, clientName, startedAt } = JSON.parse(readFileSync(path.join(dir, name), 'utf8'));
+        if (`${id}.json` !== name) continue;
+        const checked = this.jobs.has(id);
+        if (checked) {
+          // Moving it to its channel was cut short: the channel's copy is whole.
+          const { store } = this.jobs.get(id);
+          if (dir === this.dir && path.dirname(store.file) !== dir) this.erase(dir, id);
+          // The channel came back from another computer, where this job went on.
+          const replaced = path.dirname(store.file) === dir && !store.behind && statSync(store.file).size !== store.size;
+          if (!replaced) continue;
+          if (!ready(store.file)) { this.expecting = true; continue; }
+          this.forget(id);
+        }
+        const file = path.join(dir, `${id}.jsonl`);
+        if (!checked && !ready(file)) { this.expecting = true; continue; }
+        const job = { id, platform, clientName, startedAt, clientId: null, store: new OfficeStore({ file, now: this.now }) };
         this.jobs.set(id, job);
         this.watch(job);
+        this.settle(job);
+        found += 1;
         // Cards left open by an older version, and a render that was running when the office closed.
         const events = [...job.store.events];
         for (const approval of job.store.pendingApprovals()) {
@@ -93,8 +122,46 @@ export class OfficeHub {
         if (this.now() - (events.at(-1)?.at ?? startedAt) > staleAfter) this.remove(id);
       } catch { /* skip a broken file */ }
     }
-    this.prune();
+    return found;
   }
+
+  /** Jobs in a channel folder that came while the office is open: put back (`slug`), or copied from another computer. True when some may still be on their way. */
+  adopt(slug = null) {
+    if (!this.dir) return false;
+    this.expecting = false;
+    const whole = (file) => {
+      if (slug) return true;
+      const { size } = statSync(file);
+      const same = this.arriving.get(file) === size;
+      this.arriving.set(file, size);
+      return same;
+    };
+    const found = (slug ? [slug] : channelFolders(this.channelsDir)).reduce((sum, name) => sum + this.loadFrom(channelData(this.channelsDir, name, 'jobs'), whole), 0);
+    if (found) {
+      this.prune();
+      this.broadcast(this.snapshot());
+    }
+    return this.expecting;
+  }
+
+  /** Keeps a job in the folder of its channel, also when the channel is chosen or its folder made only later. */
+  settle(job) {
+    if (!this.dir || job.id === lobbyId) return;
+    const slug = channelOf(this.folder(job));
+    const dir = slug && existsSync(path.join(this.channelsDir, slug)) ? channelData(this.channelsDir, slug, 'jobs') : this.dir;
+    const old = path.dirname(job.store.file);
+    if (old === dir) return;
+    try { mkdirSync(dir, { recursive: true }); } catch { return; }
+    if (!job.store.saveAs(path.join(dir, `${job.id}.jsonl`))) return;
+    this.describe(job);
+    this.erase(old, job.id);
+  }
+
+  describe({ id, platform, clientName, startedAt, store }) {
+    writeFileSync(path.join(path.dirname(store.file), `${id}.json`), JSON.stringify({ id, platform, clientName, startedAt }));
+  }
+
+  erase(dir, id) { for (const end of ['.json', '.jsonl']) rmSync(path.join(dir, `${id}${end}`), { force: true }); }
 
   subscribe(listener) {
     this.listeners.add(listener);
@@ -105,6 +172,7 @@ export class OfficeHub {
 
   watch(job) {
     job.store.subscribe((event) => {
+      this.settle(job);
       this.broadcast({ type: 'event', jobId: job.id, event });
       if (job.id !== lobbyId) for (const approval of leftBehind(event, job.store.pendingApprovals(), this.stages(job), (id) => job.store.isListening(id))) job.store.closeApproval(approval.id);
       // One more measured piece of work for the next estimate.
@@ -124,7 +192,7 @@ export class OfficeHub {
   info(job) {
     const folder = this.folder(job);
     const channel = channelOf(folder);
-    return { id: job.id, platform: job.platform ?? null, clientName: job.clientName ?? null, clientId: job.clientId ?? null, folder, channel, channelName: channel && channelName(path.join(channelsDir, channel)), startedAt: job.startedAt ?? 0, connected: this.connected(job), progress: job.progress ?? {}, ...this.hearing(job) };
+    return { id: job.id, platform: job.platform ?? null, clientName: job.clientName ?? null, clientId: job.clientId ?? null, folder, channel, channelName: channel && channelName(path.join(this.channelsDir, channel)), startedAt: job.startedAt ?? 0, connected: this.connected(job), progress: job.progress ?? {}, ...this.hearing(job) };
   }
 
   /** Whether the chat waits for the open card, and whether it still has to hear a decision. */
@@ -170,8 +238,8 @@ export class OfficeHub {
     }
     const id = `job-${randomUUID().slice(0, 6)}`;
     const startedAt = this.now();
-    if (this.dir) writeFileSync(path.join(this.dir, `${id}.json`), JSON.stringify({ id, platform, clientName, startedAt }));
     const job = { id, platform, clientName, clientId, startedAt, store: new OfficeStore({ file: this.dir ? path.join(this.dir, `${id}.jsonl`) : null, now: this.now }) };
+    if (this.dir) this.describe(job);
     this.jobs.set(id, job);
     this.watch(job);
     this.broadcast({ type: 'job', job: this.info(job) });
@@ -182,14 +250,22 @@ export class OfficeHub {
     return job;
   }
 
-  /** Takes a job off the screen. Its files in the channel folder are not touched. */
+  /** Takes a job off the screen for good. What it made in the channel folder is not touched. */
   remove(id) {
+    // A closed store has no file any more.
+    const file = this.jobs.get(id)?.store.file;
+    if (!this.forget(id)) return false;
+    if (this.dir) this.erase(path.dirname(file), id);
+    return true;
+  }
+
+  /** Off the screen only; its files stay. */
+  forget(id) {
     const job = this.jobs.get(id);
     if (!job) return false;
     job.store.close();
     this.jobs.delete(id);
     for (const [session, jobId] of this.sessions) if (jobId === id) this.sessions.delete(session);
-    if (this.dir) for (const end of ['.json', '.jsonl']) rmSync(path.join(this.dir, `${id}${end}`), { force: true });
     this.broadcast({ type: 'closed', jobId: id });
     return true;
   }

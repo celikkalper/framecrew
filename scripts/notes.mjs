@@ -4,7 +4,7 @@
 // The vault is set in workspace/office.config.json: { "obsidian": { "vault": "C:/Users/me/Notes", "folder": "Framecrew" } }
 // The office does the same by itself every two minutes while it is open ("autoSync": false in "obsidian" turns that off).
 // The user's own rules (workspace/agent-settings.json) are kept the same way as notes in the folder "rules" (apps/server/src/ruleNotes.js).
-// The vault also gets the calendar as a note and a copy of the files behind it (apps/server/src/vaultData.js).
+// The vault also gets the calendar as a note and a copy of the files behind it (apps/server/src/vaultData.js), and per channel its numbers and decisions (channelNotes.js).
 // Of the notes only .md files are synced (never audio, video or pictures). Nothing is ever deleted: a note deleted on one side stays on the
 // other and is not brought back until it changes there. When a note changed on both sides
 // since the last sync, the project's version is kept and the vault's version is saved next to it as "<name> (vault).md".
@@ -12,6 +12,7 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isOfficeNote, officeNotes, writeChannelNotes } from '../apps/server/src/channelNotes.js';
 import { finalVideo } from '../apps/server/src/finalVideo.js';
 import { awayChannels } from '../apps/server/src/removedChannels.js';
 import { ruleFolder, syncRules } from '../apps/server/src/ruleNotes.js';
@@ -52,7 +53,7 @@ function writeIndex(channelsDir, target) {
     const note = [
       '---', 'tags: [channel-office]', `channel: ${channel.name}`, '---', '',
       `# ${channel.name}`, '',
-      '[[profile]] · [[plan]] · [[memory|Hatırlanacaklar / To remember]] · [[lessons]] · [[variety]]', '',
+      '[[profile]] · [[plan]] · [[memory|Hatırlanacaklar / To remember]] · [[lessons]] · [[variety]] · [[Statistics|İstatistikler / Statistics]] · [[Work|Yapılan işler / Work done]]', '',
       '| Video | Kind | Status | Publish |', '| --- | --- | --- | --- |', ...rows, '',
       '_Written by FrameCrew on every sync. Edit the other notes, not this one._', '',
     ].join('\n');
@@ -83,6 +84,7 @@ export function syncNotes(projectDir, vaultDir, state = {}, { dryRun = false, se
     if (relative.endsWith('/Videos.md') && !existsSync(path.join(projectDir, relative))) continue; // generated in the vault
     const inProject = path.join(projectDir, relative);
     const inVault = path.join(vaultDir, relative);
+    if (officeNotes.includes(relative.split('/').slice(1).join('/')) && !existsSync(inProject) && isOfficeNote(inVault)) continue; // generated in the vault
     if (fresh(inProject) || fresh(inVault)) continue;
     const copy = (from, to, list) => { list.push(relative); if (!dryRun) { mkdirSync(path.dirname(to), { recursive: true }); copyFileSync(from, to); } };
     const a = existsSync(inProject) ? hashOf(inProject) : null;
@@ -150,6 +152,7 @@ export function syncOffice(officeRoot, obsidian, options = {}) {
       writeFileSync(stateFile, `${JSON.stringify(result.state, null, 2)}\n`);
     }
     writeIndex(channelsDir, target);
+    writeChannelNotes(channelsDir, target, { language });
     writeCalendarNote(channelsDir, target, { language });
   }
   return { ...result, target, toCompare: vaultCopies(target) };

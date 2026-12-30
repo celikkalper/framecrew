@@ -2,6 +2,12 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- **A channel folder holds everything about the channel:** its jobs with their approvals, statistics, restore points and Flow projects now lie in `workspace/channels/<channel>/.office` instead of `workspace/.office` and `workspace/.versions`. To go on with a channel on another computer, copy that one folder; an open office shows its jobs within a few minutes. What older versions kept elsewhere is moved the first time the office opens. YouTube and Instagram sign-ins are not in the folder.
+- **More in Obsidian:** every channel gets `Statistics.md` with its numbers and `Work.md` with your decisions and the agents' reports, and the statistics are backed up there too.
+- A removed channel takes its jobs along and brings them back.
+
 ## 1.44.0
 
 - **Week and day in the calendar:** besides month and list. The number of a day opens that day; phones have week, day and list.

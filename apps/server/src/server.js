@@ -62,7 +62,7 @@ const mayPassAlone = ({ kind, stageId }) => (kind === 'idea' && stageId === 'ide
 const text = (value, limit) => (typeof value === 'string' ? value.slice(0, limit) : '');
 
 /** Office server reachable only from this computer. Requests from other sites through the browser are refused. */
-export function createOfficeServer(source, { configFile = defaultConfigFile, agentSettingsFile = defaultAgentSettingsFile, agentsRoot = projectRoot, channelsRoot = channelsDir, promptsDir, versions = createVersionStore(), news = () => ({}), refresh = refreshAll, collect = collectEverything, statisticsFolder, phone = null, vaultRoot = projectRoot, syncVault = () => {}, ai33 = { keyState, openKeyPage } } = {}) {
+export function createOfficeServer(source, { configFile = defaultConfigFile, agentSettingsFile = defaultAgentSettingsFile, agentsRoot = projectRoot, channelsRoot = channelsDir, promptsDir, versions = createVersionStore(), news = () => ({}), refresh = refreshAll, collect = collectEverything, phone = null, vaultRoot = projectRoot, syncVault = () => {}, ai33 = { keyState, openKeyPage } } = {}) {
   // A single store (tests) becomes the lobby of a hub that is not written to disk.
   const hub = source instanceof OfficeHub ? source : new OfficeHub({ lobby: source });
   const prompts = createPromptLibrary({ dir: promptsDir, configFile });
@@ -81,7 +81,7 @@ export function createOfficeServer(source, { configFile = defaultConfigFile, age
   let refreshing = null;
   /** Two screens asking at once share one question to YouTube and Instagram. */
   let collecting = null;
-  const statistics = () => readEverything({ root: channelsRoot, dir: statisticsFolder });
+  const statistics = () => readEverything({ root: channelsRoot });
   // The channels of this folder and the AI tool it is set up for, for the screen. Looked up again regularly and sent when changed.
   const place = () => ({ type: 'office', platform: toPlatform(readConfig(configFile).platform), channels: listChannels(channelsRoot), ...news() });
   let sentPlace = '';
@@ -156,7 +156,9 @@ export function createOfficeServer(source, { configFile = defaultConfigFile, age
         if (act === removeChannel) releaseMedia(path.join(channelsRoot, slug));
         const done = act(slug, { root: channelsRoot });
         if (done.error) return send(response, done.error === 'notFound' ? 404 : 409, done, origin);
-        for (const job of jobs) hub.remove(job.id);
+        // Its jobs lie in its folder: they left with it and come back with it.
+        for (const job of jobs) hub.forget(job.id);
+        if (act === restoreChannel) hub.adopt(slug);
         sendPlace();
         return send(response, 200, done, origin);
       }

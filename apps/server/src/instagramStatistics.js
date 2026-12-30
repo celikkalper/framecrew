@@ -1,10 +1,11 @@
 // The numbers of the connected Instagram accounts, for the Statistics tab. Only reads from Meta.
-// Kept in workspace/.office/statistics/instagram/<channel>.json: Meta forgets account numbers after 90 days and stories after one, the office does not.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+// Kept in <channel>/.office/instagram-statistics.json (see channelData.js): Meta forgets account numbers after 90 days and stories after one, the office does not.
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { channelsDir, listChannels } from './channels.js';
 import { listInstagram, openAccount } from './instagram.js';
-import { byDate, collectAll, dayBefore, localDay, readStatistics, statisticsDir } from './statistics.js';
+import { byDate, collectAll, dayBefore, localDay, readStatistics } from './statistics.js';
+import { ownFile, saveOwn as save } from './channelData.js';
 
 /** How far back Meta tells an account's numbers. */
 const history = 90;
@@ -54,16 +55,15 @@ async function readStories(account, saved, checkedAt) {
   return [...stories.values()].sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt))).slice(0, keptStories);
 }
 
-const fileOf = (dir, slug) => path.join(dir, 'instagram', `${slug}.json`);
-const save = (file, value) => { mkdirSync(path.dirname(file), { recursive: true }); writeFileSync(file, `${JSON.stringify(value)}\n`); };
+const fileOf = (root, slug) => ownFile(root, slug, 'instagram-statistics.json', path.join('statistics', 'instagram', `${slug}.json`));
 
 /** Asks Meta for one account and writes what it answers. Returns { channel, place, error? }. */
-export async function collectAccount(slug, { dir = statisticsDir, now = () => new Date(), open = openAccount } = {}) {
+export async function collectAccount(slug, { root = channelsDir, now = () => new Date(), open = openAccount } = {}) {
   const result = { channel: slug, place: 'instagram' };
   const account = open(slug);
   if (!account) return { ...result, error: 'notConnected' };
   const { id, username } = account.account;
-  const file = fileOf(dir, slug);
+  const file = fileOf(root, slug);
   const saved = readJson(file);
   // Another account was connected to this folder: its numbers do not continue the old ones.
   const before = saved?.accountId === id ? saved : null;
@@ -136,19 +136,19 @@ export async function collectAccount(slug, { dir = statisticsDir, now = () => ne
 }
 
 const ours = (root, connections) => { const here = new Set(listChannels(root).map((channel) => channel.slug)); return connections().filter(({ slug }) => here.has(slug)).map(({ slug }) => slug); };
-export const collectAccounts = ({ root = channelsDir, connections = listInstagram, ...options } = {}) => Promise.all(ours(root, connections).map((slug) => collectAccount(slug, options)));
+export const collectAccounts = ({ root = channelsDir, connections = listInstagram, ...options } = {}) => Promise.all(ours(root, connections).map((slug) => collectAccount(slug, { root, ...options })));
 
 /** Stories are gone after a day, so the open office looks at them more often than at the rest. */
-export async function collectStories({ root = channelsDir, connections = listInstagram, dir = statisticsDir, now = () => new Date(), open = openAccount } = {}) {
+export async function collectStories({ root = channelsDir, connections = listInstagram, now = () => new Date(), open = openAccount } = {}) {
   for (const slug of ours(root, connections)) {
     const account = open(slug);
-    const saved = readJson(fileOf(dir, slug));
+    const saved = readJson(fileOf(root, slug));
     if (!account || saved?.state !== 'ok' || saved.accountId !== account.account.id) continue;
     try {
       const stories = await readStories(account, saved.stories, now().toISOString());
       // Read again: the full reading may have finished meanwhile.
-      const current = readJson(fileOf(dir, slug));
-      if (current?.accountId === saved.accountId) save(fileOf(dir, slug), { ...current, stories });
+      const current = readJson(fileOf(root, slug));
+      if (current?.accountId === saved.accountId) save(fileOf(root, slug), { ...current, stories });
     } catch (error) { console.error(`The stories of ${slug} were not read: ${error.message}`); }
   }
 }
@@ -157,15 +157,15 @@ export async function collectStories({ root = channelsDir, connections = listIns
 export const collectEverything = async ({ root } = {}) => (await Promise.all([collectAll({ root }), collectAccounts({ root })])).flat();
 
 /** What the screen shows: the YouTube numbers of every channel, and those of its Instagram account next to them. */
-export function readEverything({ root = channelsDir, dir = statisticsDir, connections = listInstagram } = {}) {
+export function readEverything({ root = channelsDir, connections = listInstagram } = {}) {
   const connected = new Set(connections().map(({ slug }) => slug));
   const profiles = new Map(listChannels(root).map((channel) => [channel.slug, channel]));
-  return { channels: readStatistics({ root, dir }).channels.map((channel) => {
+  return { channels: readStatistics({ root }).channels.map((channel) => {
     const { slug } = channel;
     const { instagram: profile, youtube } = profiles.get(slug);
     const on = connected.has(slug);
     if (!on && !profile) return { ...channel, youtube, instagram: null };
-    const { accountId: _accountId, ...numbers } = readJson(fileOf(dir, slug)) ?? {};
+    const { accountId: _accountId, ...numbers } = readJson(fileOf(root, slug)) ?? {};
     return { ...channel, youtube, instagram: { connected: on, username: numbers.username ?? profile?.username ?? null, numbers: on && numbers.checkedAt ? numbers : null } };
   }) };
 }

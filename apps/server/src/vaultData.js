@@ -1,5 +1,6 @@
 // What the Obsidian vault holds besides the notes (scripts/notes.mjs):
 //   Calendar.md          the calendar of all channels, to read; written by the office, never read back
+//   <channel>/Statistics.md, Work.md   numbers and decisions, to read (channelNotes.js)
 //   <channel>/...json    a copy of the files the calendar and the videos are made of, so a lost office folder can be filled again.
 // The office's file always counts: a copy changed in the vault changes nothing here. Connections and what is waiting to be posted stay out.
 import { createHash } from 'node:crypto';
@@ -10,7 +11,7 @@ import { videoFolders } from './videoFolders.js';
 
 export const calendarNote = 'Calendar.md';
 const MARK = 'written-by: framecrew';
-const channelFiles = ['planned.json', 'schedule.json', 'instagram/schedule.json', 'palette.json', 'youtube-videos.json'];
+const channelFiles = ['.office/statistics.json', '.office/instagram-statistics.json', '.office/flow-projects.json', 'planned.json', 'schedule.json', 'instagram/schedule.json', 'palette.json', 'youtube-videos.json'];
 const videoFiles = ['publish.json', 'upload.json', 'posted.json', 'marked.json', 'youtube-status.json', 'scenes.json', 'sound.json', 'post.json', 'palette.json', 'ideas.json'];
 const hashOf = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
 

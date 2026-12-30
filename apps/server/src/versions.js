@@ -1,12 +1,14 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, createReadStream, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFile } from 'node:fs/promises';
 import path from 'node:path';
+import { channelData, channelFolders } from './channelData.js';
 import { projectRoot } from './config.js';
 import { finalVideo, RECORD } from './finalVideo.js';
 import { isVideoFolder, platformFolders } from './videoFolders.js';
 
 /**
- * Restore points for a job folder under workspace/channels.
+ * Restore points for a job folder under workspace/channels, kept in the channel's own folder: <channel>/.office/versions.
  * Each point lists every file with its content hash; contents are stored once in objects/, so
  * unchanged videos and images take no extra space. Restoring first saves the current state,
  * so a restore can itself be undone, and files that did not exist at the point are moved aside, never deleted.
@@ -18,12 +20,24 @@ const DAY = 86_400_000;
 
 export function createVersionStore({
   channelsDir = path.join(projectRoot, 'workspace', 'channels'),
-  dir = path.join(projectRoot, 'workspace', '.versions'),
+  /** Where all channels were kept together up to 1.44; migrate() empties it. */
+  oldDir = path.join(path.dirname(channelsDir), '.versions'),
+  cacheFile = path.join(path.dirname(channelsDir), '.office', 'hash-cache.json'),
   now = () => Date.now(),
 } = {}) {
-  const objects = path.join(dir, 'objects');
-  const points = path.join(dir, 'points');
-  const cacheFile = path.join(dir, 'hash-cache.json');
+  const partsOf = (dir) => ({ dir, objects: path.join(dir, 'objects'), points: path.join(dir, 'points') });
+  const placeOf = (slug) => partsOf(channelData(channelsDir, slug, 'versions'));
+  const old = partsOf(oldDir);
+  const slugOf = (folder) => folder.split('/')[0];
+  const pointFile = /^[0-9]+-[0-9a-f]{6}\.json$/;
+  const pointNames = ({ points }) => (existsSync(points) ? readdirSync(points).filter((name) => pointFile.test(name)) : []);
+  /** The channel's folder may have been given another name since. */
+  const readAt = (place, name, slug = null) => {
+    try {
+      const point = JSON.parse(readFileSync(path.join(place.points, name), 'utf8'));
+      return slug && slugOf(point.folder) !== slug ? { ...point, folder: [slug, ...point.folder.split('/').slice(1)].join('/') } : point;
+    } catch { return null; }
+  };
   let cache = null;
 
   const loadCache = () => {
@@ -85,15 +99,18 @@ export function createVersionStore({
   async function savePoint(folder, { label = '', stageId = null, jobTitle = null, reason = 'stage' } = {}) {
     const root = resolveFolder(folder);
     if (!root) return null;
+    const { objects, points } = placeOf(slugOf(relativeFolder(root)));
     mkdirSync(objects, { recursive: true });
     mkdirSync(points, { recursive: true });
     const files = {};
     for (const file of walk(root)) {
       const { hash, size } = await hashFile(file);
       const object = path.join(objects, hash);
-      if (!existsSync(object)) copyFileSync(file, object);
+      // Under its name only when it is whole.
+      if (!existsSync(object)) { copyFileSync(file, `${object}.new`); renameSync(`${object}.new`, object); }
       files[path.relative(root, file).split(path.sep).join('/')] = { hash, size };
     }
+    mkdirSync(path.dirname(cacheFile), { recursive: true });
     writeFileSync(cacheFile, JSON.stringify(cache ?? {}));
     const previous = list(folder)[0];
     if (previous && reason === 'stage' && sameFiles(previous.files, files) && previous.stageId === stageId) return previous;
@@ -107,27 +124,37 @@ export function createVersionStore({
     return keys.length === Object.keys(b).length && keys.every((key) => b[key]?.hash === a[key].hash);
   };
 
-  function readPoint(id) {
-    if (typeof id !== 'string' || !/^[0-9]+-[0-9a-f]{6}$/.test(id)) return null;
-    try { return JSON.parse(readFileSync(path.join(points, `${id}.json`), 'utf8')); } catch { return null; }
+  /** The point and where it is kept: with its channel, or still in the old place. */
+  function findPoint(id) {
+    const name = `${id}.json`;
+    if (typeof id !== 'string' || !pointFile.test(name)) return null;
+    for (const [place, slug] of [...channelFolders(channelsDir).map((channel) => [placeOf(channel), channel]), [old, null]]) {
+      const point = existsSync(path.join(place.points, name)) && readAt(place, name, slug);
+      if (point) return { point, place };
+    }
+    return null;
   }
 
   /** Newest first. With a folder, only that folder's points. */
   function list(folder = null) {
-    if (!existsSync(points)) return [];
     const only = folder ? resolveFolder(folder) : null;
     if (folder && !only) return [];
-    return readdirSync(points).filter((name) => name.endsWith('.json'))
-      .map((name) => readPoint(name.slice(0, -5))).filter(Boolean)
-      .filter((point) => !only || point.folder === relativeFolder(only))
+    const wanted = only && relativeFolder(only);
+    const found = new Map();
+    for (const slug of [null, ...(wanted ? [slugOf(wanted)] : channelFolders(channelsDir))]) {
+      const place = slug ? placeOf(slug) : old;
+      for (const name of pointNames(place)) found.set(name, readAt(place, name, slug));
+    }
+    return [...found.values()].filter((point) => point && (!wanted || point.folder === wanted))
       .sort((a, b) => b.at - a.at);
   }
 
   /** Removes renders kept by older versions, points older than `days` (the newest of every folder stays) and contents no point names. Returns the bytes freed. */
-  function cleanUp({ days = 30 } = {}) {
+  const cleanUp = (options) => [...channelFolders(channelsDir).map(placeOf), old].reduce((sum, place) => sum + cleanPlace(place, options), 0);
+  function cleanPlace(place, { days = 30 } = {}) {
+    const { objects, points } = place;
     if (!existsSync(points) || !existsSync(objects)) return 0;
-    const names = readdirSync(points).filter((name) => name.endsWith('.json'));
-    const all = names.map((name) => readPoint(name.slice(0, -5)));
+    const all = pointNames(place).map((name) => readAt(place, name));
     // A point that cannot be read could still need its contents: then nothing is removed.
     if (all.some((point) => !point?.files)) return 0;
     const seen = new Set();
@@ -151,13 +178,13 @@ export function createVersionStore({
   }
 
   async function restorePoint(id) {
-    const point = readPoint(id);
+    const { point, place } = findPoint(id) ?? {};
     if (!point) return null;
     const root = path.join(channelsDir, point.folder);
     if (!root.startsWith(channelsDir + path.sep)) return null;
     mkdirSync(root, { recursive: true });
     const backup = await savePoint(point.folder, { label: point.label, stageId: point.stageId, jobTitle: point.jobTitle, reason: 'beforeRestore' });
-    const aside = path.join(dir, 'moved-aside', String(now()));
+    const aside = path.join(placeOf(slugOf(point.folder)).dir, 'moved-aside', String(now()));
     for (const file of walk(root)) {
       const name = path.relative(root, file).split(path.sep).join('/');
       if (point.files[name]) continue;
@@ -168,13 +195,62 @@ export function createVersionStore({
     for (const [name, { hash }] of Object.entries(point.files)) {
       const target = path.resolve(root, name);
       if (!target.startsWith(root + path.sep) || outside.includes(path.basename(name))) continue;
-      if (backup?.files[name]?.hash === hash || !existsSync(path.join(objects, hash))) continue;
+      if (backup?.files[name]?.hash === hash || !existsSync(path.join(place.objects, hash))) continue;
       mkdirSync(path.dirname(target), { recursive: true });
-      copyFileSync(path.join(objects, hash), target);
+      copyFileSync(path.join(place.objects, hash), target);
     }
     cache = null;
     return { restored: point, backup };
   }
 
-  return { save: (...args) => inTurn(() => savePoint(...args)), restore: (id) => inTurn(() => restorePoint(id)), clean: (options) => inTurn(() => cleanUp(options)), list, resolveFolder, folderOf: (id) => readPoint(id)?.folder ?? null };
+  /**
+   * Gives every channel, also a removed one, its points from the old common place. It may be cut short at any moment and goes on
+   * the next time: a point moves only after its contents, and contents leave the old place only when no point there names them.
+   * Points of channels that are nowhere any more stay. Returns how many moved.
+   */
+  async function moveOld() {
+    if (!existsSync(old.dir)) return 0;
+    const roots = [channelsDir, path.join(path.dirname(channelsDir), 'removed-channels')];
+    const homeOf = (slug) => { const root = roots.find((entry) => channelFolders(entry).includes(slug)); return root && partsOf(channelData(root, slug, 'versions')); };
+    let moved = 0;
+    for (const name of pointNames(old)) {
+      const point = readAt(old, name);
+      const home = point?.files && typeof point.folder === 'string' && homeOf(slugOf(point.folder));
+      if (!home) continue;
+      mkdirSync(home.objects, { recursive: true });
+      mkdirSync(home.points, { recursive: true });
+      for (const { hash } of Object.values(point.files)) {
+        const [from, to] = [path.join(old.objects, hash), path.join(home.objects, hash)];
+        if (existsSync(to) || !existsSync(from)) continue;
+        // A second name for the same file takes no time and no space; other disks need a copy.
+        try { linkSync(from, to); } catch { await copyFile(from, `${to}.new`); renameSync(`${to}.new`, to); }
+      }
+      writeFileSync(path.join(home.points, `${name}.new`), JSON.stringify(point));
+      renameSync(path.join(home.points, `${name}.new`), path.join(home.points, name));
+      rmSync(path.join(old.points, name));
+      moved += 1;
+    }
+    const left = pointNames(old).map((name) => readAt(old, name));
+    if (left.every((point) => point?.files) && existsSync(old.objects)) {
+      const used = new Set(left.flatMap((point) => Object.values(point.files).map(({ hash }) => hash)));
+      for (const name of readdirSync(old.objects)) if (!used.has(name)) rmSync(path.join(old.objects, name), { force: true });
+    }
+    const aside = path.join(old.dir, 'moved-aside');
+    for (const time of channelFolders(aside)) {
+      for (const slug of channelFolders(path.join(aside, time))) {
+        const target = homeOf(slug) && path.join(homeOf(slug).dir, 'moved-aside', time, slug);
+        if (!target || existsSync(target)) continue;
+        mkdirSync(path.dirname(target), { recursive: true });
+        try { renameSync(path.join(aside, time, slug), target); } catch { /* stays where it is */ }
+      }
+      try { rmdirSync(path.join(aside, time)); } catch { /* not empty */ }
+    }
+    const oldCache = path.join(old.dir, 'hash-cache.json');
+    if (existsSync(oldCache) && !existsSync(cacheFile)) { mkdirSync(path.dirname(cacheFile), { recursive: true }); copyFileSync(oldCache, cacheFile); }
+    rmSync(oldCache, { force: true });
+    for (const dir of [old.objects, old.points, aside, old.dir]) try { rmdirSync(dir); } catch { /* not empty, or not there */ }
+    return moved;
+  }
+
+  return { migrate: () => inTurn(moveOld), save: (...args) => inTurn(() => savePoint(...args)), restore: (id) => inTurn(() => restorePoint(id)), clean: (options) => inTurn(() => cleanUp(options)), list, resolveFolder, folderOf: (id) => findPoint(id)?.point.folder ?? null };
 }

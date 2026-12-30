@@ -44,12 +44,14 @@ export function tidyChannel(root, channelDir, { dry = false, busy = () => false 
   const plan = readJson(planFile, null);
   if (Array.isArray(plan) && plan.some((entry) => newPlace(entry?.video))) writeJson(planFile, plan.map((entry) => (newPlace(entry?.video) ? { ...entry, video: newPlace(entry.video) } : entry)));
 
-  const points = path.join(root, 'workspace', '.versions', 'points');
   const before = `${slug}/videos/`;
-  for (const file of existsSync(points) ? readdirSync(points).filter((name) => name.endsWith('.json')) : []) {
-    const point = readJson(path.join(points, file), null);
-    const to = point?.folder?.startsWith(before) && newPlace(point.folder.slice(before.length));
-    if (to) writeFileSync(path.join(points, file), JSON.stringify({ ...point, folder: before + to }));
+  // With the channel, or still where 1.44 and older kept them.
+  for (const points of [path.join(channelDir, '.office', 'versions', 'points'), path.join(root, 'workspace', '.versions', 'points')]) {
+    for (const file of existsSync(points) ? readdirSync(points).filter((name) => name.endsWith('.json')) : []) {
+      const point = readJson(path.join(points, file), null);
+      const to = point?.folder?.startsWith(before) && newPlace(point.folder.slice(before.length));
+      if (to) writeFileSync(path.join(points, file), JSON.stringify({ ...point, folder: before + to }));
+    }
   }
 
   // The notes in the Obsidian vault move along; otherwise they would stay behind as a second copy.

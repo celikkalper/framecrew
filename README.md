@@ -161,7 +161,7 @@ A channel with a look of its own writes it down once in `workspace/channels/<cha
 - **Statistics:** the second tab shows how the connected channels are doing, together or one by one: subscribers, views, watch time, likes, comments, estimated revenue and the change against the period before, day by day, and the videos that did better than the channel's usual. For a connected Instagram account it shows followers, views, people reached, interactions, profile visits, and how each post, Reel and story did. It uses neither the AI quota nor credits.
 - **Phone notifications:** "Turn on notifications" in the calendar; the phone reminds you before every publish time and tells you when a card waits for you. It needs only the free ntfy app and a code, no account.
 - **Memory:** each channel's `memory.md` holds your standing decisions and is read at the start of every job.
-- **Obsidian (optional):** set `"obsidian": { "vault": "<your vault>" }` in `workspace/office.config.json` (or say "Ofis ayarları"), or choose the vault in FrameCrew Desktop under Settings, and the open office keeps the notes in your vault both ways, every two minutes. The calendar of all channels is there as `Calendar.md`, with a copy of the files behind it as a backup. The rules are there too: `rules/general.md` for all agents and a note for each one (`rules/scriptwriter.md`...) show the built-in rules, and you write your own below them. `npm run notes -- sync` does it at once; `"autoSync": false` next to `vault` turns the automatic sync off. A note deleted on one side stays on the other. Two offices need two names: `"folder": "FrameCrew-Claude"`.
+- **Obsidian (optional):** set `"obsidian": { "vault": "<your vault>" }` in `workspace/office.config.json` (or say "Ofis ayarları"), or choose the vault in FrameCrew Desktop under Settings, and the open office keeps the notes in your vault both ways, every two minutes. The calendar of all channels is there as `Calendar.md`, with a copy of the files behind it as a backup, and every channel gets `Statistics.md` with its numbers and `Work.md` with your decisions and the agents' reports. The rules are there too: `rules/general.md` for all agents and a note for each one (`rules/scriptwriter.md`...) show the built-in rules, and you write your own below them. `npm run notes -- sync` does it at once; `"autoSync": false` next to `vault` turns the automatic sync off. A note deleted on one side stays on the other. Two offices need two names: `"folder": "FrameCrew-Claude"`.
 
 ## Gemini CLI and Antigravity
 
@@ -267,6 +267,14 @@ npm run explainer -- sample <style> out.mp4
 **How it is used:** `npm run setup` installs the engine with the office, so there is nothing else to enable. In `New video`, the production approval card asks once per video: **Use Explainer clips (free)** or **Pictures only**, and says which scenes it thinks suit them (diagrams, maps, cutaways, countdowns, number reveals). To stop the question for a channel, add a line to that channel's `memory.md`, for example `2026-12-22: always use Explainer clips` or `never use Explainer clips`. If the engine is missing, run `npm run explainer -- add` once.
 
 The visual director writes a small project for each video, checks it and builds the clip (`check`, `build`). Styles are inspired by real channels; the office never uses their names, logos or characters.
+
+## Take a channel to another computer
+
+Everything about a channel is in its folder: copy `workspace/channels/<channel>` into the same place of the other office. Its videos, jobs with their approvals, statistics, restore points and Flow projects come along, and an open office shows the jobs within a few minutes.
+
+- Both offices need version 1.45.0 or newer. After updating, open the old office once: it moves what older versions kept elsewhere into the channel folders.
+- Copy the whole folder, with the hidden folder `.office` in it, while no agent is working on that channel, and work on one computer at a time.
+- YouTube and Instagram sign-ins are never kept in the folder: connect them once on the other computer. To go on in the same Flow project, use the same Google account.
 
 ## Restore points
 

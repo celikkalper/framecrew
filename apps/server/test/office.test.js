@@ -159,7 +159,7 @@ test('restore points bring a job folder back and keep what came after', async ()
   mkdirSync(path.join(video, 'assets'), { recursive: true });
   writeFileSync(path.join(video, 'research.md'), 'v1');
   let clock = 1000;
-  const versions = createVersionStore({ channelsDir, dir: path.join(root, '.versions'), now: () => (clock += 1) });
+  const versions = createVersionStore({ channelsDir, now: () => (clock += 1) });
   const first = await versions.save(path.join(channelsDir, 'demo/videos/bread'), { label: 'Script', stageId: 'script' });
   assert.deepEqual(Object.keys(first.files), ['research.md']);
   writeFileSync(path.join(video, 'research.md'), 'v2');

@@ -7,6 +7,7 @@ import { readCalendar, videoPath } from './calendar.js';
 import { channelsDir } from './channels.js';
 import { removeDrafts } from './drafts.js';
 import { nameFinalVideo } from './finalVideo.js';
+import { syncFlowProjects } from './flowProjects.js';
 import { releaseMedia } from './media.js';
 import { postDue } from './instagram.js';
 import { createPhone } from './phone.js';
@@ -15,7 +16,7 @@ import { openFiles } from './publicFiles.js';
 import { createOfficeServer } from './server.js';
 import { createUpdateCheck } from './updates.js';
 import { createVersionStore } from './versions.js';
-import { collectEverything, collectStories } from './instagramStatistics.js';
+import { collectEverything, collectStories, readEverything } from './instagramStatistics.js';
 import { refreshAll } from './youtubeStatus.js';
 
 const { version } = JSON.parse(readFileSync(path.join(projectRoot, 'package.json'), 'utf8'));
@@ -85,6 +86,8 @@ function nameVideos() {
   }
 }
 const everyTwoMinutes = () => {
+  if (hub.adopt()) setTimeout(() => hub.adopt(), 10_000);
+  try { syncFlowProjects(); } catch (error) { console.error(`The Flow projects were not noted: ${error.message}`); }
   nameVideos();
   void updates.check();
   void keepCalendar();
@@ -92,6 +95,9 @@ const everyTwoMinutes = () => {
 };
 
 const versions = createVersionStore();
+// Reading them moves the numbers of an older office into the channel folders, so that a folder can be copied right away.
+try { readEverything(); } catch (error) { console.error(`The statistics were not moved: ${error.message}`); }
+void versions.migrate().then((moved) => { if (moved) console.log(`Restore points moved into the channel folders: ${moved}`); }, (error) => console.error(`Restore points were not moved: ${error.message}`));
 /** Disk space: copies nobody needs any more, and the drafts of public videos. */
 async function tidyDisk() {
   try {

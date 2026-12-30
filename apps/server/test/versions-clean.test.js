@@ -9,11 +9,11 @@ import { createVersionStore } from '../src/versions.js';
 const DAY = 86_400_000;
 function office() {
   const root = mkdtempSync(path.join(tmpdir(), 'clean-'));
-  const [channelsDir, dir] = [path.join(root, 'channels'), path.join(root, 'versions')];
+  const [channelsDir, dir] = [path.join(root, 'channels'), path.join(root, 'channels', 'hatch', '.office', 'versions')];
   const video = path.join(channelsDir, 'hatch', 'videos', 'egg');
   mkdirSync(path.join(video, 'output'), { recursive: true });
   let time = 1_800_000_000_000;
-  return { dir, video, store: createVersionStore({ channelsDir, dir, now: () => time }), later: (ms) => { time += ms; }, write: (name, text) => writeFileSync(path.join(video, name), text), read: (name) => readFileSync(path.join(video, name), 'utf8'), objects: () => readdirSync(path.join(dir, 'objects')).length };
+  return { dir, video, store: createVersionStore({ channelsDir, now: () => time }), later: (ms) => { time += ms; }, write: (name, text) => writeFileSync(path.join(video, name), text), read: (name) => readFileSync(path.join(video, name), 'utf8'), objects: () => readdirSync(path.join(dir, 'objects')).length };
 }
 
 test('finished renders are not kept, and going back leaves them where they are', async () => {

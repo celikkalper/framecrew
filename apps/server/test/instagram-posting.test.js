@@ -177,7 +177,7 @@ test('without internet it tries again a little later, a dead token stops at once
 
 test('going back to an earlier point does not forget that a post is out', async () => {
   const { root, dir } = reel();
-  const store = createVersionStore({ channelsDir: root, dir: mkdtempSync(path.join(tmpdir(), 'ig-points-')) });
+  const store = createVersionStore({ channelsDir: root });
   const point = await store.save(dir);
   json(path.join(dir, 'posted.json'), { postedAt: new Date(start).toISOString() });
   await store.restore(point.id);

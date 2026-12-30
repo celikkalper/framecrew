@@ -171,7 +171,7 @@ server.registerTool('office_list_versions', {
 
 server.registerTool('office_restore_version', {
   description: 'Returns the job folder to a restore point. Only when the user asked for it. The current state is saved first, '
-    + 'and files that did not exist at that point are moved to workspace/.versions/moved-aside, not deleted.',
+    + 'and files that did not exist at that point are moved to the channel\'s folder .office/versions/moved-aside, not deleted.',
   inputSchema: { id: z.string() },
 }, ({ id }) => guarded(async () => {
   const result = await call(`/versions/${encodeURIComponent(id)}/restore`, {});

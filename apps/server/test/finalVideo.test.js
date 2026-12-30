@@ -58,7 +58,7 @@ test('a file of the user with the same name is kept, a copy of the video is not'
 test('calendar, approval cards and restore points know the named video', async () => {
   const { root, dir, put, title } = video();
   put('video.mp4', 'film'); title('Roma'); writeFileSync(path.join(dir, 'script.md'), 'one'); 
-  const store = createVersionStore({ channelsDir: root, dir: path.join(root, '.v') });
+  const store = createVersionStore({ channelsDir: root });
   const before = await store.save(dir);
   nameFinalVideo(dir);
   assert.equal(readCalendar(root).items[0].status, 'ready');

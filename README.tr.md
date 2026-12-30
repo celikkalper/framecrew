@@ -158,7 +158,7 @@ Kendi görünümü olan bir kanal bunu bir kez `workspace/channels/<kanal>/look.
 - **Takvim:** ofis ekranının ilk sekmesi bütün kanalların yayın tarihlerini, boş yayın günlerini ve ilgilenmen gerekenleri gösterir. Planlarındaki tarihleri almak için bir kez `Takvimi doldur` yaz; `YouTube'dan yenile` yüklenen videoların gerçek durumunu okur, orada hiçbir şeyi değiştirmez.
 - **İstatistik:** ikinci sekme bağlı kanalların durumunu birlikte ya da tek tek gösterir: abone, izlenme, izlenme süresi, beğeni, yorum, tahmini gelir, önceki döneme göre değişim, gün gün çizgi ve kanalın ortalamasını geçen videolar. Bağlı Instagram hesabı için takipçi, görüntülenme, erişilen kişi, etkileşim, profil ziyareti ile her gönderinin, Reels'in ve hikâyenin sayılarını gösterir. Yapay zekâ kotası da kredi de harcamaz.
 - **Telefon bildirimleri:** takvimdeki "Bildirimleri aç" düğmesi; telefonun her yayından önce hatırlatır, onayın beklenince haber verir. Yalnızca ücretsiz ntfy uygulaması ve bir kod gerekir, hesap gerekmez.
-- **Obsidian (isteğe bağlı):** `workspace/office.config.json` içine `"obsidian": { "vault": "<kasan>" }` yaz (ya da `Ofis ayarları` de ya da kasayı FrameCrew Desktop'ta Ayarlar'dan seç), açık ofis notları iki dakikada bir kasanla iki yönlü eşitler. Bütün kanalların takvimi de `Calendar.md` notu olarak oradadır; takvimin arkasındaki dosyaların bir kopyası da yedek olarak durur. Kurallar da oradadır: bütün ajanlar için `rules/general.md`, her ajan için kendi notu (`rules/scriptwriter.md` gibi) hazır kuralları gösterir; kendi kurallarını altına yazarsın. `npm run notes -- sync` hemen eşitler; `vault` yanına `"autoSync": false` yazarsan otomatik eşitleme kapanır. Bir tarafta silinen not diğer tarafta kalır. İki ofis varsa klasör adları farklı olmalı: `"folder": "FrameCrew-Claude"`.
+- **Obsidian (isteğe bağlı):** `workspace/office.config.json` içine `"obsidian": { "vault": "<kasan>" }` yaz (ya da `Ofis ayarları` de ya da kasayı FrameCrew Desktop'ta Ayarlar'dan seç), açık ofis notları iki dakikada bir kasanla iki yönlü eşitler. Bütün kanalların takvimi de `Calendar.md` notu olarak oradadır; takvimin arkasındaki dosyaların bir kopyası da yedek olarak durur; her kanalın sayıları `Statistics.md`, kararların ve ajan raporları `Work.md` notundadır. Kurallar da oradadır: bütün ajanlar için `rules/general.md`, her ajan için kendi notu (`rules/scriptwriter.md` gibi) hazır kuralları gösterir; kendi kurallarını altına yazarsın. `npm run notes -- sync` hemen eşitler; `vault` yanına `"autoSync": false` yazarsan otomatik eşitleme kapanır. Bir tarafta silinen not diğer tarafta kalır. İki ofis varsa klasör adları farklı olmalı: `"folder": "FrameCrew-Claude"`.
 
 ## Gemini CLI ve Antigravity
 
@@ -251,6 +251,14 @@ npm run explainer -- sample <stil> out.mp4
 **Nasıl kullanılır:** `npm run setup` motoru ofisle birlikte kurar, ayrıca açman gereken bir şey yok. `Yeni video` akışında üretim onayı kartı video başına bir kez sorar: **Explainer klipleri kullan (ücretsiz)** ya da **Sadece resimler**; ve hangi sahnelerin uygun olduğunu söyler (diyagram, harita, kesit, geri sayım, sayı gösterimi). Bir kanal için soruyu kapatmak istersen o kanalın `memory.md` dosyasına bir satır ekle, örneğin `2026-12-22: Explainer klipleri her zaman kullan` ya da `Explainer klipleri kullanma`. Motor eksikse bir kez `npm run explainer -- add` çalıştır.
 
 Görsel yönetmen her video için küçük bir proje yazar, kontrol eder ve klibi üretir (`check`, `build`). Stiller gerçek kanallardan esinlenmiştir; ofis onların adlarını, logolarını ya da karakterlerini asla kullanmaz.
+
+## Kanalı başka bilgisayara taşı
+
+Kanala ait her şey kendi klasöründedir: `workspace/channels/<kanal>` klasörünü diğer ofiste aynı yere kopyala. Videolar, onaylarıyla birlikte işler, istatistikler, sürüm noktaları ve Flow projeleri birlikte gelir; açık olan ofis işleri birkaç dakika içinde gösterir.
+
+- İki ofis de 1.45.0 ya da daha yeni olmalı. Güncelledikten sonra eski ofisi bir kez aç: önceki sürümlerin başka yerde tuttuklarını kanal klasörlerine taşır.
+- Klasörü bütün olarak, içindeki gizli `.office` klasörüyle ve o kanalda ajan çalışmıyorken kopyala; aynı anda tek bilgisayarda çalış.
+- YouTube ve Instagram oturumları klasörde tutulmaz: diğer bilgisayarda bir kez bağla. Aynı Flow projesinde devam etmek için aynı Google hesabını kullan.
 
 ## Sürüm noktaları
 

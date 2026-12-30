@@ -14,6 +14,8 @@ export class OfficeStore {
     this.waiters = new Map();
     this.asked = new Map(); // when the chat last asked for a decision
     this.file = file;
+    /** Bytes this store knows of; another size on disk means that somebody put another file there. */
+    this.size = 0;
     if (this.file) {
       mkdirSync(path.dirname(file), { recursive: true });
       if (existsSync(this.file)) this.restore();
@@ -21,7 +23,9 @@ export class OfficeStore {
   }
 
   restore() {
-    for (const line of readFileSync(this.file, 'utf8').split('\n')) {
+    const saved = readFileSync(this.file);
+    this.size = saved.length;
+    for (const line of saved.toString('utf8').split('\n')) {
       if (!line.trim()) continue;
       try {
         const event = JSON.parse(line);
@@ -42,14 +46,35 @@ export class OfficeStore {
       this.events = [];
       this.approvals.clear();
       this.asked.clear();
-      if (this.file) writeFileSync(this.file, '');
+      this.saveAs(this.file);
     }
     this.events.push(timed);
     if (this.events.length > 2000) this.events = this.events.slice(-2000);
     this.track(timed);
-    if (this.file) appendFileSync(this.file, `${JSON.stringify(timed)}\n`);
+    this.write(timed);
     for (const listener of this.listeners) listener(timed);
     return timed;
+  }
+
+  /** A line that could not be written (the folder was moved away, or another program holds the file) must not stop the work: the next one writes everything. */
+  write(event) {
+    if (!this.file) return;
+    if (this.behind) return void this.saveAs(this.file);
+    const line = `${JSON.stringify(event)}\n`;
+    try { appendFileSync(this.file, line); this.size += Buffer.byteLength(line); } catch { this.behind = true; }
+  }
+
+  /** Writes the whole log to a file and goes on there. Says whether it worked. */
+  saveAs(file) {
+    if (!file) return false;
+    try {
+      const text = this.events.map((event) => `${JSON.stringify(event)}\n`).join('');
+      writeFileSync(file, text);
+      this.size = Buffer.byteLength(text);
+      this.file = file;
+      this.behind = false;
+      return true;
+    } catch { this.behind = true; return false; }
   }
 
   track(event) {

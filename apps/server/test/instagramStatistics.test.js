@@ -6,9 +6,10 @@ import { test } from 'node:test';
 import { InstagramError } from '../src/instagram.js';
 import { collectAccount, collectAccounts, collectStories, readEverything, startOf } from '../src/instagramStatistics.js';
 
-const temp = () => mkdtempSync(path.join(os.tmpdir(), 'insta-'));
+/** A channels folder with the channel "a". */
+const temp = () => { const root = mkdtempSync(path.join(os.tmpdir(), 'insta-')); mkdirSync(path.join(root, 'a')); return root; };
 const now = () => new Date('2026-12-30T12:00:00Z');
-const saved = (dir) => JSON.parse(readFileSync(path.join(dir, 'instagram', 'a.json'), 'utf8'));
+const saved = (root) => JSON.parse(readFileSync(path.join(root, 'a', '.office', 'instagram-statistics.json'), 'utf8'));
 const dayOf = (seconds) => new Date((Number(seconds) - 7 * 3600) * 1000).toISOString().slice(0, 10);
 const total = (values) => ({ data: Object.entries(values).map(([name, value]) => ({ name, total_value: { value } })) });
 const life = (values) => ({ data: Object.entries(values).map(([name, value]) => ({ name, values: [{ value }] })) });
@@ -42,10 +43,10 @@ test('a day runs from midnight to midnight in California, in winter and in summe
 });
 
 test('the first reading takes 90 days, the next only the newest ones', async () => {
-  const dir = temp();
+  const root = temp();
   const first = meta();
-  assert.deepEqual(await collectAccount('a', { dir, now, open: first.open }), { channel: 'a', place: 'instagram', state: 'ok' });
-  const file = saved(dir);
+  assert.deepEqual(await collectAccount('a', { root, now, open: first.open }), { channel: 'a', place: 'instagram', state: 'ok' });
+  const file = saved(root);
   assert.equal(file.days.length, 90);
   assert.deepEqual(file.days.at(-2), { date: '2026-12-28', views: 28, reach: 5, interactions: 2, visits: 1, gained: 4 });
   assert.equal(file.days.at(-1).date, '2026-12-29', 'today is not over yet');
@@ -56,57 +57,55 @@ test('the first reading takes 90 days, the next only the newest ones', async () 
   assert.deepEqual([carousel.kind, carousel.likes, carousel.seconds], ['carousel', null, undefined], 'hidden likes are not zero');
 
   const second = meta();
-  await collectAccount('a', { dir, now, open: second.open });
+  await collectAccount('a', { root, now, open: second.open });
   assert.equal(second.asked.filter(({ metric }) => metric?.startsWith('views,reach,total')).length, 3);
   assert.deepEqual(second.asked.filter(({ place }) => /^[rc]\/insights$/.test(place)).map(({ place }) => place), ['r/insights'], 'the older post is read once a week');
-  assert.equal(saved(dir).days.length, 90);
+  assert.equal(saved(root).days.length, 90);
 });
 
 test('without the permission the followers and the posts still come', async () => {
-  const dir = temp();
+  const root = temp();
   const { open } = meta({ refuse: (place) => (place.endsWith('/insights') ? new InstagramError('permission', '(#10) no permission') : null) });
-  assert.equal((await collectAccount('a', { dir, now, open })).state, 'noPermission');
-  const file = saved(dir);
+  assert.equal((await collectAccount('a', { root, now, open })).state, 'noPermission');
+  const file = saved(root);
   assert.deepEqual([file.state, file.totals.followers, file.days, file.posts.length, file.posts[0].likes, file.posts[0].views], ['noPermission', 250, [], 2, 3, undefined]);
 });
 
 test('a limit stops the reading but keeps what came before it', async () => {
-  const dir = temp();
+  const root = temp();
   let calls = 0;
   const { open } = meta({ refuse: (place) => (place === '1/insights' && (calls += 1) > 40 ? new InstagramError('limit', 'too many calls') : null) });
-  assert.deepEqual(await collectAccount('a', { dir, now, open }), { channel: 'a', place: 'instagram', error: 'limit' });
-  assert.equal(saved(dir).days.length, 40);
+  assert.deepEqual(await collectAccount('a', { root, now, open }), { channel: 'a', place: 'instagram', error: 'limit' });
+  assert.equal(saved(root).days.length, 40);
   const again = meta();
-  await collectAccount('a', { dir, now, open: again.open });
-  assert.equal(saved(dir).days.length, 90);
+  await collectAccount('a', { root, now, open: again.open });
+  assert.equal(saved(root).days.length, 90);
 });
 
 test('stories stay after Meta forgot them, and one with few viewers is no missing permission', async () => {
-  const dir = temp();
+  const root = temp();
   const story = (id) => ({ id, timestamp: `2026-12-30T0${id}:00:00+0000`, permalink: `https://www.instagram.com/stories/bread/${id}` });
   const few = (place) => (place === '2/insights' ? new InstagramError('permission', '(#10) Not enough viewers for the media to show insights') : null);
-  await collectAccount('a', { dir, now, open: meta({ stories: [story('3'), story('2')], refuse: few }).open });
-  assert.equal(saved(dir).state, 'ok');
-  const root = temp();
-  mkdirSync(path.join(root, 'a'), { recursive: true });
+  await collectAccount('a', { root, now, open: meta({ stories: [story('3'), story('2')], refuse: few }).open });
+  assert.equal(saved(root).state, 'ok');
   writeFileSync(path.join(root, 'a', 'profile.md'), 'Channel name: A\nPlatforms: Instagram');
   const connections = () => [{ slug: 'a' }, { slug: 'gone' }];
-  await collectStories({ root, connections, dir, now, open: meta({ stories: [story('2')] }).open });
-  assert.deepEqual(saved(dir).stories.map(({ id, views, few: none }) => [id, views, none]), [['3', 90, undefined], ['2', 90, undefined]]);
-  assert.equal(saved(dir).days.length, 90);
+  await collectStories({ root, connections, now, open: meta({ stories: [story('2')] }).open });
+  assert.deepEqual(saved(root).stories.map(({ id, views, few: none }) => [id, views, none]), [['3', 90, undefined], ['2', 90, undefined]]);
+  assert.equal(saved(root).days.length, 90);
 
-  const { channels: [shown] } = readEverything({ root, dir, connections });
+  const { channels: [shown] } = readEverything({ root, connections });
   assert.deepEqual([shown.youtube, shown.instagram.connected, shown.instagram.username, shown.instagram.numbers.totals.followers], [false, true, 'bread', 250]);
   assert.equal(JSON.stringify(shown).includes('accountId'), false);
-  assert.deepEqual(await collectAccounts({ root, connections, dir, now, open: () => null }), [{ channel: 'a', place: 'instagram', error: 'notConnected' }]);
-  assert.equal(readEverything({ root, dir, connections: () => [] }).channels[0].instagram.numbers, null, 'a connection taken away shows nothing');
+  assert.deepEqual(await collectAccounts({ root, connections, now, open: () => null }), [{ channel: 'a', place: 'instagram', error: 'notConnected' }]);
+  assert.equal(readEverything({ root, connections: () => [] }).channels[0].instagram.numbers, null, 'a connection taken away shows nothing');
 });
 
 test('another account starts anew, and a failed reading leaves the old numbers alone', async () => {
-  const dir = temp();
-  await collectAccount('a', { dir, now, open: meta().open });
-  assert.equal((await collectAccount('a', { dir, now, open: meta({ refuse: () => new InstagramError('token', 'x') }).open })).error, 'token');
-  assert.equal(saved(dir).days.length, 90);
-  await collectAccount('a', { dir, now, open: meta({ id: '9', followers: 7 }).open });
-  assert.deepEqual(saved(dir).snapshots, [{ date: '2026-12-30', followers: 7 }]);
+  const root = temp();
+  await collectAccount('a', { root, now, open: meta().open });
+  assert.equal((await collectAccount('a', { root, now, open: meta({ refuse: () => new InstagramError('token', 'x') }).open })).error, 'token');
+  assert.equal(saved(root).days.length, 90);
+  await collectAccount('a', { root, now, open: meta({ id: '9', followers: 7 }).open });
+  assert.deepEqual(saved(root).snapshots, [{ date: '2026-12-30', followers: 7 }]);
 });
