@@ -253,7 +253,7 @@ export function App() {
       </div>
 
       {showChannels && statisticsOpen ? (
-        <StatisticsView version={demo ? demoChannels : liveAll.channels} source={demo ? sampleStatisticsSource : undefined} />
+        <StatisticsView first={social} version={demo ? demoChannels : liveAll.channels} source={demo ? sampleStatisticsSource : undefined} />
       ) : showChannels && calendarOpen ? (
         <CalendarView version={demo ? demoChannels : liveAll.channels} jobs={demo ? noJobs : liveAll.jobs} source={demo ? sampleSource : undefined} onOpen={(channel, job) => choose({ channel, job })} />
       ) : (

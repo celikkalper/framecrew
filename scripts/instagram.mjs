@@ -1,6 +1,7 @@
 // Posts to Instagram through Meta's official API with the user's own Meta app.
 //   npm run instagram -- connect "<channel folder>"     opens a page where the user pastes that account's access token (never in the chat)
 //   npm run instagram -- status ["<channel folder>"]    which channels are connected; with a folder it asks Instagram
+//   npm run instagram -- statistics ["<channel folder>"]  followers, views, posts and stories of the connected accounts, for the Statistics tab; only reads
 //   npm run instagram -- pictures on|off                lets the office show Instagram the finished pictures for a minute (videos need nothing)
 //   npm run instagram -- check "<post folder>"          is everything there? posts nothing
 //   npm run instagram -- post "<post folder>"           posts it now
@@ -12,6 +13,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { accountsOf, approvePost, checkConnection, listInstagram, needsAddress, postFolder, readPost, removeConnection, saveConnection, withdrawPost } from '../apps/server/src/instagram.js';
+import { collectAccount, collectAccounts, readEverything } from '../apps/server/src/instagramStatistics.js';
 import { installTunnel, openFiles, picturesOn, tunnelProgram } from '../apps/server/src/publicFiles.js';
 import { readPorts } from '../apps/server/src/ports.js';
 import { askForSecret } from '../apps/server/src/tokenPage.js';
@@ -21,7 +23,7 @@ import { activity } from './office-activity.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const channels = path.join(root, 'workspace', 'channels');
 const [command, target] = process.argv.slice(2);
-const usage = msg('Komutlar: connect, status, pictures on|off, check, post, queue, unqueue, disconnect', 'Commands: connect, status, pictures on|off, check, post, queue, unqueue, disconnect');
+const usage = msg('Komutlar: connect, status, statistics, pictures on|off, check, post, queue, unqueue, disconnect', 'Commands: connect, status, statistics, pictures on|off, check, post, queue, unqueue, disconnect');
 
 const picturesHelp = msg('Resimli gönderiler için önce: npm run instagram -- pictures on', 'Posts with pictures first need: npm run instagram -- pictures on');
 const reasons = {
@@ -124,6 +126,20 @@ async function run() {
       for (const { slug, account } of all) console.log(`${slug} → @${account?.username ?? '?'}`);
     }
     return console.log(picturesOn() ? msg('Resimli gönderiler: açık', 'Posts with pictures: on') : picturesHelp);
+  }
+  if (command === 'statistics') {
+    const results = target ? [await collectAccount(place(target, true).slug)] : await collectAccounts();
+    if (!results.length) return console.log(reasons.notConnected);
+    const { channels: known } = readEverything();
+    for (const { channel, error } of results) {
+      if (error) { fail(`${channel}: ${reasons[error] ?? error}`); continue; }
+      const { username, numbers } = known.find((item) => item.slug === channel).instagram;
+      const sum = (name) => numbers.days.slice(-28).reduce((all, day) => all + (day[name] ?? 0), 0);
+      console.log(`${channel} → @${username}: ${numbers.totals.followers ?? '?'} ${msg('takipçi', 'followers')}, ${numbers.totals.posts} ${msg('gönderi', 'posts')}`);
+      if (numbers.state === 'noPermission') console.log(msg('  Görüntülenme ve erişim için belirteçte instagram_manage_insights izni gerekiyor.', '  Views and reach need instagram_manage_insights in the token.'));
+      else console.log(`  ${msg('son 28 gün', 'last 28 days')}: ${sum('views')} ${msg('görüntülenme', 'views')}, ${numbers.reach[28]?.now ?? '?'} ${msg('kişi', 'people')}, ${sum('interactions')} ${msg('etkileşim', 'interactions')}`);
+    }
+    return undefined;
   }
   if (command === 'pictures') {
     if (target === 'off') { rmSync(tunnelProgram, { force: true }); return console.log(msg('Kapatıldı; resimli gönderiler elle paylaşılır.', 'Turned off; posts with pictures are posted by hand.')); }

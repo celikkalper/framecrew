@@ -9,6 +9,7 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 - **YouTube and Instagram side by side:** a channel has a tab for each place it publishes to, with its own jobs and media. The Instagram tab shows the account, what goes out next, what is being made and what is out. "Add an account" tells how to connect a missing one.
 - **Right click on a channel** in the top row: open it, open a chat (in FrameCrew Desktop), go to its YouTube or Instagram side, close it or remove it. A closed one only leaves the row; it comes back when it waits for you or starts a new job.
 - **Logos of the platforms:** the list of channels shows where each one publishes: YouTube and Instagram open their tab with a click, and fifteen more, from TikTok and Facebook to LinkedIn and Twitch, are shown when `profile.md` names them under "Platforms".
+- **Statistics of Instagram:** the Statistics tab has a YouTube and an Instagram side. For a connected account it shows followers, views, people reached, interactions and profile visits for 7, 28 and 90 days, and how posts, Reels (with the average time watched) and stories did, also those posted without the office. The office only reads the numbers and keeps them on this computer; Meta deletes those of a story after a day, so it looks every hour while it is open. The connection needs `instagram_manage_insights`, which the setup already asked for.
 - **Channel names:** a note in brackets that was cut off in `profile.md` is no longer shown as part of the name.
 
 ## 1.41.1

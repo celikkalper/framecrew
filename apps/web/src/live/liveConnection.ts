@@ -141,8 +141,8 @@ export async function loadStatistics(): Promise<Statistics> {
   return response.json();
 }
 
-/** Asks YouTube for the numbers of every connected channel; only reads. */
-export async function refreshStatistics(): Promise<{ results: { channel: string; error?: string }[]; statistics: Statistics }> {
+/** Asks YouTube and Instagram for the numbers of everything connected; only reads. */
+export async function refreshStatistics(): Promise<{ results: { channel: string; place?: 'instagram'; error?: string }[]; statistics: Statistics }> {
   const response = await fetch(`${serverUrl}/statistics/refresh`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
   if (!response.ok) throw new Error(`statistics ${response.status}`);
   return response.json();

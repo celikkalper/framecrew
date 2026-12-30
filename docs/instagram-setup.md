@@ -23,6 +23,10 @@ The office posts through Meta's official interface, with **your own** Meta app. 
 
 ---
 
+### Statistics
+
+The **Statistics** tab has an Instagram side for connected accounts: followers, views, people reached, interactions, profile visits, posts, Reels and stories. The office only reads these numbers and keeps them on this computer. Good to know: Meta's numbers can be 48 hours late; it counts people for 30 days at most; it deletes the numbers of a story after 24 hours, so they are kept only if the office was open in that time, and gives none before five viewers. If the tab says that the permission is missing, tick `instagram_manage_insights` (step 3), generate a new token and connect again.
+
 # Instagram'ı bağlama
 
 Ofis, Meta'nın resmî arayüzüyle ve **senin kendi** Meta uygulamanla paylaşır. Meta, başkalarının hesaplarında çalışan uygulamaları incelemeden geçirir; yalnızca yönettiğin hesaplara hizmet eden uygulamaya inceleme gerekmez. Aralık 2026'da kontrol edildi; Meta menülerini sık değiştirir.
@@ -43,3 +47,7 @@ Ofis, Meta'nın resmî arayüzüyle ve **senin kendi** Meta uygulamanla paylaş�
 **Resimler:** Reels ve hikâye videoları doğrudan bilgisayarından Meta'ya gider. Meta resimleri böyle kabul etmiyor, bir internet adresinden kendisi almak istiyor. `npm run instagram -- pictures on` Cloudflare'in ücretsiz tünel programını kurar (cloudflared, hesap gerekmez, [kendi koşulları](https://www.cloudflare.com/website-terms/) geçerlidir). Paylaşım sürerken yalnızca o gönderinin resimleri rastgele bir adresten görünür, bilgisayarındaki başka hiçbir şey görünmez; sonra adres kapanır.
 
 **Saatler:** Meta'nın arayüzünde zamanlama yok. Ofis, onayladığın saatte kendisi paylaşır; bilgisayar ve ofis açık olmalı. Kapalıysa üç saat içinde açıldığında yine paylaşır, daha geç kalırsa paylaşmaz ve sana söyler.
+
+### İstatistikler
+
+**İstatistik** sekmesinde bağlı hesaplar için bir Instagram tarafı var: takipçi, görüntülenme, erişilen kişi, etkileşim, profil ziyareti, gönderiler, Reels ve hikâyeler. Ofis bu sayıları yalnızca okur ve bu bilgisayarda saklar. Bilmen gerekenler: Meta'nın sayıları 48 saate kadar gecikebilir; kişileri en çok 30 gün için sayar; hikâye sayılarını 24 saat sonra siler, bu yüzden yalnızca o sürede ofis açıksa saklanır, beş izleyiciden önce de sayı vermez. Sekme iznin eksik olduğunu söylerse `instagram_manage_insights` iznini işaretle (adım 3), yeni belirteç üret ve yeniden bağla.

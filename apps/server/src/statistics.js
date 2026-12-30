@@ -13,10 +13,10 @@ export const periods = [7, 28, 90];
 const keepDays = 400;
 const dayLength = 86_400_000;
 const readJson = (file) => { try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return null; } };
-const localDay = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-const dayBefore = (day, count) => new Date(Date.parse(`${day}T00:00:00Z`) - count * dayLength).toISOString().slice(0, 10);
+export const localDay = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+export const dayBefore = (day, count) => new Date(Date.parse(`${day}T00:00:00Z`) - count * dayLength).toISOString().slice(0, 10);
 /** New numbers replace those of the same day; what they leave out (revenue that could not be read this time) stays. */
-const byDate = (before = [], next = []) => [...[...before, ...next].reduce((all, entry) => all.set(entry.date, { ...all.get(entry.date), ...entry }), new Map()).values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-keepDays);
+export const byDate = (before = [], next = []) => [...[...before, ...next].reduce((all, entry) => all.set(entry.date, { ...all.get(entry.date), ...entry }), new Map()).values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-keepDays);
 const seconds = (duration) => { const part = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(duration ?? ''); return part ? [86400, 3600, 60, 1].reduce((sum, size, index) => sum + size * Number(part[index + 1] ?? 0), 0) : 0; };
 
 /** Why YouTube Analytics said no: the API is off in the Google project, or the connection was made without the permission. */

@@ -1,4 +1,6 @@
 /** The numbers of the channels as the office server keeps them (apps/server/src/statistics.js). */
+import type { InstagramAccount } from './instagramStatistics';
+
 export type Period = 7 | 28 | 90;
 export type Metric = 'views' | 'minutes' | 'subscribers' | 'likes' | 'comments' | 'revenue';
 export interface DayNumbers { date: string; views: number; minutes: number; percentage: number; gained: number; lost: number; /** Missing in numbers read before the office asked for them. */ likes?: number; comments?: number; /** US dollars; missing where YouTube has not settled it. */ revenue?: number }
@@ -19,7 +21,7 @@ export interface Numbers {
   best: Partial<Record<Period, BestVideo[]>>;
   videos: VideoNumbers[];
 }
-export interface StatisticsChannel { slug: string; name: string; logo: string | null; connected: boolean; numbers: Numbers | null }
+export interface StatisticsChannel { slug: string; name: string; logo: string | null; connected: boolean; numbers: Numbers | null; /** False for a profile that lives on Instagram alone. */ youtube?: boolean; instagram?: Omit<InstagramAccount, 'slug' | 'name'> | null }
 export interface Statistics { channels: StatisticsChannel[] }
 
 const dayLength = 86_400_000;
@@ -68,7 +70,7 @@ export function daily(numbers: Numbers, metric: Metric, end: string, length: num
 }
 
 export interface Change { now: number | null; before: number | null }
-const sum = (values: (number | null)[]) => (values.some((value) => value !== null) ? values.reduce<number>((total, value) => total + (value ?? 0), 0) : null);
+export const sum = (values: (number | null)[]) => (values.some((value) => value !== null) ? values.reduce<number>((total, value) => total + (value ?? 0), 0) : null);
 /** The period and the one before it; the earlier one only when every day of it is known. */
 export function change(numbers: Numbers, metric: Metric, end: string, period: Period): Change {
   const values = daily(numbers, metric, end, period * 2);

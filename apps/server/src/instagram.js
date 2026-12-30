@@ -71,6 +71,12 @@ export async function accountsOf(token, fetchImpl = fetch) {
   return accounts;
 }
 
+/** For reading: the account of a channel and a way to ask Meta about it, without handing out the token. */
+export function openAccount(slug, fetchImpl = fetch) {
+  const connection = readConnection(slug);
+  return connection && { account: connection.account, get: createApi(connection.token, fetchImpl).get };
+}
+
 /** Asks Instagram whether the connection still works and how much was posted today. */
 export async function checkConnection(slug, fetchImpl = fetch) {
   const connection = readConnection(slug);

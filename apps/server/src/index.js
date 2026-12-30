@@ -15,7 +15,7 @@ import { openFiles } from './publicFiles.js';
 import { createOfficeServer } from './server.js';
 import { createUpdateCheck } from './updates.js';
 import { createVersionStore } from './versions.js';
-import { collectAll } from './statistics.js';
+import { collectEverything, collectStories } from './instagramStatistics.js';
 import { refreshAll } from './youtubeStatus.js';
 
 const { version } = JSON.parse(readFileSync(path.join(projectRoot, 'package.json'), 'utf8'));
@@ -32,11 +32,20 @@ async function askYouTube() {
   if (since < 6 * 3_600_000 && !due) return;
   askedYouTube = Date.now();
   await refreshAll();
-  await collectAll();
+  await collectEverything();
+  askedStories = Date.now();
+}
+let askedStories = 0;
+/** The stories of the connected Instagram accounts, every hour: their numbers are gone a day after they went out. */
+async function askStories() {
+  if (Date.now() - askedStories < 3_600_000) return;
+  askedStories = Date.now();
+  await collectStories();
 }
 /** The calendar and the reminders on the user's phone. Nothing here may stop the office. */
 async function keepCalendar() {
   try { await askYouTube(); } catch (error) { console.error(`YouTube was not asked: ${error.message}`); }
+  try { await askStories(); } catch (error) { console.error(`Instagram was not asked: ${error.message}`); }
   if (!phone.status().on) return;
   try { await phone.sync(); } catch (error) { console.error(`The phone was not told: ${error.message}`); }
 }
