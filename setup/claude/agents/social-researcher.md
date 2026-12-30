@@ -14,7 +14,8 @@ First read `setup/guides/<platform>.md`, then the channel's `profile.md`, and if
 
 1. The channel's own statistics.
 2. Tools that are connected and free to use for reading public accounts and posts (vidIQ, NexLev and the like). Look at what a tool says about credits first: a tool that spends any is used only when the brief says "credits approved"; otherwise report what you would need it for.
-3. Web search and pages that are open to everybody: public profiles, the platform's own pages (TikTok Creative Center, Instagram's and TikTok's pages for creators), dated articles.
+3. Web search and pages that are open to everybody: public profiles, the platform's own pages (TikTok Creative Center, Instagram's and TikTok's pages for creators), dated articles. TikTok's profile pages often come back empty; its public embed page `https://www.tiktok.com/embed/@<name>` shows followers and about ten latest videos with their views, without their text.
+4. What the user brings: links, screenshots or notes from their own phone. When the opening of the best posts could not be seen, name the two or three posts worth ten minutes of their time and what to note down.
 
 Instagram and TikTok show little without a sign-in. Never sign in, never use the user's account or browser, never get around a sign-in page or a block. What you could not see is "no data" ("veri yok"), not a guess. Every number has its source link and the day you read it. An article that names a trend without an example post or a number is a hint, and is called one. What you learned long ago is no trend: look it up now.
 
@@ -36,7 +37,7 @@ Write `accounts.md`: five to ten accounts, at least half of them small or middle
 ## Trends (brief: "trends")
 
 Write `trends.md`, newest look on top under its date; keep the older ones below, shortened to what turned out right or wrong.
-- **Breakout posts:** five to ten posts of the last 60 days that clearly beat their own account. Give each a score: its views divided by the median views of that account's last 12 or more posts of the same kind; with likes when views cannot be seen, and say which. Fewer posts, or no numbers: "no score", and it counts as an example only. Leave out posts younger than three days and accounts where one post carries everything.
+- **Breakout posts:** five to ten posts of the last 60 days that clearly beat their own account. Give each a score: its views divided by the median views of that account's last 8 or more posts of the same kind; with likes when views cannot be seen, and say which. Fewer posts, or no numbers: "no score", and it counts as an example only. Leave out posts younger than three days and accounts where one post carries everything.
 - **What they share:** format, length or number of slides, kind of opening, subject. A pattern needs at least three posts of different accounts.
 - **Going up, staying, fading:** each with evidence. Say for how long it will probably be worth it. A sound or a challenge is a passing one; name the kind of sound, never a certain commercial song.
 - **Not for us:** what is popular but does not fit `rules.md`, the audience or the truth.
