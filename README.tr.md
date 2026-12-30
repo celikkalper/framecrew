@@ -42,7 +42,7 @@ YouTube kanalını senin için kuran ve yöneten bir yapay zekâ ajan ofisi; yen
 
 İngilizce komutlar da çalışır (`New channel`, `New video`…). Ofis videoyu, kapağı, altyazıyı ve metinleri hazırlar; sonunda yüklemeyi kendin mi yapacağını yoksa ofisin mi yükleyeceğini seçersin (varsayılan özel).
 
-**Master prompt**'unu ofis ekranının üstündeki Master prompt düğmesiyle eklersin (.md, .txt ya da .docx). Kanal analizi ve yeni kanal kurulumu seçtiğin prompt'a göre yapılır.
+**Master prompt**'unu ofis ekranının üstündeki Master prompt düğmesiyle (rulo simgesi) eklersin (.md, .txt ya da .docx). Kanal analizi ve yeni kanal kurulumu seçtiğin prompt'a göre yapılır.
 
 ## Gerekenler
 

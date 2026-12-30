@@ -9,6 +9,15 @@ export function monthDays(year: number, month: number): Date[] {
   return Array.from({ length: count }, (_, index) => new Date(year, month, 1 - lead + index));
 }
 
+/** The week of a day, from Monday. */
+export const weekDays = (day: Date): Date[] => Array.from({ length: 7 }, (_, index) => new Date(day.getFullYear(), day.getMonth(), day.getDate() - ((day.getDay() + 6) % 7) + index));
+
+export type CalendarSpan = 'month' | 'week' | 'day' | 'list';
+/** The day to look from after a press on the arrows; the list goes by months. */
+export function moved(day: Date, span: CalendarSpan, step: number): Date {
+  return span === 'month' || span === 'list' ? new Date(day.getFullYear(), day.getMonth() + step, 1) : new Date(day.getFullYear(), day.getMonth(), day.getDate() + step * (span === 'week' ? 7 : 1));
+}
+
 export interface DayEntry { at: string; channel: string; item: CalendarItem | null }
 
 export const kindOf = (item: Pick<CalendarItem, 'kind' | 'short'>): VideoKind => item.kind ?? (item.short ? 'shorts' : 'long');

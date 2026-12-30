@@ -13,7 +13,7 @@ import { Actions, Empty, Hint, Notice, Segmented, Title } from './kit';
 import { PhonePanel, phoneSource } from './PhonePanel';
 import { Sideways } from './Sideways';
 import { channelColours } from './channelColours';
-import { dayKey, entriesByDay, groupNotices, kindOf, monthDays, type DayEntry } from './calendarDays';
+import { dayKey, entriesByDay, groupNotices, kindOf, monthDays, moved, weekDays, type CalendarSpan, type DayEntry } from './calendarDays';
 
 /** Every state has its colour and its sign; the channel is told by the round badge, a video that is not a long one by its tag. */
 const states: Record<CalendarStatus | 'free', { icon: LucideIcon; colour: string }> = {
@@ -94,8 +94,9 @@ export function CalendarView({ version, jobs, source = officeSource, onOpen }: {
   const [message, setMessage] = useState<string[]>([]);
   const [asking, setAsking] = useState(false);
   const [now, setNow] = useState(() => new Date());
-  const [shown, setShown] = useState(() => ({ year: new Date().getFullYear(), month: new Date().getMonth() }));
-  const [view, setView] = useState<'month' | 'list'>('month');
+  /** The month, week or day around it is on screen. */
+  const [shown, setShown] = useState(() => new Date());
+  const [chosen, setView] = useState<CalendarSpan>('month');
   const [narrow, setNarrow] = useState(() => matchMedia(narrowQuery).matches);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [off, setOff] = useState<ReadonlySet<VideoKind>>(new Set());
@@ -132,14 +133,17 @@ export function CalendarView({ version, jobs, source = officeSource, onOpen }: {
       setMessage([s.checked(results.reduce((sum, item) => sum + (item.checked ?? 0), 0)), ...problems]);
     }).catch(() => setMessage([s.loadFailed])).finally(() => setAsking(false));
   };
-  const move = (step: number) => { const next = new Date(shown.year, shown.month + step, 1); setShown({ year: next.getFullYear(), month: next.getMonth() }); };
-  const asList = narrow || view === 'list';
-  const cells = monthDays(shown.year, shown.month);
+  // A month needs more room than a phone has.
+  const view = narrow && chosen === 'month' ? 'list' : chosen;
+  const asList = view === 'list' || view === 'day' || (narrow && view === 'week');
+  const cells = view === 'week' ? weekDays(shown) : view === 'day' ? [shown] : monthDays(shown.getFullYear(), shown.getMonth());
+  const openDay = (day: Date) => { setShown(day); setView('day'); };
+  const heading = view === 'week' ? new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long', year: 'numeric' }).formatRange(cells[0]!, cells[6]!)
+    : format(shown, view === 'day' ? { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' } : { month: 'long', year: 'numeric' });
   const today = dayKey(now);
   /** Weeks with nothing in them are drawn thin, so the full ones are in sight. */
   const quiet = (index: number) => { const week = cells.slice(index - (index % 7), index - (index % 7) + 7); return !week.some((day) => days.has(dayKey(day)) || dayKey(day) === today); };
-  const inMonth = cells.filter((day) => day.getMonth() === shown.month);
-  const busy = inMonth.filter((day) => days.has(dayKey(day)));
+  const busy = cells.filter((day) => view !== 'list' || day.getMonth() === shown.getMonth()).filter((day) => days.has(dayKey(day)));
   const undated = data.items.filter((item) => !item.at && !hidden.has(item.channel) && !off.has(kindOf(item)));
   const { urgent, groups } = groupNotices(data.attention.filter((notice) => !hidden.has(notice.channel)));
   const itemOf = (notice: CalendarNotice) => data.items.find((item) => item.id === notice.id);
@@ -167,13 +171,13 @@ export function CalendarView({ version, jobs, source = officeSource, onOpen }: {
     <main className={frame}>
       <Card className={cn(box, 'self-start')}>
         <div className="flex flex-wrap items-center gap-2">
-          <Title className="flex-[1_1_100%] first-letter:uppercase lg:flex-auto">{format(new Date(shown.year, shown.month, 1), { month: 'long', year: 'numeric' })}</Title>
+          <Title className="flex-[1_1_100%] first-letter:uppercase lg:flex-auto">{heading}</Title>
           <div className="flex gap-1.5">
-            <Button size="icon-sm" aria-label={s.previous} onClick={() => move(-1)}><ChevronLeft /></Button>
-            <Button onClick={() => setShown({ year: now.getFullYear(), month: now.getMonth() })}>{s.today}</Button>
-            <Button size="icon-sm" aria-label={s.next} onClick={() => move(1)}><ChevronRight /></Button>
+            <Button size="icon-sm" aria-label={s.previous} title={s.previous} onClick={() => setShown(moved(shown, view, -1))}><ChevronLeft /></Button>
+            <Button onClick={() => setShown(new Date())}>{s.today}</Button>
+            <Button size="icon-sm" aria-label={s.next} title={s.next} onClick={() => setShown(moved(shown, view, 1))}><ChevronRight /></Button>
           </div>
-          {!narrow && <Segmented label={s.title} value={view} onChange={setView} options={[['month', s.month], ['list', s.list]] as const} />}
+          <Segmented<CalendarSpan> label={s.title} value={view} onChange={setView} options={[...(narrow ? [] : [['month', s.month] as const]), ['week', s.week], ['day', s.day], ['list', s.list]]} />
         </div>
         <div className="my-3 flex flex-wrap items-center gap-x-4 gap-y-1.5">
           <div className="max-w-full min-w-0" role="group" aria-label={t().channels}><Sideways className="gap-1.5">
@@ -188,10 +192,10 @@ export function CalendarView({ version, jobs, source = officeSource, onOpen }: {
         {!data.channels.length && <Empty>{s.noChannels}</Empty>}
         {data.channels.length > 0 && (asList ? (
           <ol className="grid gap-3.5">
-            {!busy.length && <li><Empty>{s.nothing}</Empty></li>}
+            {!busy.length && <li><Empty>{view === 'day' ? s.nothingToday : view === 'week' ? s.nothingThisWeek : s.nothing}</Empty></li>}
             {busy.map((day) => (
               <li key={dayKey(day)} className="grid gap-1.5">
-                <h3 className={cn('text-sm font-semibold', dayKey(day) !== today && 'text-muted-foreground')}>{format(day, { day: 'numeric', month: 'long', weekday: 'long' })}</h3>
+                {view !== 'day' && <h3 className={cn('text-sm font-semibold', dayKey(day) !== today && 'text-muted-foreground')}>{format(day, { day: 'numeric', month: 'long', weekday: 'long' })}</h3>}
                 {days.get(dayKey(day))!.map((item) => entry(item, true))}
               </li>
             ))}
@@ -201,12 +205,13 @@ export function CalendarView({ version, jobs, source = officeSource, onOpen }: {
             {cells.slice(0, 7).map((day) => <b key={day.getDay()} className="border-r border-b bg-cell px-2 py-1.5 text-xs font-medium text-muted-foreground">{format(day, { weekday: 'short' })}</b>)}
             {cells.map((day, index) => {
               const all = days.get(dayKey(day)) ?? [];
-              const fits = all.length > 4 ? all.slice(0, 3) : all;
+              const fits = view === 'month' && all.length > 4 ? all.slice(0, 3) : all;
+              const other = view === 'month' && day.getMonth() !== shown.getMonth();
               return (
-                <div key={dayKey(day)} className={cn('flex flex-col gap-1 border-r border-b p-1', !quiet(index) && 'min-h-24', day.getMonth() !== shown.month && 'bg-cell', dayKey(day) === today && 'bg-selected')}>
-                  <time className={cn('self-start px-1 text-xs tabular-nums', dayKey(day) === today ? 'font-semibold' : 'text-muted-foreground')} dateTime={dayKey(day)}>{dayKey(day) === today ? `${day.getDate()} ${s.today}` : day.getDate()}</time>
+                <div key={dayKey(day)} className={cn('flex flex-col gap-1 border-r border-b p-1', view === 'week' ? 'min-h-72' : !quiet(index) && 'min-h-24', other && 'bg-cell', dayKey(day) === today && 'bg-selected')}>
+                  <button type="button" className={cn('self-start rounded-sm px-1 text-xs tabular-nums hover:bg-accent hover:underline', dayKey(day) === today ? 'font-semibold' : 'text-muted-foreground')} title={s.openDay(format(day, { day: 'numeric', month: 'long' }))} onClick={() => openDay(day)}><time dateTime={dayKey(day)}>{dayKey(day) === today ? `${day.getDate()} ${s.today}` : day.getDate()}</time></button>
                   {fits.map((item) => entry(item, false))}
-                  {fits.length < all.length && <button type="button" className="px-1.5 text-left text-xs underline" onClick={() => setView('list')}>{s.more(all.length - fits.length)}</button>}
+                  {fits.length < all.length && <button type="button" className="px-1.5 text-left text-xs underline" onClick={() => openDay(day)}>{s.more(all.length - fits.length)}</button>}
                 </div>
               );
             })}

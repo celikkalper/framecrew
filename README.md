@@ -42,7 +42,7 @@ An AI agent office that sets up and runs a YouTube channel for you, new or exist
 
 Turkish commands work too (`Yeni kanal kur`, `Yeni video`…). The office prepares the video, thumbnail, captions and texts; at the end you choose to upload it yourself or let the office upload it (private by default).
 
-Your **master prompt** goes in with the Master prompt button at the top of the office screen (.md, .txt or .docx). Channel analysis and new channel setup follow the one you select.
+Your **master prompt** goes in with the Master prompt button (the scroll) at the top of the office screen (.md, .txt or .docx). Channel analysis and new channel setup follow the one you select.
 
 ## Requirements
 

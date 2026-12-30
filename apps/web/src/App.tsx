@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { Box, CalendarDays, ChartLine, LayoutGrid, Moon, Palette, SlidersHorizontal, Sun } from 'lucide-react';
+import { Box, CalendarDays, ChartLine, LayoutGrid, Moon, Palette, ScrollText, Sun } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { TabsContent } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
@@ -235,9 +235,10 @@ export function App() {
           <Button className="ml-auto border-edge lg:hidden" aria-expanded={menuOpen} aria-controls="menu" onClick={() => setMenuOpen(!menuOpen)}>{s.menu}</Button>
           {showChannels && <ViewButtons className="lg:ml-auto" selected={overview ? choice.channel : null} onSelect={(key) => choose({ channel: key, job: null })} />}
           <div id="menu" className={cn(!showChannels && 'lg:ml-auto', 'w-full flex-wrap items-center gap-2 [&_[data-slot=button]]:border-edge [&_[data-slot=toggle-group]]:border-edge lg:[&_[data-slot=button]:not([aria-pressed=true])]:bg-card lg:flex lg:w-auto', menuOpen ? 'flex' : 'hidden')}>
-            <Button aria-pressed={view === 'prompts'} onClick={() => (view === 'prompts' ? setView('office') : openPrompts())}>
-              <SlidersHorizontal aria-hidden="true" />{s.masterPrompt}
-              {prompts.activeId && <span className="size-2 rounded-full bg-[#2fa583]" aria-label={s.promptChosen} />}
+            {/* Not `icon-sm`: FrameCrew Desktop gives its buttons in this row the classes of the first one. */}
+            <Button className="relative" style={{ aspectRatio: 1, padding: 0 }} title={s.masterPrompt} aria-label={prompts.activeId ? `${s.masterPrompt}, ${s.promptChosen}` : s.masterPrompt} aria-pressed={view === 'prompts'} onClick={() => (view === 'prompts' ? setView('office') : openPrompts())}>
+              <ScrollText aria-hidden="true" />
+              {prompts.activeId && <span className="absolute -top-1 -right-1 size-2.5 rounded-full border-2 border-background bg-[#2fa583]" aria-hidden="true" />}
             </Button>
             <Button size="icon-sm" title={time === 'day' ? s.toNight : s.toDay} aria-label={time === 'day' ? s.toNight : s.toDay} onClick={() => setTime(time === 'day' ? 'night' : 'day')}>{time === 'day' ? <Moon /> : <Sun />}</Button>
             {/* The desktop app has this in its own settings. */}

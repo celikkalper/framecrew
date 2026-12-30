@@ -1,7 +1,7 @@
 import { channelColours } from './channelColours';
 import { describe, expect, it } from 'vitest';
 import type { CalendarData, CalendarItem, CalendarNotice } from '../live/liveConnection';
-import { dayKey, entriesByDay, groupNotices, monthDays } from './calendarDays';
+import { dayKey, entriesByDay, groupNotices, monthDays, moved, weekDays } from './calendarDays';
 
 const item = (channel: string, at: Date | null, short = false): CalendarItem => ({ id: `${channel}${at?.getTime()}`, channel, video: 'v', title: 'T', status: 'scheduled', at: at?.toISOString() ?? null, short, url: null, studio: null, cover: null, views: null, checkedAt: null });
 
@@ -14,6 +14,15 @@ describe('calendar', () => {
       expect(days.filter((day) => day.getMonth() === month)).toHaveLength(new Date(year, month + 1, 0).getDate());
     }
     expect(monthDays(2027, 1)).toHaveLength(28); // February 2027 starts on a Monday
+  });
+
+  it('shows the week of a day from Monday and moves by what is shown', () => {
+    const week = (day: Date) => weekDays(day).map(dayKey);
+    expect(week(new Date(2026, 11, 30))).toEqual(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03']);
+    expect(week(new Date(2027, 0, 3))).toEqual(week(new Date(2026, 11, 28)));
+    const from = new Date(2027, 0, 31);
+    expect((['month', 'list', 'week', 'day'] as const).map((span) => dayKey(moved(from, span, 1)))).toEqual(['2027-02-01', '2027-02-01', '2027-02-07', '2027-02-01']);
+    expect(dayKey(moved(from, 'day', -31))).toBe('2026-12-31');
   });
 
   it('puts a late evening on the viewer\'s own day, in order, and hides what is switched off', () => {
