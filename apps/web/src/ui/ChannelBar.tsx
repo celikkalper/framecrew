@@ -165,8 +165,8 @@ function Places({ tab, selected, onSelect }: { tab: ChannelTab; selected: Social
         const { name } = logos[social];
         const waiting = tab.jobs.some((job) => job.office.approval && socialOf(job) === social);
         return (
-          <Button key={social} variant="ghost" className="border-2 border-transparent bg-card aria-[current]:border-edge aria-[current]:bg-selected data-waiting:animate-waiting data-waiting:border-primary data-waiting:ring-2 data-waiting:ring-primary" aria-current={selected === social ? 'page' : undefined}
-            data-waiting={(waiting && selected !== social) || undefined} onClick={() => onSelect(social)}><PlatformLogo id={social} />{name}{waiting && selected !== social && <span className="sr-only">, {s.waitingForYou}</span>}</Button>
+          <Button key={social} size="icon-sm" variant="ghost" className="border-2 border-transparent bg-card aria-[current]:border-edge aria-[current]:bg-selected data-waiting:animate-waiting data-waiting:border-primary data-waiting:ring-2 data-waiting:ring-primary" aria-label={waiting && selected !== social ? `${name}, ${s.waitingForYou}` : name} title={name} aria-current={selected === social ? 'page' : undefined}
+            data-waiting={(waiting && selected !== social) || undefined} onClick={() => onSelect(social)}><PlatformLogo id={social} /></Button>
         );
       })}
       {missing.length > 0 && (
