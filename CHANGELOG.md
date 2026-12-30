@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 1.43.0
 
 - **ai33 is part of the office:** voices from ai33.pro need no plugin any more. The tool is called `FrameCrewAi33`, comes and is updated with the office, and works in Claude Code, Antigravity, Gemini CLI and Codex. A key that was saved for the ai33 plugin goes on working; the plugin itself can be turned off.
 - **Recordings go straight into the video:** into its `audio` folder, without a detour through `ai33-out`.
