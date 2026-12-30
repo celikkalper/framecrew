@@ -5,7 +5,7 @@ export type AgentId =
   | 'researcher' | 'scriptwriter' | 'factChecker'
   | 'visualDirector' | 'voiceArtist' | 'soundDesigner' | 'editor'
   | 'coverDesigner'
-  | 'instagramStrategist' | 'postDesigner' | 'copywriter'
+  | 'socialResearcher' | 'instagramStrategist' | 'postDesigner' | 'copywriter'
   | 'seoSpecialist' | 'publishPlanner' | 'commentAssistant'
   | 'statsAnalyst' | 'qualityChecker';
 

@@ -59,6 +59,11 @@
     "tr": ["Başlık ve kapağı birlikte, tek bir çift olarak planlar.", "Üç farklı seçenek sunar; dikey videoda bir seçenek yeter.", "Kapak yazısı en fazla üç kelimedir.", "Logo ve banner'ı bütün cihazlarda okunacak ölçüde hazırlar.", "Senin onayın olmadan YouTube'a bir şey uygulanmaz."],
     "en": ["Plans title and thumbnail together, as one pair.", "Gives three different options; one is enough for a vertical video.", "Thumbnail text has at most three words.", "Makes logo and banner readable on every device.", "Nothing is applied to YouTube without your approval."]
   },
+  "socialResearcher": {
+    "name": ["Sosyal medya araştırmacısı", "Social media researcher"],
+    "tr": ["Instagram ve TikTok'u ayrı ayrı araştırır; YouTube'un ajanlarına ve dosyalarına karışmaz.", "Her sayının bağlantısını ve tarihini yazar; göremediğine \"veri yok\" der.", "Öne çıkan gönderiyi kendi hesabının ortalamasıyla karşılaştırır; en az üç hesapta görmediğine kalıp demez.", "Hesabına girmez, giriş isteyen sayfaları zorlamaz.", "Başka hesapların gönderisini kopyalamaz, yalnızca neden tuttuğunu alır.", "Kredi harcayan araçları yalnızca onayınla kullanır."],
+    "en": ["Researches Instagram and TikTok apart; stays out of YouTube's agents and files.", "Gives a link and a date for every number; writes \"no data\" for what it cannot see.", "Compares a breakout post with its own account's average; calls nothing a pattern that fewer than three accounts show.", "Never uses your account and never gets around a sign-in page.", "Copies no post of others, only takes why it works.", "Uses credit-spending tools only with your approval."]
+  },
   "instagramStrategist": {
     "name": ["Sosyal medya stratejisti", "Social media strategist"],
     "tr": ["Profil için tek bir hedef ve üç ile beş arasında konu belirler.", "Gönderi sayısını ayırabildiğin zamana göre planlar.", "Aynı konuyu üst üste koymaz.", "Başka hesapların gönderilerini kopyalamaz.", "Instagram ve TikTok için ayrı profil ve plan yazar."],

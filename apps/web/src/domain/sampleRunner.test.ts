@@ -36,9 +36,9 @@ describe('örnek işler', () => {
   beforeEach(() => void vi.useFakeTimers());
   afterEach(() => void vi.useRealTimers());
 
-  it('yedi departmanda 19 ajan vardır ve her departmanın ajanı bulunur', () => {
+  it('yedi departmanda 20 ajan vardır ve her departmanın ajanı bulunur', () => {
     expect(departments).toHaveLength(7);
-    expect(agents).toHaveLength(19);
+    expect(agents).toHaveLength(20);
     expect(departments.every((department) => agentsOf(department.id).length > 0)).toBe(true);
   });
 

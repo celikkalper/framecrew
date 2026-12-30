@@ -32,6 +32,10 @@ There is no script. Read `text.md`, `publish.json` and `publish.md` in the post 
 
 Checked like an Instagram post; the title of the post (`headline` in `publish.json`) counts as part of the caption.
 
+## Social media research (brief: "social media research")
+
+There is no script. Read the files named in the brief in `instagram/research/` or `tiktok/research/`. Has every number a link and a date, and does an open link say what stands there (try the ones the verdict and the ideas rest on; a page behind a sign-in is "could not check")? Is a score worked out as the file says, a pattern backed by at least three posts of different accounts, a guess called a guess? Does each idea in `ideas.json` name evidence that is in the files, is it new for this profile, and does it copy no post? Say FIX for private people or accounts of children. The originality check above is not for research.
+
 ## Channel rules and memory
 
 Before you start, read the channel's `rules.md` (its do's and don'ts) and `memory.md` (the owner's decisions and standing wishes), if they exist. Follow both; if something in your brief contradicts them, say so in your final message.

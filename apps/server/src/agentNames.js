@@ -11,6 +11,7 @@ export const agentIdByName = {
   'sound-designer': 'soundDesigner',
   editor: 'editor',
   'cover-designer': 'coverDesigner',
+  'social-researcher': 'socialResearcher',
   'instagram-strategist': 'instagramStrategist',
   'post-designer': 'postDesigner',
   copywriter: 'copywriter',

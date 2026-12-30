@@ -62,11 +62,15 @@ The user may type these in either language.
 | New short: <topic> | Yeni kısa video: <konu> | New short |
 | Shorts from video | Videodan kısalar | Shorts from video |
 | Set up Instagram | Instagram'ı kur | Set up Instagram |
+| Instagram niche research | Instagram niş araştırması | Social media research |
+| Instagram trends | Instagram trendleri | Social media research |
 | Connect Instagram (for a channel) | Instagram'ı bağla | Instagram connection |
 | Connect TikTok (for a channel) | TikTok'u bağla | TikTok connection |
 | Instagram from video | Videodan Instagram | Instagram from video |
 | New post: <topic> | Yeni gönderi: <konu> | New post |
 | Set up TikTok | TikTok'u kur | TikTok posts |
+| TikTok niche research | TikTok niş araştırması | Social media research |
+| TikTok trends | TikTok trendleri | Social media research |
 | TikTok from video | Videodan TikTok | TikTok posts |
 | New TikTok post: <topic> | Yeni TikTok gönderisi: <konu> | TikTok posts |
 
@@ -185,8 +189,8 @@ Channels the user removed on the screen wait in `workspace/removed-channels/`. T
 | `rules.md` | Channel-specific do's and don'ts | Everyone, especially the checkers |
 | `plan.md` | Video ideas and calendar (with a status column) | Planner |
 | `planned.json` | The ideas of `plan.md` that have a date, for the calendar on the screen. Only through `npm run schedule -- plan` / `unplan` | Planner, office |
-| `instagram/` | Only with an Instagram profile: `profile.md` (goal, bio, themes, mix, look), `plan.md`, `schedule.json` (its own rhythm, optional), `grid.jpg`, `posts/<slug>/` for posts that belong to no video | Social media strategist, copywriter, post designer |
-| `tiktok/` | Only with a TikTok profile: the same files as in `instagram/` | Social media strategist, copywriter, post designer |
+| `instagram/` | Only with an Instagram profile: `profile.md` (goal, bio, themes, mix, look), `plan.md`, `schedule.json` (its own rhythm, optional), `grid.jpg`, `posts/<slug>/` for posts that belong to no video, `research/` (`niche.md`, `accounts.md`, `trends.md`, `ideas.json`) | Social media researcher, social media strategist, copywriter, post designer |
+| `tiktok/` | Only with a TikTok profile: the same files as in `instagram/` | Social media researcher, social media strategist, copywriter, post designer |
 | `schedule.json` | The channel's weekly publish rhythm: days, time, time zone | Publish planner, `npm run schedule` |
 | `memory.md` | "To remember": the owner's decisions and standing wishes for this channel, one dated line each (e.g. "2026-12-19: no Shorts on this channel"). Read at the start of every job | Everyone |
 | `lessons.md` | What was learned from published videos | Planner, scriptwriter, analyst |
@@ -362,11 +366,23 @@ Turns a finished long video into 2-5 Shorts. Stages: `pick` Moments / Anlar · `
 
 For a channel that also wants an Instagram profile, or a profile of its own without YouTube. Stages: `intake` Intake / Tanışma · `profile` Profile / Profil · `look` Look / Görünüm · `setupApproval` Setup approval / Kurulum onayı (approval).
 
-1. **Intake (you):** ask, one at a time: is it for one of the channels or on its own; does the account exist (its name); what it is for; how much time a week. Without a channel folder create `workspace/channels/<slug>/` with a `profile.md` (Platforms: Instagram). Never ask for the Instagram password.
-2. **Profile:** `instagram-strategist` with "Instagram profile": `instagram/profile.md` and, with "post plan", the first nine ideas in `instagram/plan.md`.
+1. **Intake (you):** ask, one at a time: is it for one of the channels or on its own; does the account exist (its name); what it is for; how much time a week; and, when `instagram/research/` has nothing newer than 60 days, whether to research the niche first (recommended: it needs no credits). On yes do "Social media research" first, as a job of its own up to its choice, and then start this one with what you know. Without a channel folder create `workspace/channels/<slug>/` with a `profile.md` (Platforms: Instagram). Never ask for the Instagram password.
+2. **Profile:** `instagram-strategist` with "Instagram profile" (name `instagram/research/` in the brief when it exists): `instagram/profile.md` and, with "post plan", the first nine ideas in `instagram/plan.md`.
 3. **Look:** `post-designer` draws one sample carousel cover per suggestion (at most three, different `font` and colours from `palette.json`) in `instagram/look/<n>/`; no credits. A profile on its own has no palette yet: do "Palette" first.
 4. **Rhythm:** ask for days and time, `npm run schedule -- config "<channel folder>" --platform instagram --days mon,wed,fri --time 19:00 --tz <zone>`.
 5. **Setup approval:** kind `report`, `media`: the samples; body: name, bio, themes, mix, rhythm. Then tell the user the steps they do themselves in the Instagram app: create the account, paste the bio, profile picture (`brand/logo.png`), and switch to a professional account (free; needed for statistics and for scheduling). Write the chosen look into `instagram/profile.md` and Instagram under Platforms in `profile.md`.
+
+### Social media research
+
+For Instagram and TikTok only; YouTube keeps its own flows ("Channel analysis", "New video"), agents and files. It works for a channel, for a profile that exists and before one is set up. Nothing is posted.
+
+"Instagram niche research" / "TikTok niche research", stages: `scope` Question / Soru · `niche` Niche and audience / Niş ve kitle · `accounts` Similar accounts / Benzer hesaplar · `trends` Trends and ideas / Trendler ve fikirler · `check` Check / Kontrol · `ideaApproval` Choice / Seçim (approval) · `apply` Plan / Plan. "Instagram trends" / "TikTok trends" is the quick look for a profile that has a niche: `trends`, `check`, `ideaApproval`, `apply`. `kind` of the job: `instagramResearch`, `instagramTrends`, `tiktokResearch`, `tiktokTrends`.
+
+1. **Question (you):** which channel; without a folder create `workspace/channels/<slug>/` with a `profile.md` as in "Set up Instagram". Ask only what the files do not say: the interests or niche, language and country of the audience, time a week, accounts they like. Say in one sentence that Instagram and TikTok show little without a sign-in, so some numbers may be missing, and that the office never signs in for this. Say which connected tools could help and whether they spend credits; those that do need a kind `plan` approval with the estimate first (rule 1). Refresh the channel's own numbers when it is connected: `npm run instagram -- statistics "<channel folder>"` or `npm run tiktok -- statistics "<channel folder>"`.
+2. **Research:** `social-researcher`, one run per stage in this order, because each builds on the one before: "niche" (no ideas yet), "similar accounts" (no ideas yet), "trends" with ideas. Name the platform, the channel folder and the user's answers every time. It writes only into `instagram/research/` or `tiktok/research/`. When both platforms are wanted, do one after the other in jobs of their own.
+3. **Check:** `fact-checker` with "social media research" and the names of the files. FIX goes back to `social-researcher`.
+4. **Choice:** kind `idea`; options from `ideas.json`, `reason` as it stands there; body: the verdict on the niche, the three findings and what could not be seen. One option can be ticked; tell the user in the body that they can write further ones in the note.
+5. **Plan:** `instagram-strategist` with "post plan" puts the chosen ideas into `plan.md` and the calendar (with "TikTok" for TikTok); the others stay in `ideas.json`. Without a profile on that platform offer "Set up Instagram" or "Set up TikTok" instead, which reads this research. A chosen idea is made with "New post", "New TikTok post" or "New short".
 
 ### Instagram connection
 
@@ -416,6 +432,7 @@ TikTok is made like Instagram, by the same agents. Do "Set up Instagram", "New p
 
 - Every brief says **TikTok** ("TikTok profile", "posts from video, TikTok", "TikTok post") and names `setup/guides/tiktok.md`. Folders: `tiktok/profile.md`, `tiktok/plan.md`, `tiktok/look/<n>/`, `tiktok/posts/<slug>/`, from a video `tiktok.md` and `videos/<video>/tiktok/<slug>/`. Commands get `--platform tiktok`. `kind` of the job: `tiktokSetup`, `tiktokPost`, `tiktokFromVideo`.
 - **Set up TikTok:** a profile of its own gets "Platforms: TikTok" in `profile.md`. The user creates the account and pastes the bio themselves; never ask for the password. A connection (see "TikTok connection") is only for the statistics.
+- **Research first:** the same question as in "Set up Instagram", with `tiktok/research/`.
 - **New TikTok post:** a photo post (carousel) or a single picture, no stories. When the topic is better as a video, say so and offer "New short" with the folder `videos/tiktok/<slug>/`.
 - **TikTok from video:** a chosen moment goes through "Shorts from video" or `share`, a photo post through "New post" from `text` on.
 - **Posting is always by hand.** Never use `npm run instagram` for a TikTok folder. Kind `upload` with the one option `manual` "I'll post it myself" (and vidIQ under the conditions of "New short"); body: the account, the time, title, caption, AI label, the files in order and the steps from the guide. The calendar and the phone notifications remind them. Afterwards: `npm run videos -- posted "<post folder>" [--url <link>]`.

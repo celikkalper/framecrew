@@ -2,6 +2,10 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- **Research for Instagram and TikTok:** a new agent, the social media researcher, looks at the niche and its audience, similar accounts and current trends, and proposes post ideas with evidence. `Instagram niche research` and `TikTok niche research` do all of it, `Instagram trends` and `TikTok trends` are the quick look. Setting up a profile offers it first. It reads public pages only, never signs in, and leaves YouTube's agents and files alone.
+
 ## 1.46.0
 
 - **Statistics of TikTok:** the Statistics tab has a TikTok side. For a connected account it shows followers, views, likes, comments and shares for 7, 28 and 90 days, and every public video, also those posted without the office. TikTok tells only totals, so the office writes them down and works out the days itself; the first day shows totals only. It needs the user's own TikTok app and runs in its Sandbox (`docs/tiktok-setup.md`). The office only reads; posting to TikTok stays by hand.
