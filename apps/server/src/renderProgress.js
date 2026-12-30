@@ -1,6 +1,8 @@
 // The render script reports how far it is; the office screen shows it as a bar with the time left.
 // Only whole-percent changes become events, so a render adds about a hundred events, not thousands.
 
+import path from 'node:path';
+
 const phases = ['waiting', 'bundle', 'frames', 'finishing', 'done', 'failed', 'stopped'];
 export const working = (phase) => ['waiting', 'bundle', 'frames', 'finishing'].includes(phase);
 const last = new Map(); // by video, because several jobs may report
@@ -36,6 +38,12 @@ export function noteAlive(body, now = Date.now()) {
   const key = `${body.folder ?? ''}|${typeof body.video === 'string' ? body.video.slice(0, 200) : ''}`;
   if (working(body.phase)) alive.set(key, { at: now, body });
   else alive.delete(key);
+}
+
+/** Whether a render of a video in this folder is under way. */
+export function renderingIn(folder, now = Date.now()) {
+  const inside = path.resolve(folder) + path.sep;
+  return [...alive.values()].some(({ at, body }) => now - at <= quietAfter && typeof body.folder === 'string' && path.resolve(body.folder).startsWith(inside));
 }
 
 /** Renders that went quiet, as if they had said so themselves. If one comes back (the computer slept), its next sign of life shows it again. */

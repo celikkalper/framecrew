@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { applyLive, channelTabs, createLiveOffice, generalTab, onScreen, type Channel, type JobInfo, type LiveMessage } from './liveJobs';
+import { applyLive, channelTabs, createLiveOffice, generalTab, onScreen, socialOf, tabsInNeed, type Channel, type JobInfo, type LiveMessage } from './liveJobs';
 
 const info = (id: string, channel: string | null): JobInfo => ({ id, platform: 'claude', clientName: null, folder: null, channel, startedAt: 1, connected: true });
-const channel = (slug: string): Channel => ({ slug, name: slug.toUpperCase(), logo: null, connected: false, videoCount: 0, videos: [] });
+const channel = (slug: string): Channel => ({ slug, name: slug.toUpperCase(), logo: null, connected: false, videoCount: 0, videos: [], youtube: true, instagram: null });
 const event = (jobId: string, value: object): LiveMessage => ({ type: 'event', jobId, event: { at: 1, ...value } } as LiveMessage);
 const started = (id: string) => event(id, { type: 'job.started', kind: 'video', title: id, stages: [] });
 const asked = (id: string) => event(id, { type: 'approval.requested', approval: { id: `ask-${id}`, stageId: 's', kind: 'plan', title: id, body: '' } });
@@ -36,5 +36,30 @@ describe('channel tabs', () => {
     expect(onScreen(state, { channel: 'bread', job: 'a' }).job?.info.id).toBe('b');
     const lobby = applyLive(state, asked('lobby'));
     expect(onScreen(lobby, nothing).office.approval?.id).toBe('ask-lobby');
+  });
+});
+
+describe('YouTube and Instagram of one channel', () => {
+  const both: LiveMessage = { type: 'office', platform: 'claude', channels: [{ ...channel('bread'), instagram: { username: 'bread' } }, channel('trains')] };
+  const at = (id: string, folder: string): LiveMessage => ({ type: 'job', job: { ...info(id, 'bread'), folder: `workspace/channels/${folder}` } });
+
+  it('tells the side of a job by its folder or its kind', () => {
+    const state = run(both, at('v', 'bread/videos/crust'), started('v'), at('p', 'bread/instagram/posts/keep'), started('p'), at('r', 'bread/videos/crust/instagram/reel'), started('r'), at('s', 'bread'), event('s', { type: 'job.started', kind: 'instagramSetup', title: 's', stages: [] }), at('i', 'instagram-tips/videos/one'), started('i'));
+    expect(state.jobs.map((job) => [job.info.id, socialOf(job)])).toEqual([['v', 'youtube'], ['p', 'instagram'], ['r', 'instagram'], ['s', 'instagram'], ['i', 'youtube']]);
+  });
+
+  it('shows the jobs of the chosen side only, and opens on the side that waits', () => {
+    const state = run(both, at('v', 'bread/videos/crust'), started('v'), at('p', 'bread/instagram/posts/keep'), started('p'), asked('p'));
+    const seen = (social?: 'youtube' | 'instagram') => { const { tab, social: side, job } = onScreen(state, { channel: 'bread', job: null, social }); return [side, tab.jobs.length, job?.info.id]; };
+    expect(seen()).toEqual(['instagram', 1, 'p']);
+    expect(seen('youtube')).toEqual(['youtube', 1, 'v']);
+    expect(onScreen(state, { channel: 'bread', job: 'v', social: 'instagram' }).social).toBe('youtube');
+    // A side that the channel does not have is never opened.
+    expect(onScreen(run(place), { channel: 'trains', job: null, social: 'instagram' }).social).toBe('youtube');
+  });
+
+  it('lists the channel that waits first, then the one at work; a closed chat is not at work', () => {
+    const state = run({ ...both, channels: ['a', 'b', 'c', 'd'].map(channel) } as LiveMessage, { type: 'job', job: { ...info('1', 'b'), connected: false } }, started('1'), { type: 'job', job: info('2', 'c') }, started('2'), { type: 'job', job: info('3', 'd') }, started('3'), asked('3'));
+    expect(tabsInNeed(channelTabs(state)).map((tab) => [tab.key, tab.busy])).toEqual([['d', true], ['c', true], ['b', false], ['a', false]]);
   });
 });

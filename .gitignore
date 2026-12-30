@@ -5,6 +5,7 @@ dist-demo/
 dist-hero/
 workspace/channels/*
 !workspace/channels/.gitkeep
+workspace/removed-channels/
 workspace/.office/
 .claude/settings.local.json
 apps/render/public/job/

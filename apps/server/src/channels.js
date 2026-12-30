@@ -14,26 +14,41 @@ export function channelName(dir) {
   const { title } = readJson(path.join(dir, 'youtube.json'));
   if (typeof title === 'string' && title.trim()) return title.trim().slice(0, 80);
   const line = readText(path.join(dir, 'profile.md')).match(/^[\s>*#|-]*(?:kanal ad[ıi]|channel name)[\s*|]*[:|][\s*|]*([^|\n]+)/imu);
-  return (line?.[1].replace(/[*`_]+/g, '').replace(/\s*\([^)]*\d{4}-\d{2}-\d{2}[^)]*\)\s*$/, '').trim() || words(path.basename(dir))).slice(0, 80);
+  return (line?.[1].replace(/[*`_]+/g, '').replace(/\s*\([^)]*\d{4}-\d{2}-\d{2}[^)]*\)\s*$/, '')
+    // A note in brackets that was cut at a table line or the end is no part of the name.
+    .replace(/\s*\([^)]*$/, '').trim() || words(path.basename(dir))).slice(0, 80);
 }
 
-function video({ dir, name }) {
+function video({ dir, name, kind }) {
   const { title } = readJson(path.join(dir, 'publish.json'));
   const has = (name) => existsSync(path.join(dir, name));
   const status = has('upload.json') || has('marked.json') || has('posted.json') ? 'uploaded' : has('publish.json') ? 'ready' : has('script.md') ? 'production' : 'idea';
-  return { slug: name, title: typeof title === 'string' && title ? title.slice(0, 120) : words(path.basename(dir)), status, changedAt: Math.round(statSync(dir).mtimeMs) };
+  return { slug: name, title: typeof title === 'string' && title ? title.slice(0, 120) : words(path.basename(dir)), status, kind, changedAt: Math.round(statSync(dir).mtimeMs) };
 }
 
-/** Every channel folder of this office, for the tabs on the screen. */
+/** The Instagram profile of a channel, or null when it has none yet. */
+function instagram(dir, videos) {
+  const profile = existsSync(path.join(dir, 'instagram', 'profile.md'));
+  const { username } = readJson(path.join(dir, 'instagram', 'account.json'));
+  if (!profile && !username && !videos.some((item) => item.kind === 'instagram')) return null;
+  return { username: typeof username === 'string' ? username.slice(0, 60) : null };
+}
+
+/** Every channel folder of this office, for the screen. */
 export function listChannels(root = channelsDir) {
   return folders(root).map((slug) => {
     const dir = path.join(root, slug);
-    const videos = videoFolders(dir).map(video).sort((a, b) => b.changedAt - a.changedAt);
+    const all = videoFolders(dir).map(video).sort((a, b) => b.changedAt - a.changedAt);
+    const videos = all.filter((item) => item.kind !== 'instagram');
+    const profile = instagram(dir, all);
+    const connected = existsSync(path.join(dir, 'youtube.json'));
     return {
       slug, name: channelName(dir),
       logo: existsSync(path.join(dir, 'brand', 'logo.png')) ? `${slug}/brand/logo.png` : null,
-      connected: existsSync(path.join(dir, 'youtube.json')), videoCount: videos.length,
-      videos: videos.slice(0, 6).map(({ changedAt: _changedAt, ...rest }) => rest),
+      connected, videoCount: videos.length, instagram: profile,
+      // A profile that lives on Instagram alone has no YouTube side.
+      youtube: connected || videos.length > 0 || !profile,
+      videos: videos.slice(0, 6).map(({ changedAt: _changedAt, kind: _kind, ...rest }) => rest),
     };
   }).sort((a, b) => a.name.localeCompare(b.name));
 }

@@ -13,6 +13,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync,
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { finalVideo } from '../apps/server/src/finalVideo.js';
+import { awayChannels } from '../apps/server/src/removedChannels.js';
 import { ruleFolder, syncRules } from '../apps/server/src/ruleNotes.js';
 import { calendarNote, isCalendarNote, syncData, writeCalendarNote } from '../apps/server/src/vaultData.js';
 import { videoFolders } from '../apps/server/src/videoFolders.js';
@@ -63,15 +64,16 @@ function writeIndex(channelsDir, target) {
 }
 
 /**
+ * Channels in `away` were removed from the office: their notes stay in the vault and are not brought back.
  * With `settledMs`, notes changed less than that ago wait for the next round: someone is still writing them.
  * Two-way sync of .md files between `projectDir` and `vaultDir`. `state` holds each file's hash at the last sync.
  * Returns { copiedToVault, copiedToProject, conflicts, state }.
  */
-export function syncNotes(projectDir, vaultDir, state = {}, { dryRun = false, settledMs = 0 } = {}) {
+export function syncNotes(projectDir, vaultDir, state = {}, { dryRun = false, settledMs = 0, away = new Set() } = {}) {
   const result = { copiedToVault: [], copiedToProject: [], conflicts: [], state: { ...state } };
   const projectFiles = markdownFiles(projectDir);
   const channelCalledRules = existsSync(path.join(projectDir, ruleFolder));
-  const vaultFiles = markdownFiles(vaultDir).filter((file) => channelCalledRules || !file.startsWith(`${ruleFolder}/`));
+  const vaultFiles = markdownFiles(vaultDir).filter((file) => (channelCalledRules || !file.startsWith(`${ruleFolder}/`)) && !away.has(file.split('/')[0]));
   if (isCalendarNote(path.join(vaultDir, calendarNote)) && vaultFiles.includes(calendarNote)) vaultFiles.splice(vaultFiles.indexOf(calendarNote), 1); // generated in the vault
   // An empty side was not emptied note by note (a new vault folder, a fresh copy of the office): fill it again.
   const canForget = projectFiles.length > 0 && vaultFiles.length > 0;
@@ -134,11 +136,12 @@ export function syncOffice(officeRoot, obsidian, options = {}) {
   const channelsDir = path.join(officeRoot, 'workspace', 'channels');
   const stateFile = path.join(officeRoot, 'workspace', '.office', 'notes-sync.json');
   const before = readJson(stateFile, {});
-  const notes = syncNotes(channelsDir, target, before, options);
+  const away = awayChannels(channelsDir);
+  const notes = syncNotes(channelsDir, target, before, { ...options, away });
   // A channel folder of that name (made before 1.30.0) keeps its place in the vault.
   const { language } = readJson(path.join(officeRoot, 'workspace', 'office.config.json'), {});
   const rules = existsSync(path.join(channelsDir, ruleFolder)) ? null : syncRules(officeRoot, target, notes.state, { ...options, language });
-  const data = syncData(channelsDir, target, rules?.state ?? notes.state, options);
+  const data = syncData(channelsDir, target, rules?.state ?? notes.state, { ...options, away });
   const both = (key) => [...notes[key], ...(rules?.[key] ?? []), ...(data[key] ?? [])];
   const result = { copiedToVault: both('copiedToVault'), copiedToProject: both('copiedToProject'), conflicts: both('conflicts'), problems: rules?.problems ?? [], state: data.state };
   if (!options.dryRun) {

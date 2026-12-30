@@ -69,6 +69,22 @@ export async function closeJob(jobId: string) {
   await fetch(`${serverUrl}/jobs/${jobId}`, { method: 'DELETE' });
 }
 
+export interface RemovedChannel { slug: string; name: string; videoCount: number; removedAt: number | null; bytes: number | null }
+/** `reason`: work is running in it ('busy'), a file is open ('inUse'), the name is in use again ('taken'). */
+export class ChannelError extends Error { constructor(readonly reason: string) { super(reason); } }
+
+async function askChannels<Answer>(place: string, method = 'GET'): Promise<Answer> {
+  const response = await fetch(`${serverUrl}/channels/${place}`, { method });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new ChannelError((body as { error?: string }).error ?? 'other');
+  return body as Answer;
+}
+export const loadRemoved = () => askChannels<{ channels: RemovedChannel[] }>('removed').then(({ channels }) => channels);
+/** Its folder is moved aside and can be put back. */
+export const removeChannel = (slug: string) => askChannels<void>(`${encodeURIComponent(slug)}/remove`, 'POST');
+export const restoreChannel = (slug: string) => askChannels<void>(`removed/${encodeURIComponent(slug)}/restore`, 'POST');
+export const deleteChannel = (slug: string) => askChannels<void>(`removed/${encodeURIComponent(slug)}`, 'DELETE');
+
 export interface OfficeConfig { language?: 'tr' | 'en'; providers?: Record<string, string> }
 
 export async function loadConfig(): Promise<OfficeConfig> {

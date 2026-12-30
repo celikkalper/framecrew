@@ -11,6 +11,7 @@ import { loadCalendar, markVideo, mediaUrl, refreshCalendar, type CalendarChanne
 import type { Channel, LiveJob } from '../live/liveJobs';
 import { Actions, Empty, Hint, Notice, Segmented, Title } from './kit';
 import { PhonePanel, phoneSource } from './PhonePanel';
+import { Sideways } from './Sideways';
 import { channelColours } from './channelColours';
 import { dayKey, entriesByDay, groupNotices, kindOf, monthDays, type DayEntry } from './calendarDays';
 
@@ -175,9 +176,9 @@ export function CalendarView({ version, jobs, source = officeSource, onOpen }: {
           {!narrow && <Segmented label={s.title} value={view} onChange={setView} options={[['month', s.month], ['list', s.list]] as const} />}
         </div>
         <div className="my-3 flex flex-wrap items-center gap-x-4 gap-y-1.5">
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t().channels}>
+          <div className="max-w-full min-w-0" role="group" aria-label={t().channels}><Sideways className="gap-1.5">
             {data.channels.map((channel) => <FilterButton key={channel.slug} on={!hidden.has(channel.slug)} className="border-transparent bg-channel text-white hover:border-transparent hover:bg-channel hover:opacity-90 aria-pressed:border-transparent aria-pressed:bg-channel" style={colour[channel.slug]} onClick={() => toggle(channel.slug)}>{channel.name}</FilterButton>)}
-          </div>
+          </Sideways></div>
           {present.length > 1 && (
             <div className="flex flex-wrap gap-1.5" role="group" aria-label={s.kinds}>
               {present.map((kind) => <FilterButton key={kind} on={!off.has(kind)} className="" onClick={() => toggleKind(kind)}>{kind !== 'long' && <i aria-hidden="true" className={cn('size-2.5 rounded-full border border-transparent', kindColour[kind])} />}{s.kind[kind]}</FilterButton>)}

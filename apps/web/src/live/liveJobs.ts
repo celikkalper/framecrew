@@ -19,7 +19,9 @@ export interface JobInfo { id: string; platform: Platform | null; clientName: st
 export interface LiveClient { id: string; platform: Platform | null; name: string }
 export interface LiveJob { info: JobInfo; office: OfficeState }
 export interface ChannelVideo { slug: string; title: string; status: 'idea' | 'production' | 'ready' | 'uploaded' }
-export interface Channel { slug: string; name: string; logo: string | null; connected: boolean; videoCount: number; videos: ChannelVideo[] }
+export interface Channel { slug: string; name: string; logo: string | null; connected: boolean; videoCount: number; videos: ChannelVideo[];
+  /** False for a profile that lives on Instagram alone. */ youtube: boolean;
+  instagram: { username: string | null } | null }
 /** Everything the office server knows: this folder's channels and tool, and each job with its own desks, feed and approvals. */
 export interface LiveOffice { platform: Platform; channels: Channel[]; jobs: LiveJob[]; lobby: OfficeState; clients: LiveClient[]; news: News }
 /** A newer version on GitHub, Obsidian notes that were changed on both sides, and notes with own rules that cannot be used. */
@@ -57,12 +59,24 @@ export function applyLive(state: LiveOffice, message: LiveMessage): LiveOffice {
   }
 }
 
-export interface ChannelTab { key: string; channel: Channel | null; jobs: LiveJob[]; waiting: number; running: boolean }
+/** Where a channel publishes. TikTok videos are made for posting by hand and stay with the videos. */
+export type Social = 'youtube' | 'instagram';
+/** Which side of the channel a job works for: by its folder, else by what it calls itself. */
+export const socialOf = ({ info, office }: LiveJob): Social => (/(^|\/)instagram(\/|$)/.test((info.folder ?? '').replace(/^.*channels\/[^/]+/, '')) || /instagram|^(new)?post$|reel|carousel/i.test(office.jobKind ?? '') ? 'instagram' : 'youtube');
+
+export interface ChannelTab { key: string; channel: Channel | null; jobs: LiveJob[]; waiting: number; running: boolean;
+  /** Something is being done right now; `running` is also true for a job whose chat was closed. */ busy: boolean;
+  socials: Social[] }
+
+/** What needs the user first, then what is being worked on, then the rest as it was. */
+export const tabsInNeed = (tabs: ChannelTab[]) => { const need = (tab: ChannelTab) => (tab.waiting ? 0 : tab.busy ? 1 : tab.running ? 2 : 3); return [...tabs].sort((a, b) => need(a) - need(b)); };
+export const socialsOf = (channel: Channel | null, jobs: LiveJob[] = []): Social[] => (!channel ? [] : (['youtube', 'instagram'] as const).filter((social) => channel[social] || jobs.some((job) => socialOf(job) === social)));
 
 /** One tab per channel of the folder; the general tab only when there is something in it or no channel yet. */
 export function channelTabs(state: LiveOffice): ChannelTab[] {
   const tab = (key: string, channel: Channel | null, jobs: LiveJob[], extra = 0): ChannelTab => ({
     key, channel, jobs, waiting: jobs.filter((job) => job.office.approval).length + extra, running: jobs.some((job) => !job.office.jobFinished),
+    busy: jobs.some((job) => !job.office.jobFinished && (job.info.connected || Object.keys(job.info.progress ?? {}).length > 0)), socials: socialsOf(channel, jobs),
   });
   const known = new Set(state.channels.map((channel) => channel.slug));
   const loose = state.jobs.filter((job) => !job.info.channel || !known.has(job.info.channel));
@@ -77,16 +91,21 @@ const pickJob = (jobs: LiveJob[]) => {
   return newest.find((job) => job.office.approval) ?? newest.find((job) => !job.office.jobFinished) ?? newest[0] ?? null;
 };
 
-export interface Choice { channel: string | null; job: string | null }
+export interface Choice { channel: string | null; job: string | null; social?: Social | null }
 
 /** What is on screen for the user's choice. A chosen job is followed when it gets its channel folder. */
-export function onScreen(state: LiveOffice, choice: Choice): { tabs: ChannelTab[]; tab: ChannelTab; job: LiveJob | null; office: OfficeState } {
+export function onScreen(state: LiveOffice, choice: Choice): { tabs: ChannelTab[]; tab: ChannelTab; social: Social; job: LiveJob | null; office: OfficeState } {
   const tabs = channelTabs(state);
   const chosen = state.jobs.find((job) => job.info.id === choice.job) ?? null;
   const tabOf = (job: LiveJob | null) => (job ? tabs.find((item) => item.jobs.includes(job)) : undefined);
   const tab = tabOf(chosen) ?? tabs.find((item) => item.key === choice.channel)
     ?? (state.lobby.approval ? tabs.find((item) => item.key === generalTab) : undefined) ?? tabOf(pickJob(state.jobs)) ?? tabs[0]!;
-  const moreUrgent = chosen?.office.jobFinished && tab.jobs.some((job) => !job.office.jobFinished);
-  const job = tab.key === generalTab && state.lobby.approval && !chosen ? null : chosen && !moreUrgent ? chosen : pickJob(tab.jobs);
-  return { tabs, tab, job, office: job?.office ?? (tab.key === generalTab ? state.lobby : createOfficeState()) };
+  // The side the user chose, else the one of the job that is looked at.
+  const wanted = chosen ? socialOf(chosen) : choice.channel === tab.key ? choice.social : null;
+  const first = pickJob(tab.jobs);
+  const social = wanted && tab.socials.includes(wanted) ? wanted : first && tab.channel ? socialOf(first) : tab.socials[0] ?? 'youtube';
+  const jobs = tab.channel ? tab.jobs.filter((job) => socialOf(job) === social) : tab.jobs;
+  const moreUrgent = chosen?.office.jobFinished && jobs.some((job) => !job.office.jobFinished);
+  const job = tab.key === generalTab && state.lobby.approval && !chosen ? null : chosen && !moreUrgent ? chosen : pickJob(jobs);
+  return { tabs, tab: { ...tab, jobs }, social, job, office: job?.office ?? (tab.key === generalTab ? state.lobby : createOfficeState()) };
 }

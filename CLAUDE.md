@@ -166,6 +166,8 @@ The `office` MCP server keeps the screen up to date:
 
 ## Channel folder
 
+Channels the user removed on the screen wait in `workspace/removed-channels/`. They are not part of the office: don't work in them, and don't move them back; the user does that under "Removed" on the screen.
+
 `workspace/channels/<channel-slug>/`:
 
 | File | Contents | Read by |

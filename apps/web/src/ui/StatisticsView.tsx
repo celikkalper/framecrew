@@ -170,7 +170,7 @@ export function StatisticsView({ version, source = officeSource }: { version: Ch
         <Button disabled={asking || !data.channels.some((channel) => channel.connected)} title={s.refreshHint} onClick={refresh}><RefreshCw className={cn(asking && 'animate-spin')} aria-hidden="true" />{asking ? t().calendar.refreshing : s.refresh}</Button>
       </div>
       {data.channels.length > 1 && (
-        <div role="group" aria-label={s.pickChannel}><Sideways className="gap-1.5 lg:flex-wrap">
+        <div role="group" aria-label={s.pickChannel}><Sideways className="gap-1.5">
           <Button aria-pressed={!picked} onClick={() => setChosen(null)}>{s.allChannels}</Button>
           {data.channels.map((channel) => (
             <Button key={channel.slug} style={colour[channel.slug]} aria-pressed={picked?.slug === channel.slug} onClick={() => setChosen(channel.slug)}

@@ -6,13 +6,14 @@ import { agentIds } from './agentNames.js';
 import { projectRoot, allowedOrigins, webPort } from './config.js';
 import { OfficeHub, overlaps } from './officeHub.js';
 import { detectPlatform, normalizeHook, translateHook } from './hookTranslator.js';
-import { normalizeRenderProgress, noteAlive, quietRenders } from './renderProgress.js';
+import { normalizeRenderProgress, noteAlive, quietRenders, renderingIn } from './renderProgress.js';
 import { jobTimings, timingsText } from './timings.js';
 import { agentSettingsFile as defaultAgentSettingsFile, readAgentSettings, updateAgentSettings } from './agentSettings.js';
 import { markVideo, readCalendar } from './calendar.js';
 import { collectAll, readStatistics } from './statistics.js';
 import { refreshAll } from './youtubeStatus.js';
 import { channelsDir, listChannels } from './channels.js';
+import { deleteChannel, listRemoved, removeChannel, restoreChannel } from './removedChannels.js';
 import { applyModelToAgentFile, platformIds as platforms, toPlatform } from './platforms.js';
 import { listMedia } from './mediaList.js';
 import { releaseMedia, serveMedia, toMediaPath } from './media.js';
@@ -138,6 +139,21 @@ export function createOfficeServer(source, { configFile = defaultConfigFile, age
         syncVault();
         sendPlace();
         return send(response, 200, chosen, origin);
+      }
+      if (request.method === 'GET' && url.pathname === '/channels/removed') return send(response, 200, { channels: await listRemoved(channelsRoot) }, origin);
+      const channelMatch = url.pathname.match(/^\/channels\/(removed\/)?([^/]+)(?:\/(remove|restore))?$/);
+      const act = channelMatch && { 'POST remove': removeChannel, 'POST removed/restore': restoreChannel, 'DELETE removed/': deleteChannel }[`${request.method} ${channelMatch[1] ?? ''}${channelMatch[3] ?? ''}`];
+      if (act) {
+        const slug = decodeURIComponent(channelMatch[2]);
+        const jobs = act === removeChannel ? hub.ofChannel(slug) : [];
+        // The agents would go on writing into a folder that is no longer there.
+        if (jobs.some((job) => !hub.finished(job) || hub.agentWorking(job)) || (act === removeChannel && renderingIn(path.join(channelsRoot, slug)))) return send(response, 409, { error: 'busy' }, origin);
+        if (act === removeChannel) releaseMedia(path.join(channelsRoot, slug));
+        const done = act(slug, { root: channelsRoot });
+        if (done.error) return send(response, done.error === 'notFound' ? 404 : 409, done, origin);
+        for (const job of jobs) hub.remove(job.id);
+        sendPlace();
+        return send(response, 200, done, origin);
       }
       if (request.method === 'GET' && url.pathname === '/calendar') return send(response, 200, withPhone(readCalendar(channelsRoot)), origin);
       if (request.method === 'POST' && url.pathname === '/calendar/refresh') {

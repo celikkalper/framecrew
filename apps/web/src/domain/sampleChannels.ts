@@ -50,8 +50,9 @@ const states: Partial<Record<CalendarStatus, ChannelVideo['status']>> = { idea: 
 export function sampleChannels(): Channel[] {
   const { channels, items } = sampleCalendar();
   return channels.map(({ slug, name, logo, connected }) => {
-    const videos = items.filter((item) => item.channel === slug && item.video).map((item) => ({ slug: item.video!, title: item.title, status: states[item.status] ?? 'uploaded' }));
-    return { slug, name, logo, connected, videoCount: videos.length, videos };
+    const own = items.filter((item) => item.channel === slug && item.video);
+    const videos = own.filter((item) => item.kind !== 'instagram').map((item) => ({ slug: item.video!, title: item.title, status: states[item.status] ?? 'uploaded' }));
+    return { slug, name, logo, connected, videoCount: videos.length, videos, youtube: true, instagram: own.some((item) => item.kind === 'instagram') ? { username: null } : null };
   });
 }
 

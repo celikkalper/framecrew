@@ -1,0 +1,233 @@
+import { useEffect, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { Archive, BellRing, Camera, ChevronDown, Ellipsis, MessageCircle, Plus, Search, SquarePlay } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { cn } from '@/lib/utils';
+import { locale } from '../i18n/lang';
+import { t } from '../i18n/strings';
+import { ChannelError, deleteChannel, loadRemoved, mediaUrl, removeChannel, restoreChannel, type RemovedChannel } from '../live/liveConnection';
+import { socialOf, tabsInNeed, type Channel, type ChannelTab, type Social } from '../live/liveJobs';
+import { channelColours } from './channelColours';
+import { Actions, Empty, Hint, Notice } from './kit';
+import { Sideways } from './Sideways';
+
+function Logo({ channel, name }: { channel: Channel | null; name: string }) {
+  const [broken, setBroken] = useState(false);
+  if (channel?.logo && !broken) return <img className="size-6 flex-none rounded-sm object-cover" src={mediaUrl(channel.logo)} alt="" onError={() => setBroken(true)} />;
+  return <span className={cn('grid size-6 flex-none place-content-center rounded-sm bg-cell text-xs font-bold', channel && 'bg-channel text-white')} aria-hidden="true">{channel ? name.slice(0, 1).toLocaleUpperCase() : '+'}</span>;
+}
+
+const nameOf = (tab: ChannelTab) => tab.channel?.name ?? t().generalTab;
+/** Its frame blinks while something in it waits for the user. */
+const chip = 'flex min-h-11 flex-none rounded-md border-2 bg-card text-[13px] leading-tight font-semibold transition-colors data-waiting:animate-waiting data-waiting:border-primary data-waiting:ring-2 data-waiting:ring-primary lg:min-h-8';
+/** Outlined in the colour of the channel. */
+const outline = (tab: ChannelTab) => (tab.channel ? 'border-channel-ink' : 'border-edge');
+/** FrameCrew Desktop shows it and opens the chat; a browser has no chat to open. */
+const chatClass = 'hidden w-8 flex-none place-content-center hover:bg-foreground hover:text-background in-data-desktop:grid';
+
+function ChatButton({ name, className, onClick }: { name: string; className?: string; onClick: () => void }) {
+  const s = t();
+  return <button type="button" className={cn(chatClass, className)} data-chat={name} aria-label={s.openChat(name)} title={s.openChat(name)} onClick={onClick}><MessageCircle className="size-3.5" aria-hidden="true" /></button>;
+}
+
+/** Waits for the user, works, or has a job whose chat is closed. */
+function State({ tab, short }: { tab: ChannelTab; short?: boolean }) {
+  const s = t();
+  if (tab.waiting) return <span className="flex flex-none items-center gap-1 text-xs font-semibold text-primary-ink"><BellRing className="size-3.5" aria-hidden="true" /><span className={cn(short && 'sr-only')}>{s.waitingForYou}</span></span>;
+  if (tab.busy) return <span className="flex flex-none items-center gap-1.5 text-xs font-semibold"><i aria-hidden="true" className="size-2 rounded-full bg-running" /><span className={cn(short && 'sr-only')}>{s.jobStateRunning}</span></span>;
+  if (short || !tab.channel) return null;
+  return <span className="flex-none text-xs font-normal text-muted-foreground">{tab.running ? s.jobStateOff : s.videoCount(tab.channel.videoCount)}</span>;
+}
+
+/** Up and down go from channel to channel; from the search field down into the list. */
+function moveInList(event: KeyboardEvent<HTMLElement>) {
+  if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+  const stops = [...event.currentTarget.querySelectorAll<HTMLElement>('input, [data-row]')];
+  const at = stops.indexOf(document.activeElement as HTMLElement);
+  const next = stops[Math.max(0, at) + (event.key === 'ArrowDown' ? 1 : -1)];
+  if (next) { event.preventDefault(); next.focus(); }
+}
+
+interface PickerProps { tabs: ChannelTab[]; current: ChannelTab; colours: Record<string, CSSProperties>; onSelect: (key: string) => void; onRemove?: (channel: Channel) => void; onRemoved?: () => void }
+
+/** The open channel; a click shows all of them, those that need the user first. */
+function ChannelPicker({ tabs, current, colours, onSelect, onRemove, onRemoved }: PickerProps) {
+  const s = t();
+  const [open, setOpen] = useState(false);
+  const [wanted, setWanted] = useState('');
+  const [more, setMore] = useState<string | null>(null);
+  const change = (on: boolean) => { setOpen(on); setWanted(''); setMore(null); };
+  const plain = (text: string) => text.toLocaleLowerCase(locale()).normalize('NFKD').replace(/\p{M}/gu, '');
+  const shown = tabsInNeed(tabs).filter((tab) => plain(nameOf(tab)).includes(plain(wanted.trim())));
+  const choose = (key: string) => { change(false); onSelect(key); };
+  const name = nameOf(current);
+  return (
+    <div className={cn(chip, outline(current))} style={colours[current.key]} data-waiting={current.waiting > 0 || undefined}>
+      <Popover open={open} onOpenChange={change}>
+        <PopoverTrigger className="flex min-w-0 max-w-72 items-center gap-1.5 rounded-sm py-0.5 pr-2 pl-1 text-left hover:bg-accent" title={s.pickChannel}>
+          <Logo key={current.channel?.logo} channel={current.channel} name={name} /><span className="truncate">{name}</span><State tab={current} short /><ChevronDown className="size-4 flex-none" aria-hidden="true" /><span className="sr-only">, {s.pickChannel}</span>
+        </PopoverTrigger>
+        <PopoverContent className="w-96 p-2" aria-label={s.channels} onKeyDown={moveInList}>
+          {tabs.length > 5 && (
+            <label className="relative mb-1.5 block"><Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" aria-hidden="true" /><span className="sr-only">{s.findChannel}</span>
+              <Input className="pl-8" value={wanted} placeholder={s.findChannel} onChange={(event) => setWanted(event.target.value)}
+                onKeyDown={(event) => { if (event.key === 'Enter' && wanted.trim() && shown[0]) choose(shown[0].key); }} />
+            </label>
+          )}
+          {shown.length ? (
+            <ul className="-mx-1 max-h-[min(26rem,55dvh)] overflow-y-auto px-1 [scrollbar-width:thin]">
+              {shown.map((tab) => (
+                <li key={tab.key} style={colours[tab.key]}>
+                  <div className={cn('flex items-stretch rounded-md hover:bg-accent', tab.key === current.key && 'bg-selected hover:bg-selected')}>
+                    <button type="button" data-row aria-current={tab.key === current.key ? 'page' : undefined} className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 text-left text-[13px] font-semibold" onClick={() => choose(tab.key)}>
+                      <Logo channel={tab.channel} name={nameOf(tab)} /><span className="min-w-0 flex-1 truncate" title={nameOf(tab)}>{nameOf(tab)}</span><State tab={tab} />
+                    </button>
+                    {tab.channel && <ChatButton name={nameOf(tab)} className="rounded-md" onClick={() => choose(tab.key)} />}
+                    {onRemove && tab.channel && <button type="button" className="grid w-8 flex-none place-content-center rounded-md hover:bg-foreground hover:text-background" aria-label={s.channelMenu(nameOf(tab))} title={s.channelMenu(nameOf(tab))} aria-expanded={more === tab.key} onClick={() => setMore(more === tab.key ? null : tab.key)}><Ellipsis className="size-4" aria-hidden="true" /></button>}
+                  </div>
+                  {onRemove && tab.channel && more === tab.key && <div className="flex justify-end py-1.5"><Button className="text-danger" onClick={() => { change(false); onRemove(tab.channel!); }}><Archive aria-hidden="true" />{s.removeChannel}</Button></div>}
+                </li>
+              ))}
+            </ul>
+          ) : <Empty>{s.noSuchChannel}</Empty>}
+          <div className="mt-1.5 flex items-center justify-between gap-2 border-t pt-2">
+            <span className="px-1.5 text-xs text-muted-foreground">{s.newChannelHelp}</span>
+            {onRemoved && <Button className="flex-none" onClick={() => { change(false); onRemoved(); }}>{s.removedChannels}</Button>}
+          </div>
+        </PopoverContent>
+      </Popover>
+      {current.channel && <ChatButton name={name} className="rounded-r-sm border-l border-edge" onClick={() => onSelect(current.key)} />}
+    </div>
+  );
+}
+
+const socials = { youtube: { name: 'YouTube', Icon: SquarePlay }, instagram: { name: 'Instagram', Icon: Camera } } as const;
+
+/** The places the open channel publishes to, and what can be added. */
+function Places({ tab, selected, onSelect }: { tab: ChannelTab; selected: Social | null; onSelect: (social: Social) => void }) {
+  const s = t();
+  const { channel } = tab;
+  if (!channel) return null;
+  const missing = [...(channel.connected ? [] : [['YouTube', s.addYouTube] as const]), ...(channel.instagram ? [] : [['Instagram', s.addInstagram] as const])];
+  return (
+    <div className="flex flex-none items-center gap-1" role="group" aria-label={s.places(channel.name)}>
+      {tab.socials.map((social) => {
+        const { name, Icon } = socials[social];
+        const waiting = tab.jobs.some((job) => job.office.approval && socialOf(job) === social);
+        return (
+          <Button key={social} variant="ghost" className="border-2 border-transparent bg-card aria-[current]:border-edge aria-[current]:bg-selected data-waiting:animate-waiting data-waiting:border-primary data-waiting:ring-2 data-waiting:ring-primary" aria-current={selected === social ? 'page' : undefined}
+            data-waiting={(waiting && selected !== social) || undefined} onClick={() => onSelect(social)}><Icon aria-hidden="true" />{name}{waiting && selected !== social && <span className="sr-only">, {s.waitingForYou}</span>}</Button>
+        );
+      })}
+      {missing.length > 0 && (
+        <Popover>
+          <PopoverTrigger asChild><Button size="icon-sm" variant="ghost" className="bg-card" aria-label={s.addPlace} title={s.addPlace}><Plus aria-hidden="true" /></Button></PopoverTrigger>
+          <PopoverContent aria-label={s.addPlace}>
+            <ul className="grid gap-2.5">{missing.map(([name, help]) => <li key={name}><strong className="block font-semibold">{name}</strong><span className="text-[13px] text-muted-foreground">{help}</span></li>)}</ul>
+          </PopoverContent>
+        </Popover>
+      )}
+    </div>
+  );
+}
+
+const small = 'gap-3 bg-card p-5 text-sm sm:max-w-md';
+const why = (error: unknown) => { const { failed } = t(); return failed[(error instanceof ChannelError ? error.reason : 'other') as keyof typeof failed] ?? failed.other; };
+
+function RemoveDialog({ channel, onClose, onDone }: { channel: Channel; onClose: () => void; onDone: () => void }) {
+  const s = t();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const remove = () => {
+    setBusy(true); setError(null);
+    removeChannel(channel.slug).then(onDone, (problem) => { setError(why(problem)); setBusy(false); });
+  };
+  return (
+    <Dialog open onOpenChange={(on) => { if (!on) onClose(); }}>
+      <DialogContent showCloseButton={false} className={small}>
+        <DialogTitle className="text-lg leading-tight font-bold wrap-anywhere">{s.removeAsk(channel.name)}</DialogTitle>
+        <DialogDescription>{s.removeHelp}</DialogDescription>
+        {channel.instagram && <Hint className="mt-0">{s.removeInstagram}</Hint>}
+        {error && <Notice error className="mt-0" role="alert">{error}</Notice>}
+        <Actions className="mt-1 justify-end"><Button autoFocus onClick={onClose}>{s.cancel}</Button><Button className="text-danger" disabled={busy} onClick={remove}>{s.closeJobYes}</Button></Actions>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const sizeText = (bytes: number) => new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 }).format(bytes >= 1e9 ? bytes / 1e9 : bytes / 1e6) + (bytes >= 1e9 ? ' GB' : ' MB');
+
+function RemovedDialog({ onClose, onRestored }: { onClose: () => void; onRestored: (slug: string) => void }) {
+  const s = t();
+  const [list, setList] = useState<RemovedChannel[] | null>(null);
+  const [asking, setAsking] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const load = () => loadRemoved().then(setList, (problem) => setError(why(problem)));
+  useEffect(() => { void load(); }, []);
+  const act = (work: Promise<void>, done?: () => void) => {
+    setBusy(true); setError(null);
+    work.then(() => { setAsking(null); if (done) done(); else return load(); }, (problem) => setError(why(problem))).finally(() => setBusy(false));
+  };
+  return (
+    <Dialog open onOpenChange={(on) => { if (!on) onClose(); }}>
+      <DialogContent aria-describedby={undefined} className={cn(small, 'max-h-[85dvh] overflow-y-auto sm:max-w-lg')}>
+        <DialogTitle className="text-lg font-bold">{s.removedChannels}</DialogTitle>
+        {error && <Notice error className="mt-0" role="alert">{error}</Notice>}
+        {!list ? !error && <Empty>{s.reading}</Empty> : !list.length ? <Empty>{s.noneRemoved}</Empty> : (
+          <ul>
+            {list.map(({ slug, name, videoCount, bytes, removedAt }) => (
+              <li key={slug} className="border-t py-3 first:border-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="min-w-40 flex-1"><strong className="block font-semibold wrap-anywhere">{name}</strong><span className="text-xs text-muted-foreground">{[s.videoCount(videoCount), bytes === null ? null : sizeText(bytes), removedAt && new Date(removedAt).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })].filter(Boolean).join(' · ')}</span></span>
+                  {asking !== slug && <><Button disabled={busy} onClick={() => act(restoreChannel(slug), () => onRestored(slug))}>{s.restoreChannel}</Button><Button className="text-danger" disabled={busy} onClick={() => setAsking(slug)}>{s.deleteForGood}</Button></>}
+                </div>
+                {asking === slug && (
+                  <div role="alertdialog" aria-label={s.deleteAsk(name)} className="mt-2.5 rounded-lg border border-danger p-3">
+                    <p className="text-[13px]">{s.deleteAsk(name)}</p>
+                    <Actions className="justify-end"><Button autoFocus onClick={() => setAsking(null)}>{s.cancel}</Button><Button className="text-danger" disabled={busy} onClick={() => act(deleteChannel(slug))}>{s.deleteForGood}</Button></Actions>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+interface Props { tabs: ChannelTab[]; current: ChannelTab; /** The place on screen; none while the calendar or the statistics are open. */ social: Social | null; canRemove: boolean; onSelect: (channel: string | null, social?: Social) => void }
+
+/** The open channel, where it publishes, and the other channels only while something goes on in them: as wide with fifty channels as with two. */
+export function ChannelBar({ tabs, current, social, canRemove, onSelect }: Props) {
+  const s = t();
+  const [removing, setRemoving] = useState<Channel | null>(null);
+  const [showRemoved, setShowRemoved] = useState(false);
+  const colours = channelColours(tabs.flatMap((tab) => tab.channel ?? []));
+  const now = tabsInNeed(tabs).filter((tab) => tab.key !== current.key && (tab.waiting || tab.busy));
+  const manage: Partial<PickerProps> = canRemove ? { onRemove: setRemoving, onRemoved: () => setShowRemoved(true) } : {};
+  return (
+    <nav aria-label={s.channels} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 p-1">
+      <ChannelPicker tabs={tabs} current={current} colours={colours} onSelect={onSelect} {...manage} />
+      <Places tab={current} selected={social} onSelect={(next) => onSelect(current.key, next)} />
+      {now.length > 0 && (
+        <div className="flex min-w-60 flex-1 items-center gap-2">
+          <span className="flex-none text-xs font-medium">{s.rightNow}</span>
+          <div className="min-w-0 flex-1"><Sideways className="gap-1.5 p-1">
+            {now.map((tab) => (
+              <div key={tab.key} className={cn(chip, outline(tab), 'max-w-80')} style={colours[tab.key]} data-waiting={tab.waiting > 0 || undefined}>
+                <button type="button" className="flex min-w-0 items-center gap-1.5 rounded-sm py-0.5 pr-2 pl-1 text-left hover:bg-accent" onClick={() => onSelect(tab.key)}><Logo channel={tab.channel} name={nameOf(tab)} /><span className="truncate" title={nameOf(tab)}>{nameOf(tab)}</span><State tab={tab} /></button>
+                {tab.channel && <ChatButton name={nameOf(tab)} className="rounded-r-sm border-l border-edge" onClick={() => onSelect(tab.key)} />}
+              </div>
+            ))}
+          </Sideways></div>
+        </div>
+      )}
+      {removing && <RemoveDialog channel={removing} onClose={() => setRemoving(null)} onDone={() => { if (removing.slug === current.key) onSelect(null); setRemoving(null); }} />}
+      {showRemoved && <RemovedDialog onClose={() => setShowRemoved(false)} onRestored={(slug) => { setShowRemoved(false); onSelect(slug); }} />}
+    </nav>
+  );
+}

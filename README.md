@@ -73,7 +73,7 @@ The first video edit downloads a browser for Remotion once, so it takes longer.
 ## Every day
 
 - Open the office: `npm run office` (or `start-office.cmd`, or ask Claude to "open office").
-- **Channels and jobs:** the screen has a tab for every channel in the folder. Give each chat one job; jobs on different channels run side by side, each with its own approvals. Two jobs on one channel share its plan files, so the agents take care there; two on the same video are stopped with a question. Renders wait for each other.
+- **Channels and jobs:** the button at the top opens the list of all channels in the folder, those that wait for you or are at work first; ⋯ removes a channel without deleting its files, and "Removed" puts it back. YouTube and Instagram have a tab each. Give each chat one job; jobs on different channels run side by side, each with its own approvals. Two jobs on one channel share its plan files, so the agents take care there; two on the same video are stopped with a question. Renders wait for each other.
 - **An office per AI tool:** you can keep one folder for Claude and another for Antigravity. Each office shows its tool next to the name and opens on its own address: if 5173 is taken it picks a free one and prints it.
 - **On a small screen** everything is in one column. The office only answers on the computer it runs on, so a phone cannot open it over the network.
 - Close it: `npm run office:stop` (or `stop-office.cmd`).

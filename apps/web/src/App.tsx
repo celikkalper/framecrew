@@ -4,11 +4,13 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { TabsContent } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { applyEvent, createOfficeState } from './domain/officeState';
-import { applyLive, calendarTab, createLiveOffice, lobbyId, onScreen, statisticsTab, type ChannelTab, type Choice, type LiveJob } from './live/liveJobs';
+import { applyLive, calendarTab, createLiveOffice, lobbyId, onScreen, socialsOf, statisticsTab, type ChannelTab, type Choice, type LiveJob } from './live/liveJobs';
 import { CalendarView } from './ui/CalendarView';
 import { StatisticsView } from './ui/StatisticsView';
 import { channelColours } from './ui/channelColours';
-import { ChannelSummary, ChannelTabs, CloseJob, JobPicker, platformNames, ToolBadge, ViewButtons } from './ui/ChannelTabs';
+import { ChannelBar } from './ui/ChannelBar';
+import { InstagramPanel } from './ui/InstagramPanel';
+import { ChannelSummary, CloseJob, JobPicker, platformNames, ToolBadge, ViewButtons } from './ui/ChannelTabs';
 import { canUseLive, closeJob, connectLive, loadConfig, saveLanguage, sendDecision, type LiveStatus } from './live/liveConnection';
 import type { OfficeState } from './domain/officeState';
 import { SampleRunner } from './domain/sampleRunner';
@@ -74,7 +76,7 @@ function canRender3d() {
 
 const reducer = (state: OfficeState, event: TimedEvent): OfficeState => applyEvent(state, event);
 /** The chosen channel and job are in the address, so two browser tabs can show two channels. */
-const fromAddress = (): Choice => { const hash = new URLSearchParams(location.hash.slice(1)); return { channel: hash.get('channel'), job: hash.get('job') }; };
+const fromAddress = (): Choice => { const hash = new URLSearchParams(location.hash.slice(1)); const social = hash.get('social'); return { channel: hash.get('channel'), job: hash.get('job'), social: social === 'youtube' || social === 'instagram' ? social : null }; };
 const initialTime = (): TimeOfDay => (new Date().getHours() >= 7 && new Date().getHours() < 19 ? 'day' : 'night');
 
 const emptyOffice = createOfficeState();
@@ -84,13 +86,14 @@ export function App() {
   const [sampleOffice, dispatchSample] = useReducer(reducer, undefined, createOfficeState);
   const [liveAll, dispatchLive] = useReducer(applyLive, undefined, createLiveOffice);
   const [choice, setChoice] = useState<Choice>(fromAddress);
-  const screen = onScreen(liveAll, choice);
   const calendarOpen = choice.channel === calendarTab;
   const statisticsOpen = choice.channel === statisticsTab;
   const overview = calendarOpen || statisticsOpen;
-  /** Where "Office" at the lower edge of a phone goes back to. */
+  /** The channel in the bar while the calendar or the statistics are open, and where "Office" at the lower edge of a phone goes back to. */
   const lastChannel = useRef<string | null>(null);
   if (!overview) lastChannel.current = choice.channel;
+  const place: Choice = overview ? { channel: lastChannel.current, job: null } : choice;
+  const screen = onScreen(liveAll, place);
   const { job: liveJob, office: liveOffice } = screen;
   const runner = useMemo(() => new SampleRunner(dispatchSample), []);
   const [liveStatus, setLiveStatus] = useState<LiveStatus>('off');
@@ -108,12 +111,14 @@ export function App() {
   // The demo shows made-up channels. A page of this computer that waits for its office does not: its real channels come back in a moment.
   const demo = !live && !canUseLive();
   const demoChannels = useMemo(() => (demo ? sampleChannels() : []), [demo, lang]);
-  const demoTabs = demoChannels.map((channel): ChannelTab => { const own = channel.slug === sampleJobChannel; return { key: channel.slug, channel, jobs: [], waiting: own && sampleOffice.approval ? 1 : 0, running: own && sampleOffice.jobTitle !== null && !sampleOffice.jobFinished }; });
+  const demoTabs = demoChannels.map((channel): ChannelTab => { const own = channel.slug === sampleJobChannel; return { key: channel.slug, channel, jobs: [], waiting: own && sampleOffice.approval ? 1 : 0, running: own && sampleOffice.jobTitle !== null && !sampleOffice.jobFinished, busy: own && sampleOffice.jobTitle !== null && !sampleOffice.jobFinished, socials: socialsOf(channel) }; });
   const tabs = demo ? demoTabs : screen.tabs;
-  const channelTab = demo ? demoTabs.find((item) => item.key === choice.channel) ?? demoTabs[0]! : screen.tab;
+  const channelTab = demo ? demoTabs.find((item) => item.key === place.channel) ?? demoTabs[0]! : screen.tab;
+  const social = !demo ? screen.social : place.social && channelTab.socials.includes(place.social) ? place.social : 'youtube';
+  const instagram = social === 'instagram' && channelTab.channel !== null;
   const showChannels = live || demo;
   /** A demo channel without the sample job: an empty office and its list of videos. */
-  const quiet = demo && channelTab.key !== sampleJobChannel;
+  const quiet = demo && (channelTab.key !== sampleJobChannel || instagram);
   const office = live ? liveOffice : quiet ? emptyOffice : sampleOffice;
 
   useEffect(() => {
@@ -212,7 +217,9 @@ export function App() {
 
   /** On a wide screen the 3D office is small with the teams below it; what happens gets the wide panel beside it. */
   const beside = !simple && !narrow;
-  const media = useMedia(live, liveJob?.info.id ?? null, channelTab.channel?.slug ?? null, office.jobTitle !== null && !office.jobFinished);
+  const found = useMedia(live, liveJob?.info.id ?? null, channelTab.channel?.slug ?? null, office.jobTitle !== null && !office.jobFinished);
+  const media = liveJob ? found : found.filter((item) => item.file.includes('/instagram/') === instagram);
+  const colour = channelColours(tabs.flatMap((item) => item.channel ?? []))[channelTab.key];
   const teams = <DepartmentList office={office} focus={focus} onFocus={setFocus} onSelect={openAgent} />;
 
   return (
@@ -240,7 +247,7 @@ export function App() {
           </div>
         </header>
         {choosingLook && <LookPicker time={time} onClose={() => setChoosingLook(false)} />}
-        {showChannels && <div className={cn(overview && 'max-lg:hidden')}><ChannelTabs tabs={tabs} selected={overview ? choice.channel! : channelTab.key} onSelect={(key) => choose({ channel: key, job: null })} /></div>}
+        {showChannels && <div className={cn(overview && 'max-lg:hidden')}><ChannelBar tabs={tabs} current={tabs.find((item) => item.key === channelTab.key) ?? channelTab} social={overview ? null : social} canRemove={live} onSelect={(key, next) => choose({ channel: key, job: null, social: next })} /></div>}
       </div>
 
       {showChannels && statisticsOpen ? (
@@ -317,7 +324,8 @@ export function App() {
           </Panel>
         )}
         {!selected && !office.approval && live && liveJob?.info.unheard && <Panel className="border-2 border-primary" role="status"><Title>{s.decisionKept}</Title><Hint>{s.decisionKeptHelp}</Hint></Panel>}
-        {(live || quiet) && !office.jobTitle && !selected && channelTab.channel && <ChannelSummary channel={channelTab.channel} style={channelColours(tabs.flatMap((item) => item.channel ?? []))[channelTab.channel.slug]} />}
+        {(live || quiet) && !office.jobTitle && !selected && !instagram && channelTab.channel && <ChannelSummary channel={channelTab.channel} style={colour} />}
+        {instagram && !selected && <InstagramPanel key={channelTab.key} channel={channelTab.channel!} version={demo ? demoChannels : liveAll.channels} source={demo ? sampleSource.load : undefined} style={colour} />}
         {/* Without a job it leaves room for the commands below it. */}
         {beside && !selected && media.length > 0 && <Panel><MediaPanel key={liveJob?.info.id ?? channelTab.key} items={media} few={office.jobTitle ? 6 : 3} /></Panel>}
         {(!office.jobTitle || office.jobFinished) && !selected && !quiet && (live

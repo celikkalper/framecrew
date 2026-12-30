@@ -155,6 +155,7 @@ export class OfficeHub {
     }
   }
 
+  ofChannel(slug) { return this.list().filter((job) => channelOf(this.folder(job)) === slug); }
   list() { return [...this.jobs.values()].sort((a, b) => a.startedAt - b.startedAt); }
   active() { return this.list().filter((job) => !this.finished(job)); }
   snapshot() {

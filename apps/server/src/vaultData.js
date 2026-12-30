@@ -23,12 +23,12 @@ function dataFiles(base) {
 }
 
 /** Copies the data files to the vault, and back only where the office never had them (a new or emptied folder). `state` is the one of the notes. */
-export function syncData(projectDir, vaultDir, state = {}, { dryRun = false, settledMs = 0 } = {}) {
+export function syncData(projectDir, vaultDir, state = {}, { dryRun = false, settledMs = 0, away = new Set() } = {}) {
   const result = { copiedToVault: [], copiedToProject: [], state: { ...state } };
   const own = dataFiles(projectDir);
   const emptied = own.length === 0;
   const copy = (from, to) => { if (!dryRun) { mkdirSync(path.dirname(to), { recursive: true }); copyFileSync(from, to); } };
-  for (const relative of [...new Set([...own, ...dataFiles(vaultDir)])].sort()) {
+  for (const relative of [...new Set([...own, ...dataFiles(vaultDir).filter((file) => !away.has(file.split('/')[0]))])].sort()) {
     const [inProject, inVault] = [path.join(projectDir, relative), path.join(vaultDir, relative)];
     if (existsSync(inProject)) {
       if (settledMs > 0 && Date.now() - statSync(inProject).mtimeMs < settledMs) continue;
