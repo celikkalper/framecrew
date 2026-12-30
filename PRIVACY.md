@@ -31,6 +31,10 @@ If the user turns on phone notifications, the office sends short messages (chann
 
 With the user's own Meta app, FrameCrew reads the name and id of the connected professional account and its posting limit, and publishes the posts the user approved. The access token is saved in `~/.channel-office/instagram/` on the user's computer and sent only to Meta. Videos go straight to Meta. Meta fetches pictures from a web address, so if the user turned that on, the pictures of a post can be reached for the moment of posting at a random address through Cloudflare's tunnel service (trycloudflare.com); nothing else on the computer can. `npm run instagram -- disconnect` deletes the token; access can also be removed in Instagram under Settings > Website permissions > Apps and websites.
 
+## ai33 (only when chosen for the voice)
+
+The texts of the recordings go to ai33.pro, with the user's own key. The key is saved in `~/.ai33-mcp/api-key` on the user's computer and sent only to ai33; beside it is a list of the recordings that were ordered, without their texts, so that none is paid for twice.
+
 ## Revoking access
 
 The user can remove access at any time at https://myaccount.google.com/permissions or by deleting the files in `~/.channel-office/`.

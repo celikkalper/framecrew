@@ -98,7 +98,7 @@ Pick them during setup or later with `Office settings`. They are saved in `works
 
 | Provider | Used for | How to connect |
 | --- | --- | --- |
-| [ai33](https://ai33.pro) | Voice | The ai33 plugin or MCP server with your ai33.pro account |
+| [ai33](https://ai33.pro) | Voice | Part of the office (`npm run ai33`, listed as `FrameCrewAi33`). Save your key from ai33.pro once with `npm run ai33 -- key` or in the settings of FrameCrew Desktop |
 | [ElevenLabs](https://elevenlabs.io) | Voice | Claude Desktop → Settings → Connectors → ElevenLabs, or a custom connector to `https://api.elevenlabs.io/v1/mcp` |
 | Google Flow | Images, clips | Part of the office (`npm run flow`, listed as `FrameCrewFlow`), signed in to your Google account in its own Chrome window |
 | [Higgsfield](https://higgsfield.ai/mcp) | Images, clips | Custom connector to `https://mcp.higgsfield.ai/mcp` |
@@ -172,7 +172,7 @@ npm run setup:gemini        # Gemini CLI
 npm run setup:antigravity   # Antigravity (app, IDE and CLI)
 ```
 
-They write `GEMINI.md` (it tells the tool to follow `CLAUDE.md`, with the differences), the 19 agents (`.gemini/agents/` or `.agents/agents/`), the `office` MCP server and the hooks that show agents on the office screen. Run them again after updating. Then open the folder in that tool: in Gemini CLI check `/mcp` and `/agents`; in Antigravity trust the folder and check Customizations. The agent settings on the office screen (open an agent) then list that tool's own models: Gemini Flash, Gemini Pro or the session's model in Gemini CLI, and a fast or strong tier in Antigravity (its subagents take tiers, not names like Neon), instead of Haiku / Sonnet / Opus. The setup saves the tool as `platform` in `workspace/office.config.json` (`claude`, `gemini` or `antigravity`); your choice is written into the agent's file. Providers (ai33, Flow, ElevenLabs...) must be added to that tool's MCP settings too. The tool uses your Google account's quota, not Claude's. In Antigravity, agents run in the background; the main agent reports their end to the screen with `office_agent_status`.
+They write `GEMINI.md` (it tells the tool to follow `CLAUDE.md`, with the differences), the 19 agents (`.gemini/agents/` or `.agents/agents/`), the `office` MCP server and the hooks that show agents on the office screen. Run them again after updating. Then open the folder in that tool: in Gemini CLI check `/mcp` and `/agents`; in Antigravity trust the folder and check Customizations. The agent settings on the office screen (open an agent) then list that tool's own models: Gemini Flash, Gemini Pro or the session's model in Gemini CLI, and a fast or strong tier in Antigravity (its subagents take tiers, not names like Neon), instead of Haiku / Sonnet / Opus. The setup saves the tool as `platform` in `workspace/office.config.json` (`claude`, `gemini` or `antigravity`); your choice is written into the agent's file. Flow and ai33 come with the office; other providers (ElevenLabs, Canva...) must be added to that tool's MCP settings too. The tool uses your Google account's quota, not Claude's. In Antigravity, agents run in the background; the main agent reports their end to the screen with `office_agent_status`.
 
 ## Codex (ChatGPT) — experimental, NOT TESTED
 
@@ -182,7 +182,7 @@ They write `GEMINI.md` (it tells the tool to follow `CLAUDE.md`, with the differ
 npm run setup:codex   # Codex (ChatGPT app, CLI, IDE)
 ```
 
-It writes `AGENTS.md` (the tool follows `CLAUDE.md` and starts each agent by name; Codex only starts subagents when asked), the 19 agents as `.codex/agents/*.toml`, and `.codex/config.toml` with the `office` MCP server and hooks. Your own text in `AGENTS.md` and your own settings in `config.toml` are kept; only the marked block is rewritten. Then open the folder in Codex and trust the project. Codex asks you to review hooks before they run (`/hooks`); until you do, the office screen will not show agents moving, but the work itself still runs. Add providers (ai33, Flow...) to Codex's MCP settings too. It uses your ChatGPT plan's quota. In the agent settings, "fast" and "strong" use the names in `codexModels` in `workspace/office.config.json` (default `gpt-5.4-mini` and `gpt-5.5`); change them if your Codex uses other model names.
+It writes `AGENTS.md` (the tool follows `CLAUDE.md` and starts each agent by name; Codex only starts subagents when asked), the 19 agents as `.codex/agents/*.toml`, and `.codex/config.toml` with the `office` MCP server and hooks. Your own text in `AGENTS.md` and your own settings in `config.toml` are kept; only the marked block is rewritten. Then open the folder in Codex and trust the project. Codex asks you to review hooks before they run (`/hooks`); until you do, the office screen will not show agents moving, but the work itself still runs. Flow and ai33 come with the office; add other providers (ElevenLabs, Canva...) to Codex's MCP settings too. It uses your ChatGPT plan's quota. In the agent settings, "fast" and "strong" use the names in `codexModels` in `workspace/office.config.json` (default `gpt-5.4-mini` and `gpt-5.5`); change them if your Codex uses other model names.
 
 ## The look of the office
 

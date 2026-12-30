@@ -45,6 +45,7 @@
     "setup:antigravity": "node scripts/setup-target.mjs antigravity",
     "setup:codex": "node scripts/setup-target.mjs codex",
     "flow": "node scripts/flow.mjs",
+    "ai33": "node scripts/ai33.mjs",
     "explainer": "node scripts/explainer.mjs"
   }
 }

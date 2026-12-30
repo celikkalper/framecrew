@@ -20,6 +20,7 @@ import { releaseMedia, serveMedia, toMediaPath } from './media.js';
 import { draftShown, noteDraftDecision, QUALITIES, qualityOptions } from './renderApproval.js';
 import { createPromptLibrary } from './prompts.js';
 import { readRules, saveRules } from './rules.js';
+import { keyState, openKeyPage } from '../../ai33/src/keyPage.js';
 import { chooseVault, readVault } from '../../../scripts/notes.mjs';
 import { createVersionStore } from './versions.js';
 import { configFile as defaultConfigFile, autoApproves, configLanguage, readConfig, updateConfig } from './officeConfig.js';
@@ -61,7 +62,7 @@ const mayPassAlone = ({ kind, stageId }) => (kind === 'idea' && stageId === 'ide
 const text = (value, limit) => (typeof value === 'string' ? value.slice(0, limit) : '');
 
 /** Office server reachable only from this computer. Requests from other sites through the browser are refused. */
-export function createOfficeServer(source, { configFile = defaultConfigFile, agentSettingsFile = defaultAgentSettingsFile, agentsRoot = projectRoot, channelsRoot = channelsDir, promptsDir, versions = createVersionStore(), news = () => ({}), refresh = refreshAll, collect = collectEverything, statisticsFolder, phone = null, vaultRoot = projectRoot, syncVault = () => {} } = {}) {
+export function createOfficeServer(source, { configFile = defaultConfigFile, agentSettingsFile = defaultAgentSettingsFile, agentsRoot = projectRoot, channelsRoot = channelsDir, promptsDir, versions = createVersionStore(), news = () => ({}), refresh = refreshAll, collect = collectEverything, statisticsFolder, phone = null, vaultRoot = projectRoot, syncVault = () => {}, ai33 = { keyState, openKeyPage } } = {}) {
   // A single store (tests) becomes the lobby of a hub that is not written to disk.
   const hub = source instanceof OfficeHub ? source : new OfficeHub({ lobby: source });
   const prompts = createPromptLibrary({ dir: promptsDir, configFile });
@@ -141,6 +142,9 @@ export function createOfficeServer(source, { configFile = defaultConfigFile, age
         sendPlace();
         return send(response, 200, chosen, origin);
       }
+      // The key itself never comes here: the page that takes it is a server of its own on this computer.
+      if (request.method === 'GET' && url.pathname === '/ai33') return send(response, 200, { chosen: readConfig(configFile).providers?.voice === 'ai33', ...await ai33.keyState() }, origin);
+      if (request.method === 'POST' && url.pathname === '/ai33/key') return send(response, 200, { page: await ai33.openKeyPage() }, origin);
       if (request.method === 'GET' && url.pathname === '/channels/removed') return send(response, 200, { channels: await listRemoved(channelsRoot) }, origin);
       const channelMatch = url.pathname.match(/^\/channels\/(removed\/)?([^/]+)(?:\/(remove|restore))?$/);
       const act = channelMatch && { 'POST remove': removeChannel, 'POST removed/restore': restoreChannel, 'DELETE removed/': deleteChannel }[`${request.method} ${channelMatch[1] ?? ''}${channelMatch[3] ?? ''}`];

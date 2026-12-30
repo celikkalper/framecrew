@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withAi33 } from './ai33.mjs';
 import { msg } from './lang.mjs';
 
 export const flowTool = 'FrameCrewFlow';
@@ -28,22 +29,22 @@ export function withFlow(root, servers = {}, extra = {}, { file = path.join(root
   return flowReady(root) ? { ...rest, [flowTool]: { command: 'node', args: [file], ...extra } } : rest;
 }
 
+/** Connects the office's own tools (Flow and ai33) as the settings say. Returns the list, or null when the folder is not set up. */
 export function connectClaude(root) {
   const file = path.join(root, '.mcp.json');
   // A folder that was not set up yet is left alone, and a file that cannot be read is not written over.
   let settings;
   try { settings = JSON.parse(readFileSync(file, 'utf8')); } catch { return null; }
-  const mcpServers = withFlow(root, settings.mcpServers, {}, { file: entry });
+  const mcpServers = withAi33(root, withFlow(root, settings.mcpServers, {}, { file: entry }), { relative: true });
   if (JSON.stringify(mcpServers) !== JSON.stringify(settings.mcpServers ?? {})) writeFileSync(file, `${JSON.stringify({ ...settings, mcpServers }, null, 2)}\n`);
-  return mcpServers[flowTool] ?? null;
+  return mcpServers;
 }
 
-async function connect(root) {
+export async function connect(root) {
   const { platform = 'claude' } = readJson(path.join(root, 'workspace', 'office.config.json'));
   if (platform === 'claude') return connectClaude(root);
   const setup = await import('./setup-target.mjs');
-  const { flow } = { gemini: setup.setupGemini, antigravity: setup.setupAntigravity, codex: setup.setupCodex }[platform]?.() ?? {};
-  return flow ?? null;
+  return { gemini: setup.setupGemini, antigravity: setup.setupAntigravity, codex: setup.setupCodex }[platform]?.().servers ?? null;
 }
 
 async function main() {
@@ -52,9 +53,9 @@ async function main() {
   const npm = (...args) => spawnSync('npm', args, { cwd: path.join(root, 'apps', 'flow'), stdio: 'inherit', shell: true, windowsHide: true }).status === 0;
   if (usesFlow(root) && !(npm('install', '--no-audit', '--no-fund') && npm('run', 'build'))) {
     console.log(msg('Flow aracı kurulamadı, ofis onsuz çalışır. Yeniden denemek için: npm run flow', 'The Flow tool could not be installed; the office works without it. To try again: npm run flow'));
-    process.exit(soft ? 0 : 1);
+    if (!soft) process.exit(1);
   }
-  const flow = await connect(root);
+  const flow = (await connect(root))?.[flowTool];
   if (!usesFlow(root)) { if (!soft) console.log(msg('Görsel ve klip için Flow seçili değil, araç bağlanmadı.', 'Flow is not chosen for images or clips, so the tool is not connected.')); }
   else if (flow) console.log(msg('Ofisin Flow aracı (FrameCrewFlow) bu klasöre bağlı. Yeni bir sohbet başlatınca geçerli olur.', 'The office\'s Flow tool (FrameCrewFlow) is connected to this folder. It counts from the next chat on.'));
 }

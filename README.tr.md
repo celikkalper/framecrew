@@ -98,7 +98,7 @@ Kurulumda ya da sonradan `Ofis ayarları` ile seçilir; `workspace/office.config
 
 | Sağlayıcı | Ne için | Nasıl bağlanır |
 | --- | --- | --- |
-| [ai33](https://ai33.pro) | Ses | ai33.pro hesabınla ai33 eklentisi ya da MCP sunucusu |
+| [ai33](https://ai33.pro) | Ses | Ofisin parçası (`npm run ai33`, adı `FrameCrewAi33`). ai33.pro anahtarını bir kez `npm run ai33 -- key` ile ya da FrameCrew Desktop'ın ayarlarından kaydedersin |
 | [ElevenLabs](https://elevenlabs.io) | Ses | Claude Desktop → Ayarlar → Connectors → ElevenLabs, ya da `https://api.elevenlabs.io/v1/mcp` adresine özel connector |
 | Google Flow | Görsel, klip | Bilgisayarında çalışan Flow MCP sunucusu |
 | [Higgsfield](https://higgsfield.ai/mcp) | Görsel, klip | `https://mcp.higgsfield.ai/mcp` adresine özel connector |
@@ -169,7 +169,7 @@ npm run setup:gemini        # Gemini CLI
 npm run setup:antigravity   # Antigravity (uygulama, IDE ve CLI)
 ```
 
-`GEMINI.md` dosyasını (araca `CLAUDE.md`'yi izlemesini, farklarıyla birlikte söyler), 19 ajanı (`.gemini/agents/` ya da `.agents/agents/`), `office` MCP sunucusunu ve ajanları ofis ekranında gösteren hook'ları yazarlar. Güncellemeden sonra yeniden çalıştır. Sonra klasörü o araçta aç: Gemini CLI'da `/mcp` ve `/agents`'ı kontrol et; Antigravity'de klasöre güven ve Customizations'ı kontrol et. Ofis ekranındaki ajan ayarları (bir ajanı aç) o zaman Haiku / Sonnet / Opus yerine aracın kendi modellerini listeler: Gemini CLI'da Gemini Flash, Gemini Pro ya da oturumun modeli; Antigravity'de hızlı katman, güçlü katman ya da oturumun modeli (alt ajanlar Neon gibi isim değil katman alır). Kurulum komutu aracı `workspace/office.config.json` içine `platform` olarak yazar (`claude`, `gemini` ya da `antigravity`); seçimin ajanın dosyasına yazılır. Sağlayıcıları (ai33, Flow, ElevenLabs…) o aracın MCP ayarlarına da eklemelisin. Araç, Claude'un değil Google hesabının kotasını kullanır. Antigravity'de ajanlar arka planda çalışır; ana ajan bittiklerini `office_agent_status` ile ekrana bildirir.
+`GEMINI.md` dosyasını (araca `CLAUDE.md`'yi izlemesini, farklarıyla birlikte söyler), 19 ajanı (`.gemini/agents/` ya da `.agents/agents/`), `office` MCP sunucusunu ve ajanları ofis ekranında gösteren hook'ları yazarlar. Güncellemeden sonra yeniden çalıştır. Sonra klasörü o araçta aç: Gemini CLI'da `/mcp` ve `/agents`'ı kontrol et; Antigravity'de klasöre güven ve Customizations'ı kontrol et. Ofis ekranındaki ajan ayarları (bir ajanı aç) o zaman Haiku / Sonnet / Opus yerine aracın kendi modellerini listeler: Gemini CLI'da Gemini Flash, Gemini Pro ya da oturumun modeli; Antigravity'de hızlı katman, güçlü katman ya da oturumun modeli (alt ajanlar Neon gibi isim değil katman alır). Kurulum komutu aracı `workspace/office.config.json` içine `platform` olarak yazar (`claude`, `gemini` ya da `antigravity`); seçimin ajanın dosyasına yazılır. Flow ve ai33 ofisle birlikte gelir; öbür sağlayıcıları (ElevenLabs, Canva…) o aracın MCP ayarlarına da eklemelisin. Araç, Claude'un değil Google hesabının kotasını kullanır. Antigravity'de ajanlar arka planda çalışır; ana ajan bittiklerini `office_agent_status` ile ekrana bildirir.
 
 ## Codex (ChatGPT) — deneysel, TEST EDİLMEMİŞTİR
 
@@ -179,7 +179,7 @@ npm run setup:antigravity   # Antigravity (uygulama, IDE ve CLI)
 npm run setup:codex   # Codex (ChatGPT uygulaması, CLI, IDE)
 ```
 
-`AGENTS.md` (araç `CLAUDE.md`'yi izler ve her ajanı adıyla başlatır; Codex alt ajanı yalnızca istenince başlatır), 19 ajanı `.codex/agents/*.toml` olarak ve `office` MCP sunucusu ile hook'lar içeren `.codex/config.toml` dosyasını yazar. `AGENTS.md` içindeki kendi yazın ve `config.toml` içindeki kendi ayarların korunur; yalnızca işaretli blok yeniden yazılır. Sonra klasörü Codex'te aç ve projeye güven. Codex hook'ları çalışmadan önce gözden geçirmeni ister (`/hooks`); bunu yapana kadar ofis ekranı ajanların hareketini göstermez ama iş yine de yürür. Sağlayıcıları (ai33, Flow…) Codex'in MCP ayarlarına da ekle. ChatGPT planının kotasını kullanır. Ajan ayarlarında "hızlı" ve "güçlü", `workspace/office.config.json` içindeki `codexModels` adlarını kullanır (varsayılan `gpt-5.4-mini` ve `gpt-5.5`); Codex'in model adları farklıysa değiştir.
+`AGENTS.md` (araç `CLAUDE.md`'yi izler ve her ajanı adıyla başlatır; Codex alt ajanı yalnızca istenince başlatır), 19 ajanı `.codex/agents/*.toml` olarak ve `office` MCP sunucusu ile hook'lar içeren `.codex/config.toml` dosyasını yazar. `AGENTS.md` içindeki kendi yazın ve `config.toml` içindeki kendi ayarların korunur; yalnızca işaretli blok yeniden yazılır. Sonra klasörü Codex'te aç ve projeye güven. Codex hook'ları çalışmadan önce gözden geçirmeni ister (`/hooks`); bunu yapana kadar ofis ekranı ajanların hareketini göstermez ama iş yine de yürür. Flow ve ai33 ofisle birlikte gelir; öbür sağlayıcıları (ElevenLabs, Canva…) Codex'in MCP ayarlarına da ekle. ChatGPT planının kotasını kullanır. Ajan ayarlarında "hızlı" ve "güçlü", `workspace/office.config.json` içindeki `codexModels` adlarını kullanır (varsayılan `gpt-5.4-mini` ve `gpt-5.5`); Codex'in model adları farklıysa değiştir.
 
 ## Ofisin görünümü
 

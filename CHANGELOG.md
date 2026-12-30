@@ -2,6 +2,14 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- **ai33 is part of the office:** voices from ai33.pro need no plugin any more. The tool is called `FrameCrewAi33`, comes and is updated with the office, and works in Claude Code, Antigravity, Gemini CLI and Codex. A key that was saved for the ai33 plugin goes on working; the plugin itself can be turned off.
+- **Recordings go straight into the video:** into its `audio` folder, without a detour through `ai33-out`.
+- **No recording is paid for twice:** when the program closes in the middle of a recording, repeating the request fetches it without new credits. A broken connection does not start a new one either.
+- **Change the ai33 key:** `npm run ai33 -- key`, or Settings in FrameCrew Desktop, opens a page on your computer. The key is checked, saved there and never shown or written in the chat.
+- **Updates are found again:** the office asked GitHub at an address that answers only 60 times an hour for a whole internet connection. It now uses one without that limit.
+
 ## 1.42.0
 
 - **One place for all channels:** the row of channel tabs is now one button with the open channel. It opens a list with a search field, the channels that wait for you or are at work first. Beside it "Right now" shows only those that need you or work, so the bar stays the same with five channels or fifty. The channel buttons of the calendar and the statistics keep to one line, too.
