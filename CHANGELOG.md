@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 1.44.0
 
 - **Week and day in the calendar:** besides month and list. The number of a day opens that day; phones have week, day and list.
 - **Master prompt is an icon** in the top row, with a green dot while one is chosen.
