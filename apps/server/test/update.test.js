@@ -133,7 +133,7 @@ test('the screen hears only of a newer version, and not when the check is off', 
   assert.equal(isNewer('1.12.9', '1.13.0'), false);
   assert.equal(isNewer('nonsense', '1.0.0'), false);
   let asked = 0;
-  const ask = async () => { asked += 1; return { ok: true, json: async () => ({ tag_name: 'v2.0.0' }) }; };
+  const ask = async () => { asked += 1; return { ok: true, url: 'https://github.com/celikkalper/framecrew/releases/tag/v2.0.0' }; };
   const check = createUpdateCheck({ version: '1.13.0', ask });
   await check.check();
   await check.check();
