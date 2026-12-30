@@ -20,6 +20,7 @@
     "visuals": "node apps/render/visuals.mjs",
     "videos": "node scripts/videos.mjs",
     "instagram": "node scripts/instagram.mjs",
+    "tiktok": "node scripts/tiktok.mjs",
     "update": "node scripts/update.mjs",
     "office:stop": "node scripts/stop-office.mjs",
     "render": "node apps/render/render.mjs",

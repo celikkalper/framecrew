@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { percentChange, shiftDay, type Change } from '../domain/statistics';
@@ -66,5 +66,24 @@ export function DayChart({ values, end, name, show, mark = number, unit = 1, lea
       </div>
       <div className="col-start-2 mt-1.5 flex justify-between" aria-hidden="true"><span>{dayText(date(0), { day: 'numeric', month: 'short' })}</span><span>{dayText(end, { day: 'numeric', month: 'short' })}</span></div>
     </div>
+  );
+}
+
+const shownRows = 10;
+interface Item { id: string; channel: string; title: string; url: string | null; publishedAt: string | null }
+/** Posts or videos, one below the other. */
+export function Rows<Row extends Item>({ rows, colour, nameOf, site, noTitle, tag, facts }: { rows: Row[]; colour: Record<string, CSSProperties>; nameOf: ((slug: string) => string) | null; /** Only links to this address are opened. */ site: string; noTitle: string; tag?: (row: Row) => string; facts: (row: Row) => ReactNode }) {
+  return (
+    <ol className="mt-2 text-[13px]">
+      {rows.slice(0, shownRows).map((row) => (
+        <li key={`${row.channel}/${row.id}`} style={colour[row.channel]} className="grid gap-x-3 gap-y-0.5 border-t py-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-baseline">
+          <span className="min-w-0">
+            {row.url?.startsWith(site) ? <a className="font-semibold wrap-anywhere hover:underline" href={row.url} target="_blank" rel="noreferrer">{row.title || noTitle}</a> : <span className="font-semibold wrap-anywhere">{row.title || noTitle}</span>}
+            <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">{nameOf && <><i aria-hidden="true" className="size-2 rounded-full bg-channel" />{nameOf(row.channel)}</>}{tag && <span className="font-semibold">{tag(row)}</span>}{row.publishedAt && <span>{dayText(row.publishedAt.slice(0, 10), { day: 'numeric', month: 'short', year: 'numeric' })}</span>}</span>
+          </span>
+          <span className="tabular-nums sm:text-right">{facts(row)}</span>
+        </li>
+      ))}
+    </ol>
   );
 }

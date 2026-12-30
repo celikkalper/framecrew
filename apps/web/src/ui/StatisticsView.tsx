@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { bestVideos, change, countable, daily, earns, lastDay, lastRevenueDay, newestVideos, together, watched, type Metric, type Period, type Statistics, type StatisticsChannel, type VideoRow } from '../domain/statistics';
 import { lastInstagramDay } from '../domain/instagramStatistics';
+import { lastTikTokDay } from '../domain/tiktokStatistics';
 import { locale } from '../i18n/lang';
 import { t } from '../i18n/strings';
 import { loadStatistics, refreshStatistics } from '../live/liveConnection';
@@ -14,6 +15,7 @@ import { Empty, Hint, Notice, Segmented, Title } from './kit';
 import { InstagramStatistics } from './InstagramStatistics';
 import { PlatformLogo } from './PlatformLogo';
 import { Sideways } from './Sideways';
+import { TikTokStatistics } from './TikTokStatistics';
 import { box, dayText, DayChart, number, percent, signed, Trend } from './statisticsParts';
 
 const frame = 'mx-3 mb-3 grid content-start gap-3 lg:mx-0 lg:mb-0 lg:overflow-y-auto lg:px-4 lg:pb-4 lg:[grid-area:2/1/4/3] lg:[scrollbar-width:thin]';
@@ -40,9 +42,11 @@ function VideoList({ rows, colour, nameOf }: { rows: VideoRow[]; colour: Record<
 }
 
 const old = (numbers: { checkedAt: string } | null) => Date.now() - Date.parse(numbers?.checkedAt ?? '1970-01-01') > stale;
+type Side = Social | 'tiktok';
+const places = { youtube: 'YouTube', instagram: 'Instagram', tiktok: 'TikTok' } as const;
 const officeSource = { load: loadStatistics, refresh: refreshStatistics };
 
-/** How the channels are doing on YouTube or on Instagram, all together or one of them. Both are only read. */
+/** How the channels are doing on YouTube, Instagram or TikTok, all together or one of them. All three are only read. */
 export function StatisticsView({ version, first = 'youtube', source = officeSource }: { version: Channel[]; /** The side of the channel the user comes from. */ first?: Social; source?: typeof officeSource }) {
   const s = t().statistics;
   const [data, setData] = useState<Statistics | null>(null);
@@ -52,7 +56,7 @@ export function StatisticsView({ version, first = 'youtube', source = officeSour
   const [period, setPeriod] = useState<Period>(28);
   const [wanted, setMetric] = useState<Metric>('views');
   const [chosen, setChosen] = useState<string | null>(null);
-  const [wantedSide, setSide] = useState<Social>(first);
+  const [wantedSide, setSide] = useState<Side>(first);
   const asked = useRef(false);
   const top = useRef<HTMLDivElement>(null);
 
@@ -62,7 +66,10 @@ export function StatisticsView({ version, first = 'youtube', source = officeSour
       setData(statistics);
       setFailed(false);
       const words = t();
-      setProblems(results.filter((item) => item.error).map((item) => `${statistics.channels.find((channel) => channel.slug === item.channel)?.name ?? item.channel}${item.place === 'instagram' ? ' (Instagram)' : ''}: ${item.place === 'instagram' && item.error! in words.statistics.instagram.problems ? words.statistics.instagram.problems[item.error as keyof typeof words.statistics.instagram.problems] : item.error === 'otherChannel' ? words.calendar.otherChannel : item.error === 'notConnected' ? words.calendar.notConnected : item.error}`));
+      setProblems(results.filter((item) => item.error).map((item) => {
+        const known: Record<string, string> = item.place ? words.statistics[item.place].problems : { otherChannel: words.calendar.otherChannel, notConnected: words.calendar.notConnected };
+        return `${statistics.channels.find((channel) => channel.slug === item.channel)?.name ?? item.channel}${item.place ? ` (${places[item.place]})` : ''}: ${known[item.error!] ?? item.error}`;
+      }));
     }).catch(() => setFailed(true)).finally(() => setAsking(false));
   }, [source]);
   useEffect(() => {
@@ -74,7 +81,7 @@ export function StatisticsView({ version, first = 'youtube', source = officeSour
       // Opened with old numbers: ask once by itself.
       if (asked.current) return;
       asked.current = true;
-      if (next.channels.some(({ connected, numbers, instagram }) => (connected && old(numbers)) || (instagram?.connected && old(instagram.numbers)))) refresh();
+      if (next.channels.some(({ connected, numbers, instagram, tiktok }) => (connected && old(numbers)) || (instagram?.connected && old(instagram.numbers)) || (tiktok?.connected && old(tiktok.numbers)))) refresh();
     }).catch(() => { if (!gone) setFailed(true); });
     return () => { gone = true; };
   }, [version, source, refresh]);
@@ -82,20 +89,22 @@ export function StatisticsView({ version, first = 'youtube', source = officeSour
   if (!data) return <main className={frame}>{failed ? <Notice error role="alert">{s.loadFailed}</Notice> : <Empty>…</Empty>}</main>;
   const colour = channelColours(data.channels);
   const accounts = data.channels.flatMap(({ slug, name, instagram }) => (instagram ? [{ slug, name, ...instagram }] : []));
-  // Without an Instagram account there is nothing to choose.
-  const side: Social = accounts.length ? wantedSide : 'youtube';
-  const instagram = side === 'instagram';
-  // A profile that lives on Instagram alone has no place among the YouTube channels.
+  const tiktoks = data.channels.flatMap(({ slug, name, tiktok }) => (tiktok ? [{ slug, name, ...tiktok }] : []));
+  // Only with an account elsewhere is there something to choose.
+  const sides: Side[] = ['youtube', ...(accounts.length ? ['instagram' as const] : []), ...(tiktoks.length ? ['tiktok' as const] : [])];
+  const side = sides.includes(wantedSide) ? wantedSide : 'youtube';
+  const elsewhere = side === 'instagram' ? accounts : side === 'tiktok' ? tiktoks : null;
+  // A profile that lives elsewhere alone has no place among the YouTube channels.
   const onYouTube = data.channels.filter((channel) => channel.connected || channel.youtube !== false);
-  const choices: { slug: string; name: string }[] = instagram ? accounts : onYouTube;
+  const choices: { slug: string; name: string }[] = elsewhere ?? onYouTube;
   const withNumbers = data.channels.filter((channel): channel is StatisticsChannel & { numbers: NonNullable<StatisticsChannel['numbers']> } => channel.numbers !== null);
   const picked = data.channels.find((channel) => channel.slug === chosen && choices.some(({ slug }) => slug === chosen)) ?? null;
   const one = withNumbers.find((channel) => channel.slug === picked?.slug) ?? null;
   const shown = picked ? (one ? [one] : []) : withNumbers;
   const end = lastDay(shown);
-  const read = instagram ? accounts.filter(({ slug }) => !picked || slug === picked.slug).flatMap(({ numbers }) => numbers ?? []) : shown.map((channel) => channel.numbers);
+  const read = elsewhere ? elsewhere.filter(({ slug }) => !picked || slug === picked.slug).flatMap(({ numbers }) => numbers ?? []) : shown.map((channel) => channel.numbers);
   const lastCheck = read.map((numbers) => numbers.checkedAt).sort().at(-1);
-  const upTo = instagram ? lastInstagramDay(accounts.filter(({ slug }) => !picked || slug === picked.slug)) : end;
+  const upTo = side === 'instagram' ? lastInstagramDay(accounts.filter(({ slug }) => !picked || slug === picked.slug)) : side === 'tiktok' ? lastTikTokDay(tiktoks.filter(({ slug }) => !picked || slug === picked.slug)) : end;
   const paidEnd = lastRevenueDay(shown);
   const endOf = (id: Metric) => (id === 'revenue' ? paidEnd : end);
   const metric = wanted === 'revenue' && !paidEnd ? 'views' : wanted;
@@ -119,9 +128,9 @@ export function StatisticsView({ version, first = 'youtube', source = officeSour
     <main className={frame}>
       <div ref={top} className="flex flex-wrap items-center gap-2 scroll-mt-20">
         <Title className="flex-[1_1_100%] lg:flex-auto">{picked ? picked.name : s.allChannels}</Title>
-        {accounts.length > 0 && <Segmented label={s.side} value={side} onChange={setSide} options={(['youtube', 'instagram'] as const).map((id) => [id, <span key={id} className="flex items-center gap-1.5"><PlatformLogo id={id} />{id === 'youtube' ? 'YouTube' : 'Instagram'}</span>] as const)} />}
+        {sides.length > 1 && <Segmented label={s.side} value={side} onChange={setSide} options={sides.map((id) => [id, <span key={id} className="flex items-center gap-1.5"><PlatformLogo id={id} />{places[id]}</span>] as const)} />}
         <Segmented label={s.period} value={String(period)} onChange={(value) => setPeriod(Number(value) as Period)} options={[['7', s.days(7)], ['28', s.days(28)], ['90', s.days(90)]] as const} />
-        <Button disabled={asking || !data.channels.some((channel) => channel.connected || channel.instagram?.connected)} title={s.refreshHint} onClick={refresh}><RefreshCw className={cn(asking && 'animate-spin')} aria-hidden="true" />{asking ? s.asking : s.refresh}</Button>
+        <Button disabled={asking || !data.channels.some((channel) => channel.connected || channel.instagram?.connected || channel.tiktok?.connected)} title={s.refreshHint} onClick={refresh}><RefreshCw className={cn(asking && 'animate-spin')} aria-hidden="true" />{asking ? s.asking : s.refresh}</Button>
       </div>
       {choices.length > 1 && (
         <div role="group" aria-label={s.pickChannel}><Sideways className="gap-1.5">
@@ -136,12 +145,12 @@ export function StatisticsView({ version, first = 'youtube', source = officeSour
       )}
       <div role="status" className="text-[13px] text-muted-foreground empty:hidden">
         {lastCheck && upTo && <p>{s.upTo(dayText(upTo))} {t().calendar.lastCheck(new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(lastCheck)))}</p>}
-        {!instagram && !picked && left.length > 0 && <p>{s.leftOut(left.join(', '))}</p>}
+        {!elsewhere && !picked && left.length > 0 && <p>{s.leftOut(left.join(', '))}</p>}
         {problems.map((text) => <p key={text} className="wrap-anywhere text-danger">{text}</p>)}
         {failed && <p className="text-danger">{s.loadFailed}</p>}
       </div>
 
-      {instagram ? <InstagramStatistics accounts={accounts} picked={accounts.find(({ slug }) => slug === picked?.slug) ?? null} period={period} asking={asking} colour={colour} onPick={choose} /> : <>
+      {side === 'tiktok' ? <TikTokStatistics accounts={tiktoks} picked={tiktoks.find(({ slug }) => slug === picked?.slug) ?? null} period={period} asking={asking} colour={colour} onPick={choose} /> : side === 'instagram' ? <InstagramStatistics accounts={accounts} picked={accounts.find(({ slug }) => slug === picked?.slug) ?? null} period={period} asking={asking} colour={colour} onPick={choose} /> : <>
       {!shown.length && <Card className={box}><Empty>{picked ? (picked.connected ? (asking ? s.asking : s.nothingYet) : s.channelNotConnected(picked.name)) : !data.channels.length ? t().calendar.noChannels : data.channels.some((channel) => channel.connected) ? (asking ? s.asking : s.nothingYet) : s.noneConnected}</Empty></Card>}
       {end && chartEnd && (
         <>

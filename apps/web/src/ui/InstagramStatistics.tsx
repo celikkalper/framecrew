@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { instagramChange, instagramDaily, lastInstagramDay, newestStories, postOrders, sortedPosts, type InstagramAccount, type InstagramMetric, type InstagramNumbers, type PostOrder } from '../domain/instagramStatistics';
@@ -6,30 +6,11 @@ import { together, type Period } from '../domain/statistics';
 import { locale } from '../i18n/lang';
 import { t } from '../i18n/strings';
 import { Empty, Hint, Segmented, Title } from './kit';
-import { box, dayText, DayChart, number, signed, Trend } from './statisticsParts';
+import { box, DayChart, number, Rows, signed, Trend } from './statisticsParts';
 
 const metrics: InstagramMetric[] = ['views', 'reach', 'interactions', 'visits', 'followers'];
 const show = (metric: InstagramMetric, value: number | null) => (value === null ? '–' : metric === 'followers' ? signed(value) : number(value));
-const shownRows = 10;
 type Known = InstagramAccount & { numbers: InstagramNumbers };
-
-interface Item { id: string; channel: string; title: string; url: string | null; publishedAt: string | null }
-function Rows<Row extends Item>({ rows, colour, nameOf, tag, facts }: { rows: Row[]; colour: Record<string, CSSProperties>; nameOf: ((slug: string) => string) | null; tag?: (row: Row) => string; facts: (row: Row) => ReactNode }) {
-  const s = t().statistics.instagram;
-  return (
-    <ol className="mt-2 text-[13px]">
-      {rows.slice(0, shownRows).map((row) => (
-        <li key={`${row.channel}/${row.id}`} style={colour[row.channel]} className="grid gap-x-3 gap-y-0.5 border-t py-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-baseline">
-          <span className="min-w-0">
-            {row.url?.startsWith('https://www.instagram.com/') ? <a className="font-semibold wrap-anywhere hover:underline" href={row.url} target="_blank" rel="noreferrer">{row.title || s.noCaption}</a> : <span className="font-semibold wrap-anywhere">{row.title || s.noCaption}</span>}
-            <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">{nameOf && <><i aria-hidden="true" className="size-2 rounded-full bg-channel" />{nameOf(row.channel)}</>}{tag && <span className="font-semibold">{tag(row)}</span>}{row.publishedAt && <span>{dayText(row.publishedAt.slice(0, 10), { day: 'numeric', month: 'short', year: 'numeric' })}</span>}</span>
-          </span>
-          <span className="tabular-nums sm:text-right">{facts(row)}</span>
-        </li>
-      ))}
-    </ol>
-  );
-}
 
 interface Props { accounts: InstagramAccount[]; /** Only this one, else all together. */ picked: InstagramAccount | null; period: Period; asking: boolean; colour: Record<string, CSSProperties>; onPick: (slug: string) => void }
 
@@ -104,7 +85,7 @@ export function InstagramStatistics({ accounts, picked, period, asking, colour, 
         <Card className={box}>
           <div className="flex flex-wrap items-center justify-between gap-2"><Title>{i.postsTitle}</Title>{posts.length > 1 && <Segmented label={i.order} value={order} onChange={setOrder} options={postOrders.map((id) => [id, i.orders[id]] as const)} />}</div>
           <Hint>{i.postsHelp}</Hint>
-          {posts.length ? <Rows rows={posts} colour={colour} nameOf={nameOf} tag={({ kind }) => i.kind[kind]} facts={(post) => (
+          {posts.length ? <Rows rows={posts} colour={colour} nameOf={nameOf} site="https://www.instagram.com/" noTitle={i.noCaption} tag={({ kind }) => i.kind[kind]} facts={(post) => (
             <><span className="flex flex-wrap gap-x-3 sm:justify-end">{post.views !== undefined && <strong className="font-semibold">{i.views(number(post.views))}</strong>}{post.reach !== undefined && <span>{i.people(number(post.reach))}</span>}{post.seconds !== undefined && <span>{i.seconds(decimal(post.seconds))}</span>}</span>
               <span className="flex flex-wrap gap-x-2 text-xs text-muted-foreground sm:justify-end">{post.likes !== null && <span>{i.likes(number(post.likes))}</span>}<span>{i.comments(number(post.comments))}</span>{post.saved !== undefined && <span>{i.saved(number(post.saved))}</span>}{post.shares !== undefined && <span>{i.shares(number(post.shares))}</span>}</span></>
           )} /> : <Empty>{i.noPosts}</Empty>}
@@ -113,7 +94,7 @@ export function InstagramStatistics({ accounts, picked, period, asking, colour, 
           <Card className={box}>
             <Title>{i.stories}</Title>
             <Hint>{i.storiesHelp}</Hint>
-            <Rows rows={stories} colour={colour} nameOf={nameOf} facts={(story) => (story.views === undefined ? <span className="text-muted-foreground">{i.few}</span> : (
+            <Rows rows={stories} colour={colour} nameOf={nameOf} site="https://www.instagram.com/" noTitle={i.noCaption} facts={(story) => (story.views === undefined ? <span className="text-muted-foreground">{i.few}</span> : (
               <span className="flex flex-wrap gap-x-3 sm:justify-end"><strong className="font-semibold">{i.views(number(story.views))}</strong>{story.reach !== undefined && <span>{i.people(number(story.reach))}</span>}{story.replies !== undefined && <span>{i.replies(number(story.replies))}</span>}{story.shares !== undefined && <span>{i.shares(number(story.shares))}</span>}</span>
             ))} />
           </Card>

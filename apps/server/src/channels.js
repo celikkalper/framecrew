@@ -58,7 +58,7 @@ export function listChannels(root = channelsDir) {
     const connected = existsSync(path.join(dir, 'youtube.json'));
     // A profile that lives on Instagram alone has no YouTube side.
     const youtube = connected || videos.length > 0 || (named.size ? named.has('youtube') : !profile);
-    const has = { youtube, instagram: profile !== null, tiktok: named.has('tiktok') || all.some((item) => item.kind === 'tiktok') };
+    const has = { youtube, instagram: profile !== null, tiktok: named.has('tiktok') || existsSync(path.join(dir, 'tiktok.json')) || all.some((item) => item.kind === 'tiktok') };
     return {
       slug, name: channelName(dir),
       logo: existsSync(path.join(dir, 'brand', 'logo.png')) ? `${slug}/brand/logo.png` : null,

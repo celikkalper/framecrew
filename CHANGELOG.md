@@ -2,6 +2,10 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- **Statistics of TikTok:** the Statistics tab has a TikTok side. For a connected account it shows followers, views, likes, comments and shares for 7, 28 and 90 days, and every public video, also those posted without the office. TikTok tells only totals, so the office writes them down and works out the days itself; the first day shows totals only. It needs the user's own TikTok app and runs in its Sandbox (`docs/tiktok-setup.md`). The office only reads; posting to TikTok stays by hand.
+
 ## 1.42.0
 
 - **One place for all channels:** the row of channel tabs is now one button with the open channel. It opens a list with a search field, the channels that wait for you or are at work first. Beside it "Right now" shows only those that need you or work, so the bar stays the same with five channels or fifty. The channel buttons of the calendar and the statistics keep to one line, too.
