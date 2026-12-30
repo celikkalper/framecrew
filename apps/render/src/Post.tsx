@@ -26,7 +26,7 @@ export interface PostSlide {
   ground?: 'bg' | 'ink' | 'accent';
 }
 export interface PostProps {
-  slide: PostSlide; index: number; count: number; size: PostSize; reelCover?: boolean;
+  slide: PostSlide; index: number; count: number; size: PostSize; reelCover?: boolean; /** Keeps clear of the buttons TikTok lays over the right side. */ tiktok?: boolean;
   font: 'clean' | 'bold' | 'wide' | 'book'; handle?: string;
   colors: { bg: string; ink: string; accent: string; accent2: string; highlight: string };
   [key: string]: unknown;
@@ -67,7 +67,7 @@ function Fit({ slide, style, children }: { slide: number; style?: React.CSSPrope
 }
 const px = (size: number) => `calc(${size}px * var(--k))`;
 
-export function Post({ slide, index, count, size, reelCover = false, font, handle, colors }: PostProps) {
+export function Post({ slide, index, count, size, reelCover = false, tiktok = false, font, handle, colors }: PostProps) {
   const { width, height } = POST_SIZES[size];
   const type = fonts[font];
   const ground = colors[slide.ground ?? 'bg'];
@@ -77,6 +77,7 @@ export function Post({ slide, index, count, size, reelCover = false, font, handl
   const story = size === 'story';
   const pad = story ? { top: reelCover ? 330 : 270, bottom: reelCover ? 330 : 360 } : { top: 92, bottom: 84 };
   const side = 92;
+  const right = tiktok && !reelCover ? 190 : side;
   const head = (base: number): React.CSSProperties => ({ ...type.head, fontSize: px(base), margin: 0, textWrap: 'balance' });
   const text = (base: number): React.CSSProperties => ({ fontFamily: type.text, fontSize: px(base), lineHeight: 1.36, fontWeight: 450, margin: 0, textWrap: 'pretty', whiteSpace: 'pre-line' });
   const picture = (style: React.CSSProperties) => slide.image && (
@@ -85,9 +86,9 @@ export function Post({ slide, index, count, size, reelCover = false, font, handl
     </div>
   );
   const sign = handle && !reelCover && !(slide.layout === 'fact' && slide.image) && (
-    <div style={{ position: 'absolute', left: side, right: side, bottom: story ? pad.bottom - 70 : 50, fontFamily: type.text, fontSize: 28, fontWeight: 600, color: ink, opacity: 0.72 }}>{handle}</div>
+    <div style={{ position: 'absolute', left: side, right, bottom: story ? pad.bottom - 70 : 50, fontFamily: type.text, fontSize: 28, fontWeight: 600, color: ink, opacity: 0.72 }}>{handle}</div>
   );
-  const room = { padding: `${pad.top}px ${side}px ${pad.bottom + (handle && !reelCover ? 44 : 0)}px` };
+  const room = { padding: `${pad.top}px ${right}px ${pad.bottom + (handle && !reelCover ? 44 : 0)}px ${side}px` };
   const rows = (items: string[] = [], base = 44) => items.map((item, at) => (
     <div key={at} style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 28, alignItems: 'baseline', padding: `${px(22)} 0`, borderTop: `2px solid color-mix(in srgb, ${ink} 22%, transparent)` }}>
       <span style={{ ...type.head, fontSize: px(base), color: strong, minWidth: slide.ordered ? '1.1em' : undefined }}>{slide.ordered ? at + 1 : <i style={{ display: 'inline-block', width: '0.36em', height: '0.36em', borderRadius: '0.09em', background: strong, transform: 'translateY(-0.14em)' }} />}</span>
@@ -113,7 +114,7 @@ export function Post({ slide, index, count, size, reelCover = false, font, handl
     inside = (
       <AbsoluteFill style={{ display: 'flex', flexDirection: 'column' }}>
         {picture({ flex: 1, minHeight: 0 })}
-        <Fit slide={index} style={{ flex: 'none', maxHeight: Math.round(height * 0.52), padding: `54px ${side}px ${pad.bottom + (handle ? 46 : 0)}px`, gap: px(22) }}>
+        <Fit slide={index} style={{ flex: 'none', maxHeight: Math.round(height * 0.52), padding: `54px ${right}px ${pad.bottom + (handle ? 46 : 0)}px ${side}px`, gap: px(22) }}>
           <div style={{ display: 'flex', alignItems: 'baseline', columnGap: 36, flexWrap: 'wrap', justifyContent: 'space-between' }}>
             <h2 style={head(slide.layout === 'end' ? 98 : 88)}>{slide.title}</h2>
             {slide.number && <span style={{ ...head(88), color: strong, whiteSpace: 'nowrap' }}>{slide.number}</span>}

@@ -19,9 +19,10 @@ export interface JobInfo { id: string; platform: Platform | null; clientName: st
 export interface LiveClient { id: string; platform: Platform | null; name: string }
 export interface LiveJob { info: JobInfo; office: OfficeState }
 export interface ChannelVideo { slug: string; title: string; status: 'idea' | 'production' | 'ready' | 'uploaded' }
+export interface SocialProfile { username: string | null; posts: number }
 export interface Channel { slug: string; name: string; logo: string | null; connected: boolean; videoCount: number; videos: ChannelVideo[];
-  /** False for a profile that lives on Instagram alone. */ youtube: boolean;
-  instagram: { username: string | null; posts: number } | null;
+  /** False for a profile that lives on Instagram or TikTok alone. */ youtube: boolean;
+  instagram: SocialProfile | null; tiktok: SocialProfile | null;
   /** Where it publishes, the ones named in its profile included. */ platforms: PlatformId[] }
 /** Everything the office server knows: this folder's channels and tool, and each job with its own desks, feed and approvals. */
 export interface LiveOffice { platform: Platform; channels: Channel[]; jobs: LiveJob[]; lobby: OfficeState; clients: LiveClient[]; news: News }
@@ -62,10 +63,14 @@ export function applyLive(state: LiveOffice, message: LiveMessage): LiveOffice {
 
 /** The platforms the office knows by logo (apps/server/src/channels.js). */
 export type PlatformId = 'youtube' | 'instagram' | 'tiktok' | 'facebook' | 'x' | 'threads' | 'linkedin' | 'pinterest' | 'snapchat' | 'twitch' | 'kick' | 'reddit' | 'telegram' | 'whatsapp' | 'discord' | 'bluesky' | 'spotify';
-/** Where a channel publishes. TikTok videos are made for posting by hand and stay with the videos. */
-export type Social = 'youtube' | 'instagram';
+/** The places with a side of their own in the office. */
+export type Social = 'youtube' | 'instagram' | 'tiktok';
 /** Which side of the channel a job works for: by its folder, else by what it calls itself. */
-export const socialOf = ({ info, office }: LiveJob): Social => (/(^|\/)instagram(\/|$)/.test((info.folder ?? '').replace(/^.*channels\/[^/]+/, '')) || /instagram|^(new)?post$|reel|carousel/i.test(office.jobKind ?? '') ? 'instagram' : 'youtube');
+export const socialOf = ({ info, office }: LiveJob): Social => {
+  const folder = (info.folder ?? '').replace(/^.*channels\/[^/]+/, '').match(/(?:^|\/)(instagram|tiktok)(?:\/|$)/)?.[1] as Social | undefined;
+  const kind = office.jobKind ?? '';
+  return folder ?? (/tiktok/i.test(kind) ? 'tiktok' : /instagram|^(new)?post$|reel|carousel/i.test(kind) ? 'instagram' : 'youtube');
+};
 
 export interface ChannelTab { key: string; channel: Channel | null; jobs: LiveJob[]; waiting: number; running: boolean;
   /** Something is being done right now; `running` is also true for a job whose chat was closed. */ busy: boolean;
@@ -77,7 +82,7 @@ export const tabsInNeed = (tabs: ChannelTab[]) => { const need = (tab: ChannelTa
 export const workOf = (tab: ChannelTab) => tab.jobs.filter((job) => !job.office.jobFinished).map((job) => job.info.id).sort().join(' ');
 /** The other tabs in which something goes on. One that waits for the user is always there, closed or not. */
 export const tabsNow = (tabs: ChannelTab[], current: string, closed: Record<string, string>) => tabsInNeed(tabs).filter((tab) => tab.key !== current && (tab.waiting > 0 || (tab.busy && closed[tab.key] !== workOf(tab))));
-export const socialsOf = (channel: Channel | null, jobs: LiveJob[] = []): Social[] => (!channel ? [] : (['youtube', 'instagram'] as const).filter((social) => channel[social] || jobs.some((job) => socialOf(job) === social)));
+export const socialsOf = (channel: Channel | null, jobs: LiveJob[] = []): Social[] => (!channel ? [] : (['youtube', 'instagram', 'tiktok'] as const).filter((social) => channel[social] || jobs.some((job) => socialOf(job) === social)));
 
 /** One tab per channel of the folder; the general tab only when there is something in it or no channel yet. */
 export function channelTabs(state: LiveOffice): ChannelTab[] {

@@ -7,11 +7,11 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { readCalendar } from './calendar.js';
-import { videoFolders } from './videoFolders.js';
+import { isPost, videoFolders } from './videoFolders.js';
 
 export const calendarNote = 'Calendar.md';
 const MARK = 'written-by: framecrew';
-const channelFiles = ['.office/statistics.json', '.office/instagram-statistics.json', '.office/flow-projects.json', 'planned.json', 'schedule.json', 'instagram/schedule.json', 'palette.json', 'youtube-videos.json'];
+const channelFiles = ['.office/statistics.json', '.office/instagram-statistics.json', '.office/tiktok-statistics.json', '.office/flow-projects.json', 'planned.json', 'schedule.json', 'instagram/schedule.json', 'tiktok/schedule.json', 'palette.json', 'youtube-videos.json'];
 const videoFiles = ['publish.json', 'upload.json', 'posted.json', 'marked.json', 'youtube-status.json', 'scenes.json', 'sound.json', 'post.json', 'palette.json', 'ideas.json'];
 const hashOf = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
 
@@ -74,7 +74,7 @@ export function calendarText(channelsDir, { language = 'tr', now = Date.now(), z
   const nameOf = (slug) => plain(channels.find((channel) => channel.slug === slug)?.name ?? slug);
   const format = (at, options) => new Intl.DateTimeFormat(locale, { timeZone: zone, ...options }).format(new Date(at));
   const link = ({ channel, video, title }) => {
-    const place = video && (video.startsWith('instagram/posts/') ? `${channel}/${video}` : `${channel}/videos/${video}`);
+    const place = video && (isPost(video) ? `${channel}/${video}` : `${channel}/videos/${video}`);
     const note = place && ['script', 'text', 'publish'].find((name) => existsSync(path.join(channelsDir, place, `${name}.md`)));
     return note ? `[[${place}/${note}\\|${plain(title)}]]` : plain(title);
   };

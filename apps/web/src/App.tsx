@@ -4,12 +4,12 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { TabsContent } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { applyEvent, createOfficeState } from './domain/officeState';
-import { applyLive, calendarTab, createLiveOffice, lobbyId, onScreen, socialsOf, statisticsTab, type ChannelTab, type Choice, type LiveJob } from './live/liveJobs';
+import { applyLive, calendarTab, createLiveOffice, lobbyId, onScreen, socialsOf, statisticsTab, type ChannelTab, type Choice, type LiveJob, type Social } from './live/liveJobs';
 import { CalendarView } from './ui/CalendarView';
 import { StatisticsView } from './ui/StatisticsView';
 import { channelColours } from './ui/channelColours';
 import { ChannelBar } from './ui/ChannelBar';
-import { InstagramPanel } from './ui/InstagramPanel';
+import { SocialPanel } from './ui/SocialPanel';
 import { ChannelSummary, CloseJob, JobPicker, platformNames, ToolBadge, ViewButtons } from './ui/ChannelTabs';
 import { canUseLive, closeJob, connectLive, loadConfig, saveLanguage, sendDecision, type LiveStatus } from './live/liveConnection';
 import type { OfficeState } from './domain/officeState';
@@ -35,10 +35,10 @@ import { WorkBar } from './ui/WorkBar';
 import { getLang, setLang, type Lang } from './i18n/lang';
 import { t, type Command } from './i18n/strings';
 
-function LiveWelcome({ finished, instagram, prompts, onOpenPrompts }: { finished: boolean; /** The Instagram side is open: its commands come first. */ instagram: boolean; prompts: PromptState; onOpenPrompts: () => void }) {
+function LiveWelcome({ finished, side, prompts, onOpenPrompts }: { finished: boolean; /** The side that is open: its commands come first. */ side: Social; prompts: PromptState; onOpenPrompts: () => void }) {
   const s = t();
-  const forInstagram = ([, , side]: Command) => side === 'instagram';
-  const commands = instagram ? [...s.commands.filter(forInstagram).reverse(), ...s.commands.filter((item) => !forInstagram(item))] : s.commands;
+  const forSide = ([, , of]: Command) => of === side;
+  const commands = [...s.commands.filter(forSide).reverse(), ...s.commands.filter((item) => !forSide(item))];
   return (
     <Panel>
       <Title>{finished ? s.jobDone : s.liveReady}</Title>
@@ -78,7 +78,7 @@ function canRender3d() {
 
 const reducer = (state: OfficeState, event: TimedEvent): OfficeState => applyEvent(state, event);
 /** The chosen channel and job are in the address, so two browser tabs can show two channels. */
-const fromAddress = (): Choice => { const hash = new URLSearchParams(location.hash.slice(1)); const social = hash.get('social'); return { channel: hash.get('channel'), job: hash.get('job'), social: social === 'youtube' || social === 'instagram' ? social : null }; };
+const fromAddress = (): Choice => { const hash = new URLSearchParams(location.hash.slice(1)); const social = hash.get('social'); return { channel: hash.get('channel'), job: hash.get('job'), social: social === 'youtube' || social === 'instagram' || social === 'tiktok' ? social : null }; };
 const initialTime = (): TimeOfDay => (new Date().getHours() >= 7 && new Date().getHours() < 19 ? 'day' : 'night');
 
 const emptyOffice = createOfficeState();
@@ -117,10 +117,11 @@ export function App() {
   const tabs = demo ? demoTabs : screen.tabs;
   const channelTab = demo ? demoTabs.find((item) => item.key === place.channel) ?? demoTabs[0]! : screen.tab;
   const social = !demo ? screen.social : place.social && channelTab.socials.includes(place.social) ? place.social : 'youtube';
-  const instagram = social === 'instagram' && channelTab.channel !== null;
+  /** Instagram or TikTok, when that side of a channel is open. */
+  const posts = social !== 'youtube' && channelTab.channel ? social : null;
   const showChannels = live || demo;
   /** A demo channel without the sample job: an empty office and its list of videos. */
-  const quiet = demo && (channelTab.key !== sampleJobChannel || instagram);
+  const quiet = demo && (channelTab.key !== sampleJobChannel || posts !== null);
   const office = live ? liveOffice : quiet ? emptyOffice : sampleOffice;
 
   useEffect(() => {
@@ -220,7 +221,7 @@ export function App() {
   /** On a wide screen the 3D office is small with the teams below it; what happens gets the wide panel beside it. */
   const beside = !simple && !narrow;
   const found = useMedia(live, liveJob?.info.id ?? null, channelTab.channel?.slug ?? null, office.jobTitle !== null && !office.jobFinished);
-  const media = liveJob ? found : found.filter((item) => item.file.includes('/instagram/') === instagram);
+  const media = liveJob ? found : found.filter((item) => (posts ? item.file.includes(`/${posts}/`) : !/\/(instagram|tiktok)\//.test(item.file)));
   const colour = channelColours(tabs.flatMap((item) => item.channel ?? []))[channelTab.key];
   const teams = <DepartmentList office={office} focus={focus} onFocus={setFocus} onSelect={openAgent} />;
 
@@ -327,12 +328,12 @@ export function App() {
           </Panel>
         )}
         {!selected && !office.approval && live && liveJob?.info.unheard && <Panel className="border-2 border-primary" role="status"><Title>{s.decisionKept}</Title><Hint>{s.decisionKeptHelp}</Hint></Panel>}
-        {(live || quiet) && !office.jobTitle && !selected && !instagram && channelTab.channel && <ChannelSummary channel={channelTab.channel} style={colour} />}
-        {instagram && !selected && <InstagramPanel key={channelTab.key} channel={channelTab.channel!} version={demo ? demoChannels : liveAll.channels} source={demo ? sampleSource.load : undefined} style={colour} />}
+        {(live || quiet) && !office.jobTitle && !selected && !posts && channelTab.channel && <ChannelSummary channel={channelTab.channel} style={colour} />}
+        {posts && !selected && <SocialPanel key={`${channelTab.key} ${posts}`} social={posts} channel={channelTab.channel!} version={demo ? demoChannels : liveAll.channels} source={demo ? sampleSource.load : undefined} style={colour} />}
         {/* Without a job it leaves room for the commands below it. */}
         {beside && !selected && media.length > 0 && <Panel><MediaPanel key={liveJob?.info.id ?? channelTab.key} items={media} few={office.jobTitle ? 6 : 3} /></Panel>}
         {(!office.jobTitle || office.jobFinished) && !selected && !quiet && (live
-          ? <LiveWelcome instagram={instagram} finished={office.jobFinished} prompts={prompts} onOpenPrompts={openPrompts} />
+          ? <LiveWelcome side={social} finished={office.jobFinished} prompts={prompts} onOpenPrompts={openPrompts} />
           : <NewJob finished={office.jobFinished} prompts={prompts} onStart={start} onOpenPrompts={openPrompts} />)}
 
         {selected ? (

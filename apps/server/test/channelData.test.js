@@ -164,6 +164,7 @@ test('the vault gets the numbers and the decisions as notes and as a backup, and
   const office = make({
     'office.config.json': { language: 'tr' }, 'channels/bread/profile.md': 'Kanal adı: Ekmek',
     'channels/bread/.office/statistics.json': { checkedAt: '2026-12-30T10:00:00Z', totals: { subscribers: 5, views: 90, videos: 1 }, days: [{ date: '2026-12-01', views: 40, minutes: 60, gained: 1, likes: 2, comments: 0 }], videos: [{ title: 'Crust | Crumb', publishedAt: '2026-12-01T10:00:00Z', views: 40, likes: 2, comments: 0 }] },
+    'channels/bread/.office/tiktok-statistics.json': { checkedAt: '2026-12-30T10:00:00Z', totals: { followers: 7, likes: 3, videos: 1 }, videos: [{ title: 'Knead', publishedAt: '2026-12-02T10:00:00Z', views: 12, likes: 3, comments: 1 }] },
   });
   const obsidian = { vault: office.at('vault'), folder: 'Framecrew' };
   const sync = () => syncOffice(office.root, obsidian);
@@ -175,8 +176,8 @@ test('the vault gets the numbers and the decisions as notes and as a backup, and
   sync();
   const [work, numbers] = ['vault/Framecrew/bread/Work.md', 'vault/Framecrew/bread/Statistics.md'];
   assert.match(office.read(work), /# Ekmek: Yapılan işler[\s\S]*## Kabuk[\s\S]*Kapak → \*\*onaylandı\*\*: Mavi\. Notun: yazı büyüsün[\s\S]*\*\*scriptwriter:\*\* script\.md hazır/);
-  assert.match(office.read(numbers), /Abone: 5[\s\S]*\| 2026-12 \| 40 \| 1 \| 1 \| 2 \| 0 \|[\s\S]*\| Crust Crumb \| 2026-12-01 \| 40 \|/);
-  assert.ok(office.has('vault/Framecrew/bread/.office/statistics.json') && !office.has('vault/Framecrew/bread/.office/jobs'));
+  assert.match(office.read(numbers), /Abone: 5[\s\S]*\| 2026-12 \| 40 \| 1 \| 1 \| 2 \| 0 \|[\s\S]*\| Crust Crumb \| 2026-12-01 \| 40 \|[\s\S]*## TikTok[\s\S]*Takipçi: 7[\s\S]*\| Knead \| 2026-12-02 \| 12 \|/);
+  assert.ok(office.has('vault/Framecrew/bread/.office/statistics.json') && office.has('vault/Framecrew/bread/.office/tiktok-statistics.json') && !office.has('vault/Framecrew/bread/.office/jobs'));
   hub.remove(job.id);
   start(hub, 'Hamur', loaves);
   const [before, second] = [office.read(work), sync()];

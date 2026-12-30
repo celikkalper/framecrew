@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { applyLive, channelTabs, createLiveOffice, generalTab, onScreen, socialOf, tabsInNeed, tabsNow, workOf, type Channel, type JobInfo, type LiveMessage } from './liveJobs';
+import { applyLive, channelTabs, createLiveOffice, generalTab, onScreen, socialOf, socialsOf, tabsInNeed, tabsNow, workOf, type Channel, type JobInfo, type LiveMessage } from './liveJobs';
 
 const info = (id: string, channel: string | null): JobInfo => ({ id, platform: 'claude', clientName: null, folder: null, channel, startedAt: 1, connected: true });
-const channel = (slug: string): Channel => ({ slug, name: slug.toUpperCase(), logo: null, connected: false, videoCount: 0, videos: [], youtube: true, instagram: null, platforms: ['youtube'] });
+const channel = (slug: string): Channel => ({ slug, name: slug.toUpperCase(), logo: null, connected: false, videoCount: 0, videos: [], youtube: true, instagram: null, tiktok: null, platforms: ['youtube'] });
 const event = (jobId: string, value: object): LiveMessage => ({ type: 'event', jobId, event: { at: 1, ...value } } as LiveMessage);
 const started = (id: string) => event(id, { type: 'job.started', kind: 'video', title: id, stages: [] });
 const asked = (id: string) => event(id, { type: 'approval.requested', approval: { id: `ask-${id}`, stageId: 's', kind: 'plan', title: id, body: '' } });
@@ -55,6 +55,12 @@ describe('YouTube and Instagram of one channel', () => {
   it('tells the side of a job by its folder or its kind', () => {
     const state = run(both, at('v', 'bread/videos/crust'), started('v'), at('p', 'bread/instagram/posts/keep'), started('p'), at('r', 'bread/videos/crust/instagram/reel'), started('r'), at('s', 'bread'), event('s', { type: 'job.started', kind: 'instagramSetup', title: 's', stages: [] }), at('i', 'instagram-tips/videos/one'), started('i'));
     expect(state.jobs.map((job) => [job.info.id, socialOf(job)])).toEqual([['v', 'youtube'], ['p', 'instagram'], ['r', 'instagram'], ['s', 'instagram'], ['i', 'youtube']]);
+  });
+
+  it('gives TikTok a side of its own', () => {
+    const state = run(both, at('v', 'bread/videos/crust'), started('v'), at('p', 'bread/tiktok/posts/keep'), started('p'), at('r', 'bread/videos/crust/tiktok/clip'), started('r'), at('s', 'bread'), event('s', { type: 'job.started', kind: 'tiktokSetup', title: 's', stages: [] }));
+    expect(state.jobs.map(socialOf)).toEqual(['youtube', 'tiktok', 'tiktok', 'tiktok']);
+    expect(socialsOf(state.channels[0]!, state.jobs)).toEqual(['youtube', 'instagram', 'tiktok']);
   });
 
   it('shows the jobs of the chosen side only, and opens on the side that waits', () => {

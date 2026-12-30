@@ -36,6 +36,7 @@ YouTube kanalını senin için kuran ve yöneten bir yapay zekâ ajan ofisi; yen
 | `YouTube'u bağla` | Otomatik yükleme ve kendi video verilerin için kanalını bağlar |
 | `Geri al` | İşi önceki bir aşamaya döndürür |
 | `Kanal planı` | Yayın takvimini gösterir, boş yerleri fikirlerle doldurur |
+| `TikTok'u kur` / `Yeni TikTok gönderisi: <konu>` / `Videodan TikTok` | Aynı ajanlarla TikTok için; paylaşımı sen yaparsın |
 | `Yeni kısa video: <konu>` | YouTube Shorts, Reels ya da TikTok için dikey video |
 | `Videodan kısalar` | Biten uzun videodan 2-5 an seçip Short yapar |
 | `Ofisi güncelle` | `git pull` sonrası değişen ajanları ve ayarları kopyalar |
@@ -136,6 +137,10 @@ Yüklemeler başlık, açıklama, etiket, kapak ve altyazıyla, sen başka seçm
 
 Adım adım kurulum: [docs/instagram-setup.md](docs/instagram-setup.md). Ofis, kendi ücretsiz Meta uygulamanla ve Meta'nın resmî arayüzüyle Reels, carousel, resim ve hikâye paylaşır; her birini yalnızca sen onayladıktan sonra. `Instagram'ı bağla` de; erişim belirteci kendi bilgisayarında açılan sayfaya yapıştırılır ve `~/.channel-office/instagram/` içinde kalır. Meta'nın arayüzünde zamanlama olmadığı için paylaşım saatinde bilgisayar ve ofis açık olmalı. Bağlantı kurmazsan elle paylaşırsın, takvim hatırlatır.
 
+## TikTok istatistikleri (isteğe bağlı)
+
+Adım adım kurulum: [docs/tiktok-setup.md](docs/tiktok-setup.md). Ofis, kendi TikTok uygulamanla takipçi, izlenme, beğeni, yorum ve paylaşma sayılarını okur; orada hiçbir şey paylaşmaz. `TikTok'u bağla` de; girişi TikTok'un kendi sayfasında yaparsın, bağlantı `~/.channel-office/tiktok/` içinde kalır. TikTok kişisel kullanım için olan uygulamaları onaylamadığı için bu, uygulamanın deneme alanında (Sandbox) çalışır; TikTok burayı kısıtlayabilir.
+
 ## Her video kendine özgüdür
 
 Senaryo yazarı her videoyu planlar (`treatment.md`: açılış tipi, yapı, tempo, bakış açısı); böylece video kanalın son videolarından farklı olur ve doğruluk kontrolü tekrarı görürse sen senaryoyu onaylamadan, henüz kredi harcanmamışken DÜZELT der. Render da her videoya kendi görünüşünü verir: sahne hareketi, geçişler, altyazı stili ve renk tonu, `scenes.json` belirtmediyse video klasörünün adından seçilir ve `output/treatment.json` dosyasına yazılır.
@@ -156,7 +161,7 @@ Kendi görünümü olan bir kanal bunu bir kez `workspace/channels/<kanal>/look.
 - **Süreler:** her işin sonunda ofis hangi aşama ve ajanın en çok sürdüğünü söyler (`timings.json`).
 - **Hafıza:** her kanalın `memory.md` dosyası kalıcı kararlarını tutar ve her işin başında okunur.
 - **Takvim:** ofis ekranının ilk sekmesi bütün kanalların yayın tarihlerini, boş yayın günlerini ve ilgilenmen gerekenleri gösterir. Planlarındaki tarihleri almak için bir kez `Takvimi doldur` yaz; `YouTube'dan yenile` yüklenen videoların gerçek durumunu okur, orada hiçbir şeyi değiştirmez.
-- **İstatistik:** ikinci sekme bağlı kanalların durumunu birlikte ya da tek tek gösterir: abone, izlenme, izlenme süresi, beğeni, yorum, tahmini gelir, önceki döneme göre değişim, gün gün çizgi ve kanalın ortalamasını geçen videolar. Bağlı Instagram hesabı için takipçi, görüntülenme, erişilen kişi, etkileşim, profil ziyareti ile her gönderinin, Reels'in ve hikâyenin sayılarını gösterir. Yapay zekâ kotası da kredi de harcamaz.
+- **İstatistik:** ikinci sekme bağlı kanalların durumunu birlikte ya da tek tek gösterir: abone, izlenme, izlenme süresi, beğeni, yorum, tahmini gelir, önceki döneme göre değişim, gün gün çizgi ve kanalın ortalamasını geçen videolar. Bağlı Instagram hesabı için takipçi, görüntülenme, erişilen kişi, etkileşim, profil ziyareti ile her gönderinin, Reels'in ve hikâyenin sayılarını, bağlı TikTok hesabı için takipçi, izlenme, beğeni, yorum ve paylaşma sayılarını gösterir. Yapay zekâ kotası da kredi de harcamaz.
 - **Telefon bildirimleri:** takvimdeki "Bildirimleri aç" düğmesi; telefonun her yayından önce hatırlatır, onayın beklenince haber verir. Yalnızca ücretsiz ntfy uygulaması ve bir kod gerekir, hesap gerekmez.
 - **Obsidian (isteğe bağlı):** `workspace/office.config.json` içine `"obsidian": { "vault": "<kasan>" }` yaz (ya da `Ofis ayarları` de ya da kasayı FrameCrew Desktop'ta Ayarlar'dan seç), açık ofis notları iki dakikada bir kasanla iki yönlü eşitler. Bütün kanalların takvimi de `Calendar.md` notu olarak oradadır; takvimin arkasındaki dosyaların bir kopyası da yedek olarak durur; her kanalın sayıları `Statistics.md`, kararların ve ajan raporları `Work.md` notundadır. Kurallar da oradadır: bütün ajanlar için `rules/general.md`, her ajan için kendi notu (`rules/scriptwriter.md` gibi) hazır kuralları gösterir; kendi kurallarını altına yazarsın. `npm run notes -- sync` hemen eşitler; `vault` yanına `"autoSync": false` yazarsan otomatik eşitleme kapanır. Bir tarafta silinen not diğer tarafta kalır. İki ofis varsa klasör adları farklı olmalı: `"folder": "FrameCrew-Claude"`.
 

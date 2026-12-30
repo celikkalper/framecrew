@@ -36,6 +36,7 @@ An AI agent office that sets up and runs a YouTube channel for you, new or exist
 | `Connect YouTube` | Connects your channel for automatic upload and your own video stats |
 | `Go back` | Takes the job back to an earlier stage |
 | `Channel plan` | Shows the publishing calendar and fills the free slots with ideas |
+| `Set up TikTok` / `New TikTok post: <topic>` / `TikTok from video` | The same for TikTok, by the same agents; you post by hand |
 | `New short: <topic>` | A vertical video for YouTube Shorts, Reels or TikTok |
 | `Shorts from video` | Picks 2-5 moments from a finished long video and makes Shorts from them |
 | `Update office` | After `git pull`: copies the changed agents and settings |
@@ -138,6 +139,10 @@ Uploads start as **private** unless you choose otherwise, with title, descriptio
 
 Step-by-step setup (English and Turkish): [docs/instagram-setup.md](docs/instagram-setup.md). With your own free Meta app the office posts Reels, carousels, pictures and stories through Meta's official interface, each one only after you approved it. Say `Connect Instagram`; the access token is pasted on a page on your own computer and stays in `~/.channel-office/instagram/`. Meta's interface cannot schedule, so the computer and the office must be on at the time of a post. Without a connection you post by hand and the calendar reminds you.
 
+## TikTok statistics (optional)
+
+Step-by-step setup (English and Turkish): [docs/tiktok-setup.md](docs/tiktok-setup.md). With your own TikTok app the office reads followers, views, likes, comments and shares; it never posts there. Say `Connect TikTok`; you sign in on TikTok's own page, and the connection stays in `~/.channel-office/tiktok/`. TikTok reviews no apps for private use, so this runs in the app's Sandbox, which TikTok may limit.
+
 ## Every video is its own
 
 The scriptwriter plans each video (`treatment.md`: hook type, structure, pacing, angle) so that it differs from the channel's last videos, and the fact checker says FIX on repetition before you approve the script, while no credits are spent yet. The render also gives each video its own look: scene motion, transitions, colour grade (and the caption style, if captions are burned in) are picked from the video's folder name unless `scenes.json` sets them, and written to `output/treatment.json`.
@@ -158,7 +163,7 @@ A channel with a look of its own writes it down once in `workspace/channels/<cha
 - **Faster renders:** `npm run render -- <video folder> --draft` (720p, for checking); the edit template is built once and reused. By default a render uses half of the processor at low priority, so you can keep working; `"render": { "cores": 8, "priority": "normal", "gpu": true }` in `workspace/office.config.json` makes it faster. With `gpu` the graphics card draws and encodes; if it fails, the render falls back to the processor by itself.
 - **Timings:** at the end of every job the office says which stages and agents took longest (`timings.json`).
 - **Calendar:** the first tab on the office screen shows the publish dates of all channels, free publish days and what needs a look. Write `Fill the calendar` once to bring in the dates from your plans; `Refresh from YouTube` reads the real state of uploaded videos and changes nothing there.
-- **Statistics:** the second tab shows how the connected channels are doing, together or one by one: subscribers, views, watch time, likes, comments, estimated revenue and the change against the period before, day by day, and the videos that did better than the channel's usual. For a connected Instagram account it shows followers, views, people reached, interactions, profile visits, and how each post, Reel and story did. It uses neither the AI quota nor credits.
+- **Statistics:** the second tab shows how the connected channels are doing, together or one by one: subscribers, views, watch time, likes, comments, estimated revenue and the change against the period before, day by day, and the videos that did better than the channel's usual. For a connected Instagram account it shows followers, views, people reached, interactions, profile visits, and how each post, Reel and story did; for a connected TikTok account followers, views, likes, comments and shares. It uses neither the AI quota nor credits.
 - **Phone notifications:** "Turn on notifications" in the calendar; the phone reminds you before every publish time and tells you when a card waits for you. It needs only the free ntfy app and a code, no account.
 - **Memory:** each channel's `memory.md` holds your standing decisions and is read at the start of every job.
 - **Obsidian (optional):** set `"obsidian": { "vault": "<your vault>" }` in `workspace/office.config.json` (or say "Ofis ayarları"), or choose the vault in FrameCrew Desktop under Settings, and the open office keeps the notes in your vault both ways, every two minutes. The calendar of all channels is there as `Calendar.md`, with a copy of the files behind it as a backup, and every channel gets `Statistics.md` with its numbers and `Work.md` with your decisions and the agents' reports. The rules are there too: `rules/general.md` for all agents and a note for each one (`rules/scriptwriter.md`...) show the built-in rules, and you write your own below them. `npm run notes -- sync` does it at once; `"autoSync": false` next to `vault` turns the automatic sync off. A note deleted on one side stays on the other. Two offices need two names: `"folder": "FrameCrew-Claude"`.

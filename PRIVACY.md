@@ -35,6 +35,10 @@ With the user's own Meta app, FrameCrew reads the name and id of the connected p
 
 The texts of the recordings go to ai33.pro, with the user's own key. The key is saved in `~/.ai33-mcp/api-key` on the user's computer and sent only to ai33; beside it is a list of the recordings that were ordered, without their texts, so that none is paid for twice.
 
+## TikTok (only when the user connects an account)
+
+With the user's own TikTok app, FrameCrew reads the name, user name and totals of the connected account and the public numbers of its videos. It posts and changes nothing. The key of the app and the tokens are saved in `~/.channel-office/` on the user's computer and sent only to TikTok; the numbers stay in the office folder. `npm run tiktok -- disconnect` deletes the connection; access can also be removed in TikTok under Settings > Security & permissions > Apps and services permissions.
+
 ## Revoking access
 
 The user can remove access at any time at https://myaccount.google.com/permissions or by deleting the files in `~/.channel-office/`.

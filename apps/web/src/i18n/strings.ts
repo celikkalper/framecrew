@@ -1,7 +1,7 @@
 import { getLang } from './lang';
 
 /** What can be written in the chat, what it does, and the side of a channel it belongs to. */
-export type Command = [command: string, meaning: string, side?: 'instagram'];
+export type Command = [command: string, meaning: string, side?: 'instagram' | 'tiktok'];
 const tr = {
   appName: 'FrameCrew',
   officeVersion: (version: string) => `Ofis ${version}`,
@@ -38,7 +38,7 @@ const tr = {
   findChannel: 'Kanal ara',
   noSuchChannel: 'Bu adda kanal yok.',
   rightNow: 'Şu anda:',
-  newChannelHelp: 'Yenisi için sohbete “Yeni kanal kur” ya da “Instagram\'ı kur” yaz.',
+  newChannelHelp: 'Yenisi için sohbete “Yeni kanal kur”, “Instagram\'ı kur” ya da “TikTok\'u kur” yaz.',
   channelMenu: (channel: string): string => `${channel}: seçenekler`,
   openTab: 'Kanalı aç',
   openChatHere: 'Sohbet aç',
@@ -52,6 +52,7 @@ const tr = {
   postCount: (count: number): string => (count ? `${count} gönderi` : 'Henüz gönderi yok'),
   addYouTube: 'Sohbete “YouTube\'u bağla” yaz ve bu kanalı söyle.',
   addInstagram: 'Sohbete “Instagram\'ı kur” yaz ve bu kanalı söyle.',
+  addTikTok: 'Sohbete “TikTok\'u kur” yaz ve bu kanalı söyle.',
   removeChannel: 'Kanalı kaldır',
   removeAsk: (channel: string): string => `${channel} kaldırılsın mı?`,
   removeHelp: 'Ofisten, takvimden ve istatistikten çıkar. Dosyaları silinmez; “Kaldırılanlar” listesinden geri alabilirsin. YouTube kanalına dokunulmaz.',
@@ -63,9 +64,11 @@ const tr = {
   deleteForGood: 'Kalıcı sil',
   deleteAsk: (channel: string): string => `${channel} kanalının bütün dosyaları (videolar, görseller, sesler, senaryolar) bu bilgisayardan kalıcı olarak silinir ve geri alınamaz. Obsidian\'daki notların ve YouTube kanalın kalır.`,
   failed: { busy: 'Bu kanalda süren bir iş var. Önce işi bitir ya da “Ekrandan kaldır” de.', inUse: 'Kanalın bir dosyası başka bir programda açık. Onu kapatıp yeniden dene.', taken: 'Aynı klasör adıyla başka bir kanal var.', notFound: 'Kanal bulunamadı.', other: 'Olmadı. Ofis penceresi açık mı?' },
-  instagram: {
-    notConnected: 'Hesap bağlı değil. Ofisin kendisi paylaşması için sohbete “Instagram\'ı bağla” yaz.', ready: 'Hazır', empty: 'Henüz gönderi yok.',
-    groups: { next: 'Sıradaki paylaşımlar', making: 'Hazırlananlar', out: 'Paylaşılanlar' }, help: 'Yeni gönderi için sohbete “Yeni gönderi: <konu>” ya da “Videodan Instagram” yaz.',
+  social: {
+    ready: 'Hazır', empty: 'Henüz gönderi yok.',
+    groups: { next: 'Sıradaki paylaşımlar', making: 'Hazırlananlar', out: 'Paylaşılanlar' },
+    instagram: { notConnected: 'Hesap bağlı değil. Ofisin kendisi paylaşması için sohbete “Instagram\'ı bağla” yaz.', help: 'Yeni gönderi için sohbete “Yeni gönderi: <konu>” ya da “Videodan Instagram” yaz.' },
+    tiktok: { notConnected: 'Hesap bağlı değil. İstatistikler için sohbete “TikTok\'u bağla” yaz.', help: 'Yeni gönderi için sohbete “Yeni TikTok gönderisi: <konu>” ya da “Videodan TikTok” yaz. TikTok\'ta paylaşımı sen yaparsın.' },
   },
   videoCount: (count: number) => (count ? `${count} video` : 'Henüz video yok'),
   youtubeOn: 'YouTube bağlı.',
@@ -106,6 +109,14 @@ const tr = {
     },
   },
   statistics: {
+    tiktok: {
+      metric: { views: 'Yeni izlenme', followers: 'Yeni takipçi', likes: 'Yeni beğeni', comments: 'Yeni yorum', shares: 'Yeni paylaşma' }, totals: (videos: string, likes: string): string => `${videos} video · ${likes} beğeni`,
+      later: 'Ofis her gün not eder; ikinci günden sonra görünür.', since: (day: string): string => `İlk kayıt: ${day}`, daysHelp: 'TikTok geçmiş günleri vermez; ofis her baktığında aradaki farkı yazar. Ofisin kapalı olduğu günlerin sayısı, yeniden açıldığı güne eklenir. Bugünün sayısı gün bitene kadar artar.',
+      noPermission: 'bazı sayılara izin verilmemiş. Sohbete “TikTok\'u bağla” yaz ve TikTok\'un sayfasında bütün izinleri açık bırak.',
+      notConnected: (channel: string): string => `${channel} için TikTok hesabı bağlı değil. Sohbete “TikTok\'u bağla” yaz.`, noneConnected: 'Bağlı TikTok hesabı yok. Sohbete “TikTok\'u bağla” yaz.',
+      videos: 'Videolar', videosHelp: 'Herkese açık videoların yayınlandığından beri topladığı sayılar; ofisin dışında paylaşılanlar da burada.', noVideos: 'Hesapta herkese açık video yok.', orders: { views: 'Çok izlenen', newest: 'En yeni', likes: 'Çok beğenilen' },
+      problems: { notConnected: 'Hesap bağlı değil.', token: 'TikTok bu bağlantıyı artık kabul etmiyor. Sohbete “TikTok\'u bağla” yaz.', client: 'TikTok uygulamanın anahtarını kabul etmedi. Sohbete “TikTok\'u bağla” yaz.', limit: 'TikTok\'un sınırı doldu; ofis daha sonra yeniden okur.', offline: 'TikTok\'a ulaşılamadı.' },
+    },
     side: 'Platform',
     instagram: {
       metric: { views: 'Görüntülenme', reach: 'Erişilen kişi', interactions: 'Etkileşim', visits: 'Profil ziyareti', followers: 'Yeni takipçi' }, followersTotal: 'Takipçi', posts: (n: number): string => `${n} gönderi`,
@@ -119,7 +130,7 @@ const tr = {
       problems: { notConnected: 'Hesap bağlı değil.', token: 'Instagram bu bağlantıyı artık kabul etmiyor. Sohbete “Instagram\'ı bağla” yaz.', limit: 'Meta\'nın saatlik sınırı doldu; ofis daha sonra kaldığı yerden okur.' },
     },
     title: 'İstatistik', allChannels: 'Bütün kanallar', pickChannel: 'Kanal seç', allTime: (views: string): string => `toplam ${views} izlenme`, watchedHelp: 'videonun izlenen bölümü', newestVideos: 'Son yayınlananlar', newestHelp: 'Yayınlandığından beri toplam izlenme.', channelNotConnected: (name: string): string => `${name} YouTube\'a bağlı değil. Sohbete “YouTube\'u bağla” yaz ve bu kanalı söyle.`, onlyThis: 'Yalnızca bu kanalı göster', period: 'Dönem', days: (n: number): string => `${n} gün`,
-    refresh: 'Yenile', asking: 'Okunuyor…', refreshHint: 'Bağlı kanalların sayılarını YouTube ve Instagram\'dan okur; hiçbir şeyi değiştirmez.', loadFailed: 'İstatistikler okunamadı. Ofis penceresi açık mı?',
+    refresh: 'Yenile', asking: 'Okunuyor…', refreshHint: 'Bağlı kanalların sayılarını YouTube, Instagram ve TikTok\'tan okur; hiçbir şeyi değiştirmez.', loadFailed: 'İstatistikler okunamadı. Ofis penceresi açık mı?',
     upTo: (day: string): string => `Sayılar ${day} gününe kadar.`, leftOut: (names: string): string => `Toplamlara henüz katılmadı, bu dönemin bütün günleri bilinmiyor: ${names}.`, before: 'önceki döneme göre', noComparison: 'karşılaştırma için veri yok',
     subscribersTotal: 'Abone', subscribersWon: 'Kazanılan abone', videosPublic: (n: number): string => `${n} video`, hours: (n: string): string => `${n} sa`,
     metric: { views: 'İzlenme', minutes: 'İzlenme süresi', subscribers: 'Abone', likes: 'Beğeni', comments: 'Yorum', revenue: 'Tahmini gelir' }, perDay: 'Gün gün', chartLabel: (what: string, from: string, to: string, total: string): string => `${what}, ${from} ile ${to} arası gün gün. Toplam ${total}.`,
@@ -170,6 +181,10 @@ const tr = {
     ['Instagram\'ı bağla', 'Ofis onayladığın gönderiyi kendisi paylaşır', 'instagram'],
     ['Videodan Instagram', 'Bitmiş videodan carousel, Reels ve hikâyeler', 'instagram'],
     ['Yeni gönderi: <konu>', 'Carousel ya da tek görsel, paylaşmaya hazır', 'instagram'],
+    ['TikTok\'u kur', 'Profil, konular, görünüm ve ilk fikirler', 'tiktok'],
+    ['TikTok\'u bağla', 'Hesabın istatistiklerini ofiste gösterir', 'tiktok'],
+    ['Videodan TikTok', 'Bitmiş videodan kaydırmalı gönderi ve kısa videolar', 'tiktok'],
+    ['Yeni TikTok gönderisi: <konu>', 'Kaydırmalı gönderi ya da tek görsel, paylaşmaya hazır', 'tiktok'],
     ['Video sonucu', 'Studio verisi ve yorumlardan dersler'],
     ['YouTube\'u bağla', 'Otomatik yükleme ve kendi kanal verin için'],
     ['Geri al', 'İşi önceki bir aşamaya döndürür'],
@@ -376,7 +391,7 @@ const en: Strings = {
   findChannel: 'Find a channel',
   noSuchChannel: 'No channel of that name.',
   rightNow: 'Right now:',
-  newChannelHelp: 'For a new one write “New channel” or “Set up Instagram” in the chat.',
+  newChannelHelp: 'For a new one write “New channel”, “Set up Instagram” or “Set up TikTok” in the chat.',
   channelMenu: (channel) => `${channel}: options`,
   openTab: 'Open channel',
   openChatHere: 'Open a chat',
@@ -390,6 +405,7 @@ const en: Strings = {
   postCount: (count) => (count ? `${count} ${count === 1 ? 'post' : 'posts'}` : 'No posts yet'),
   addYouTube: 'Write “Connect YouTube” in the chat and name this channel.',
   addInstagram: 'Write “Set up Instagram” in the chat and name this channel.',
+  addTikTok: 'Write “Set up TikTok” in the chat and name this channel.',
   removeChannel: 'Remove channel',
   removeAsk: (channel) => `Remove ${channel}?`,
   removeHelp: 'It leaves the office, the calendar and the statistics. Its files are kept; you can put it back from “Removed”. Your YouTube channel is not touched.',
@@ -401,9 +417,11 @@ const en: Strings = {
   deleteForGood: 'Delete for good',
   deleteAsk: (channel) => `All files of ${channel} (videos, pictures, sounds, scripts) are deleted from this computer for good. This cannot be undone. Your notes in Obsidian and your YouTube channel stay.`,
   failed: { busy: 'A job is running in this channel. Finish it first, or press “Take off screen”.', inUse: 'Another program has a file of this channel open. Close it and try again.', taken: 'There is another channel with the same folder name.', notFound: 'The channel was not found.', other: 'That did not work. Is the office window still running?' },
-  instagram: {
-    notConnected: 'No account connected. To let the office post by itself, write “Connect Instagram” in the chat.', ready: 'Ready', empty: 'No posts yet.',
-    groups: { next: 'Going out next', making: 'In the making', out: 'Posted' }, help: 'For a new post write “New post: <topic>” or “Instagram from video” in the chat.',
+  social: {
+    ready: 'Ready', empty: 'No posts yet.',
+    groups: { next: 'Going out next', making: 'In the making', out: 'Posted' },
+    instagram: { notConnected: 'No account connected. To let the office post by itself, write “Connect Instagram” in the chat.', help: 'For a new post write “New post: <topic>” or “Instagram from video” in the chat.' },
+    tiktok: { notConnected: 'No account connected. For the statistics write “Connect TikTok” in the chat.', help: 'For a new post write “New TikTok post: <topic>” or “TikTok from video” in the chat. On TikTok you post by hand.' },
   },
   videoCount: (count: number) => (count === 1 ? '1 video' : count ? `${count} videos` : 'No videos yet'),
   youtubeOn: 'YouTube connected.',
@@ -444,6 +462,14 @@ const en: Strings = {
     },
   },
   statistics: {
+    tiktok: {
+      metric: { views: 'New views', followers: 'New followers', likes: 'New likes', comments: 'New comments', shares: 'New shares' }, totals: (videos: string, likes: string) => `${videos} videos · ${likes} likes`,
+      later: 'The office writes it down every day; it shows after the second day.', since: (day: string) => `First record: ${day}`, daysHelp: 'TikTok tells nothing about earlier days; the office writes down the difference each time it looks. Days on which it was closed are added to the day it opened again. Today goes on growing until it is over.',
+      noPermission: 'some numbers were not allowed. Write “Connect TikTok” in the chat and leave every permission on at TikTok\'s page.',
+      notConnected: (channel: string) => `No TikTok account is connected for ${channel}. Write “Connect TikTok” in the chat.`, noneConnected: 'No TikTok account is connected. Write “Connect TikTok” in the chat.',
+      videos: 'Videos', videosHelp: 'What the public videos gathered since they went out, also those posted without the office.', noVideos: 'The account has no public videos.', orders: { views: 'Most viewed', newest: 'Newest', likes: 'Most liked' },
+      problems: { notConnected: 'No account is connected.', token: 'TikTok no longer accepts this connection. Write “Connect TikTok” in the chat.', client: 'TikTok did not accept the key of the app. Write “Connect TikTok” in the chat.', limit: 'TikTok\'s limit is used up; the office reads again later.', offline: 'TikTok could not be reached.' },
+    },
     side: 'Platform',
     instagram: {
       metric: { views: 'Views', reach: 'People reached', interactions: 'Interactions', visits: 'Profile visits', followers: 'New followers' }, followersTotal: 'Followers', posts: (n: number) => `${n} ${n === 1 ? 'post' : 'posts'}`,
@@ -457,7 +483,7 @@ const en: Strings = {
       problems: { notConnected: 'No account is connected.', token: 'Instagram no longer accepts this connection. Write “Connect Instagram” in the chat.', limit: 'Meta\'s hourly limit is used up; the office goes on reading later.' },
     },
     title: 'Statistics', allChannels: 'All channels', pickChannel: 'Choose a channel', allTime: (views: string) => `${views} views in total`, watchedHelp: 'of a video is watched', newestVideos: 'Latest videos', newestHelp: 'All views since they came out.', channelNotConnected: (name: string) => `${name} is not connected to YouTube. Write “Connect YouTube” in the chat and name this channel.`, onlyThis: 'Show only this channel', period: 'Period', days: (n: number) => `${n} days`,
-    refresh: 'Refresh', asking: 'Reading…', refreshHint: 'Reads the numbers of the connected channels from YouTube and Instagram; it changes nothing.', loadFailed: 'The statistics could not be read. Is the office window still running?',
+    refresh: 'Refresh', asking: 'Reading…', refreshHint: 'Reads the numbers of the connected channels from YouTube, Instagram and TikTok; it changes nothing.', loadFailed: 'The statistics could not be read. Is the office window still running?',
     upTo: (day: string) => `Numbers up to ${day}.`, leftOut: (names: string) => `Not in the totals yet, because not every day of this period is known: ${names}.`, before: 'against the period before', noComparison: 'no data to compare with',
     subscribersTotal: 'Subscribers', subscribersWon: 'Subscribers won', videosPublic: (n: number) => `${n} ${n === 1 ? 'video' : 'videos'}`, hours: (n: string) => `${n} h`,
     metric: { views: 'Views', minutes: 'Watch time', subscribers: 'Subscribers', likes: 'Likes', comments: 'Comments', revenue: 'Est. revenue' }, perDay: 'Day by day', chartLabel: (what: string, from: string, to: string, total: string) => `${what} per day from ${from} to ${to}. ${total} in total.`,
@@ -508,6 +534,10 @@ const en: Strings = {
     ['Connect Instagram', 'The office posts what you approved', 'instagram'],
     ['Instagram from video', 'Carousel, Reels and stories from a finished video', 'instagram'],
     ['New post: <topic>', 'Carousel or single picture, ready to post', 'instagram'],
+    ['Set up TikTok', 'Profile, themes, look and first ideas', 'tiktok'],
+    ['Connect TikTok', 'Shows the numbers of the account in the office', 'tiktok'],
+    ['TikTok from video', 'Photo post and short videos from a finished video', 'tiktok'],
+    ['New TikTok post: <topic>', 'Carousel or single picture, ready to post', 'tiktok'],
     ['Video results', 'Lessons from Studio data and comments'],
     ['Connect YouTube', 'For automatic upload and your own channel data'],
     ['Go back', 'Takes the job back to an earlier stage'],

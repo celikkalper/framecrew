@@ -1,6 +1,7 @@
 import { pick as L } from '../i18n/lang';
 import { sampleCalendar } from './sampleChannels';
 import type { InstagramAccount, InstagramDay, InstagramPost } from './instagramStatistics';
+import type { TikTokAccount } from './tiktokStatistics';
 import { shiftDay, type BestVideo, type DayNumbers, type Period, type Statistics, type VideoNumbers } from './statistics';
 
 const sizes: Record<string, { views: number; subscribers: number; growth: number; percentage: number; rpm: number }> = {
@@ -35,6 +36,18 @@ function sampleInstagram(slug: string, end: string, checkedAt: string): Omit<Ins
   } };
 }
 
+const tiktoks: Record<string, { username: string; followers: number; views: number; videos: [string, number, number][] }> = {
+  'bread-lab': { username: 'breadlab', followers: 5120, views: 2900, videos: [[L('Ekmeği buzdolabına koyma', 'Keep bread out of the fridge'), 2, 41200], [L('Hamuru parmağınla dene', 'Test the dough with a finger'), 8, 18900], [L('Kabuk neden çatlar?', 'Why does the crust crack?'), 15, 73400], [L('Un ile suyun ilk dakikası', 'The first minute of flour and water'), 24, 9600]] },
+};
+/** The office has looked for 60 days: enough to compare 7 and 28 days. */
+function sampleTikTok(slug: string, end: string, checkedAt: string): Omit<TikTokAccount, 'slug' | 'name'> | null {
+  const account = tiktoks[slug];
+  if (!account) return null;
+  const days = Array.from({ length: 60 }, (_, index) => { const views = Math.round(account.views * (1 + 0.4 * Math.sin(index * 0.7) + 0.2 * Math.sin(index * 0.21)) * 1.3 ** ((index - 30) / 30)); return { date: shiftDay(end, index - 59), views, likes: Math.round(views / 14), comments: Math.round(views / 310), shares: Math.round(views / 120) }; });
+  const videos = account.videos.map(([title, back, views], index) => ({ id: `${slug}-tiktok-${index}`, title, url: null, publishedAt: `${shiftDay(end, -back)}T17:00:00Z`, length: 24 + index * 7, views, likes: Math.round(views / 13), comments: Math.round(views / 280), shares: Math.round(views / 110) }));
+  return { connected: true, username: account.username, numbers: { checkedAt, state: 'ok', name: account.username, totals: { followers: account.followers, likes: 21400, videos: 9 + videos.length }, snapshots: [{ date: shiftDay(end, -60), followers: account.followers - 60 * 11 }, ...days.map(({ date }, index) => ({ date, followers: account.followers - (59 - index) * 11 }))], days, videos } };
+}
+
 /** Made-up numbers for the demo on the website; the same at every visit. */
 export function sampleStatistics(now = new Date()): Statistics {
   const { channels, items } = sampleCalendar(now);
@@ -51,7 +64,7 @@ export function sampleStatistics(now = new Date()): Statistics {
     const best = Object.fromEntries(([7, 28, 90] as Period[]).map((period) => [period, videos.map((video): BestVideo => { const views = Math.round(video.views * ({ 7: 0.2, 28: 0.7, 90: 1 }[period]) * (Date.parse(video.publishedAt!) < now.getTime() - 10 * 86_400_000 ? 0.4 : 1)); return { id: video.id, views, minutes: 0, percentage: size.percentage + (video.short ? 30 : 4), gained: 0, ...(size.rpm ? { revenue: views * size.rpm / 1000 } : {}) }; })]));
     const total = days.reduce((sum, day) => sum + day.views, 0);
     const checkedAt = new Date(now.getTime() - 20 * 60_000).toISOString();
-    return { slug, name, logo, connected: true, instagram: sampleInstagram(slug, end, checkedAt), numbers: { checkedAt, analytics: 'ok', revenue: size.rpm ? 'ok' : 'notMonetized', totals: { subscribers: size.subscribers, views: total, videos: 12 + order * 5 }, snapshots: [], days, best, videos } };
+    return { slug, name, logo, connected: true, instagram: sampleInstagram(slug, end, checkedAt), tiktok: sampleTikTok(slug, end, checkedAt), numbers: { checkedAt, analytics: 'ok', revenue: size.rpm ? 'ok' : 'notMonetized', totals: { subscribers: size.subscribers, views: total, videos: 12 + order * 5 }, snapshots: [], days, best, videos } };
   }) };
 }
 

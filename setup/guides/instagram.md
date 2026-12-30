@@ -1,6 +1,6 @@
 # Instagram
 
-For the Instagram strategist, copywriter, post designer and quality checker. Facts and limits were checked in December 2026; Instagram changes them often, so look them up again when one decides something.
+For the social media strategist, copywriter, post designer and quality checker. Facts and limits were checked in December 2026; Instagram changes them often, so look them up again when one decides something.
 
 ## What Instagram rewards
 

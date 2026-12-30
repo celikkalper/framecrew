@@ -1,5 +1,5 @@
 // Two notes per channel in the Obsidian vault, to read and to search; written by the office, never read back:
-//   <channel>/Statistics.md   the numbers of YouTube and Instagram and the videos seen most
+//   <channel>/Statistics.md   the numbers of YouTube, Instagram and TikTok and the videos seen most
 //   <channel>/Work.md         the jobs: what the user decided and what each agent reported
 // The files behind them are in <channel>/.office (channelData.js). A job that left the office screen keeps its part of Work.md.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -31,7 +31,7 @@ const day = (at) => { const date = new Date(at); return Number.isNaN(date.getTim
 const sum = (rows, key) => rows.reduce((total, row) => total + (row[key] ?? 0), 0);
 const page = (t, title, name, lines) => ['---', MARK, 'tags: [channel-office]', '---', '', `# ${plain(name)}: ${title}`, '', ...lines, `_${t.foot}_`, ''].join('\n');
 
-function statisticsLines(t, youtube, instagram) {
+function statisticsLines(t, youtube, instagram, tiktok) {
   const totals = (numbers) => Object.entries(t.totals).filter(([key]) => numbers?.[key] !== undefined && numbers[key] !== null).map(([key, label]) => `- ${label}: ${numbers[key]}`);
   const lines = [];
   if (youtube) {
@@ -45,6 +45,11 @@ function statisticsLines(t, youtube, instagram) {
     const posts = [...(instagram.posts ?? [])].sort((a, b) => (b.views ?? 0) - (a.views ?? 0)).slice(0, 25);
     lines.push('## Instagram', '', `${t.checked}: ${day(instagram.checkedAt)}`, '', ...totals(instagram.totals), '',
       ...(posts.length ? [`### ${t.posts}`, '', ...table(t.post, posts.map((post) => [plain(post.title, 120), day(post.publishedAt), post.views, post.likes, post.comments]))] : []));
+  }
+  if (tiktok) {
+    const seen = [...(tiktok.videos ?? [])].sort((a, b) => b.views - a.views).slice(0, 25);
+    lines.push('## TikTok', '', `${t.checked}: ${day(tiktok.checkedAt)}`, '', ...totals(tiktok.totals), '',
+      ...(seen.length ? [`### ${t.best}`, '', ...table(t.video, seen.map((video) => [plain(video.title, 120), day(video.publishedAt), video.views, video.likes, video.comments]))] : []));
   }
   return lines;
 }
@@ -96,7 +101,7 @@ export function writeChannelNotes(channelsDir, target, { language = 'tr' } = {})
       mkdirSync(path.dirname(file), { recursive: true });
       writeFileSync(file, text);
     };
-    write('Statistics.md', () => statisticsLines(t, readJson(channelData(channelsDir, slug, 'statistics.json')), readJson(channelData(channelsDir, slug, 'instagram-statistics.json'))));
+    write('Statistics.md', () => statisticsLines(t, ...['statistics.json', 'instagram-statistics.json', 'tiktok-statistics.json'].map((name) => readJson(channelData(channelsDir, slug, name)))));
     write('Work.md', (before) => workLines(t, channelData(channelsDir, slug, 'jobs'), before));
   }
 }

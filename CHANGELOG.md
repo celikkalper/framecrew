@@ -2,6 +2,11 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- **Statistics of TikTok:** the Statistics tab has a TikTok side. For a connected account it shows followers, views, likes, comments and shares for 7, 28 and 90 days, and every public video, also those posted without the office. TikTok tells only totals, so the office writes them down and works out the days itself; the first day shows totals only. It needs the user's own TikTok app and runs in its Sandbox (`docs/tiktok-setup.md`). The office only reads; posting to TikTok stays by hand.
+- **TikTok is made like Instagram:** `Set up TikTok`, `New TikTok post: <topic>` and `TikTok from video` use the same social media agents. A channel gets a TikTok profile, themes, a plan and publish days of its own; photo posts are drawn 1080 x 1920, clear of TikTok's buttons, and checked against TikTok's limits. The channel has a TikTok side beside YouTube and Instagram. The Instagram strategist is now called social media strategist.
+
 ## 1.45.0
 
 - **A channel folder holds everything about the channel:** its jobs with their approvals, statistics, restore points and Flow projects now lie in `workspace/channels/<channel>/.office` instead of `workspace/.office` and `workspace/.versions`. To go on with a channel on another computer, copy that one folder; an open office shows its jobs within a few minutes. What older versions kept elsewhere is moved the first time the office opens. YouTube and Instagram sign-ins are not in the folder.

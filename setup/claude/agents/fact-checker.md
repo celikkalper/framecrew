@@ -28,6 +28,10 @@ Name the video and the shared part. If there is no earlier video, say "no earlie
 
 There is no script. Read `text.md`, `publish.json` and `publish.md` in the post folder, and the `research.md` named in the brief (for a post from a video, the video's own). Check every fact, figure and name on the slides, in the caption and in the alternative texts against it. Is a guess called a guess, and does the caption name the sources of its facts? Do the slides and the caption say the same thing about a fact? On FIX name the slide or "caption"; the copywriter corrects it. The originality check above is not for posts.
 
+## TikTok post (brief: "TikTok post")
+
+Checked like an Instagram post; the title of the post (`headline` in `publish.json`) counts as part of the caption.
+
 ## Channel rules and memory
 
 Before you start, read the channel's `rules.md` (its do's and don'ts) and `memory.md` (the owner's decisions and standing wishes), if they exist. Follow both; if something in your brief contradicts them, say so in your final message.

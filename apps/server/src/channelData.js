@@ -2,6 +2,7 @@
 //   <channel>/.office/jobs/                       the jobs on the screen, with their approvals
 //   <channel>/.office/statistics.json             the days of YouTube
 //   <channel>/.office/instagram-statistics.json   the days of Instagram
+//   <channel>/.office/tiktok-statistics.json      the days of TikTok
 //   <channel>/.office/versions/                   the restore points
 //   <channel>/.office/flow-projects.json          which Flow project each video lives in
 // Up to 1.44 it lay in workspace/.office and workspace/.versions; it is moved from there without losing anything.

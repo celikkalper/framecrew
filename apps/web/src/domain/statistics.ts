@@ -1,5 +1,6 @@
 /** The numbers of the channels as the office server keeps them (apps/server/src/statistics.js). */
 import type { InstagramAccount } from './instagramStatistics';
+import type { TikTokAccount } from './tiktokStatistics';
 
 export type Period = 7 | 28 | 90;
 export type Metric = 'views' | 'minutes' | 'subscribers' | 'likes' | 'comments' | 'revenue';
@@ -21,7 +22,7 @@ export interface Numbers {
   best: Partial<Record<Period, BestVideo[]>>;
   videos: VideoNumbers[];
 }
-export interface StatisticsChannel { slug: string; name: string; logo: string | null; connected: boolean; numbers: Numbers | null; /** False for a profile that lives on Instagram alone. */ youtube?: boolean; instagram?: Omit<InstagramAccount, 'slug' | 'name'> | null }
+export interface StatisticsChannel { slug: string; name: string; logo: string | null; connected: boolean; numbers: Numbers | null; /** False for a profile that lives elsewhere alone. */ youtube?: boolean; instagram?: Omit<InstagramAccount, 'slug' | 'name'> | null; tiktok?: Omit<TikTokAccount, 'slug' | 'name'> | null }
 export interface Statistics { channels: StatisticsChannel[] }
 
 const dayLength = 86_400_000;

@@ -6,6 +6,8 @@ import { channelsDir, listChannels } from './channels.js';
 import { listInstagram, openAccount } from './instagram.js';
 import { byDate, collectAll, dayBefore, localDay, readStatistics } from './statistics.js';
 import { ownFile, saveOwn as save } from './channelData.js';
+import { listTikTok } from './tiktok.js';
+import { collectTikToks, readTikTok } from './tiktokStatistics.js';
 
 /** How far back Meta tells an account's numbers. */
 const history = 90;
@@ -153,19 +155,21 @@ export async function collectStories({ root = channelsDir, connections = listIns
   }
 }
 
-/** YouTube and Instagram, for the button and for the open office. */
-export const collectEverything = async ({ root } = {}) => (await Promise.all([collectAll({ root }), collectAccounts({ root })])).flat();
+/** YouTube, Instagram and TikTok, for the button and for the open office. */
+export const collectEverything = async ({ root } = {}) => (await Promise.all([collectAll({ root }), collectAccounts({ root }), collectTikToks({ root })])).flat();
 
-/** What the screen shows: the YouTube numbers of every channel, and those of its Instagram account next to them. */
-export function readEverything({ root = channelsDir, connections = listInstagram } = {}) {
+/** What the screen shows: the YouTube numbers of every channel, and those of its Instagram and TikTok accounts next to them. */
+export function readEverything({ root = channelsDir, connections = listInstagram, tiktoks = listTikTok } = {}) {
   const connected = new Set(connections().map(({ slug }) => slug));
+  const onTikTok = new Set(tiktoks().map(({ slug }) => slug));
   const profiles = new Map(listChannels(root).map((channel) => [channel.slug, channel]));
   return { channels: readStatistics({ root }).channels.map((channel) => {
     const { slug } = channel;
-    const { instagram: profile, youtube } = profiles.get(slug);
+    const { instagram: profile, youtube, platforms } = profiles.get(slug);
+    const tiktok = readTikTok(slug, { root, connected: onTikTok.has(slug), named: platforms.includes('tiktok') });
     const on = connected.has(slug);
-    if (!on && !profile) return { ...channel, youtube, instagram: null };
+    if (!on && !profile) return { ...channel, youtube, tiktok, instagram: null };
     const { accountId: _accountId, ...numbers } = readJson(fileOf(root, slug)) ?? {};
-    return { ...channel, youtube, instagram: { connected: on, username: numbers.username ?? profile?.username ?? null, numbers: on && numbers.checkedAt ? numbers : null } };
+    return { ...channel, youtube, tiktok, instagram: { connected: on, username: numbers.username ?? profile?.username ?? null, numbers: on && numbers.checkedAt ? numbers : null } };
   }) };
 }

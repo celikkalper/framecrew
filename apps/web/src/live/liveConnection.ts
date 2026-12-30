@@ -95,7 +95,7 @@ export async function loadConfig(): Promise<OfficeConfig> {
 
 export type VideoKind = 'long' | 'shorts' | 'instagram' | 'tiktok';
 export type CalendarStatus = 'idea' | 'production' | 'ready' | 'uploaded' | 'scheduled' | 'unconfirmed' | 'published' | 'unlisted' | 'notPublic' | 'missing' | 'notPosted';
-export interface CalendarItem { id: string; channel: string; video: string | null; title: string; status: CalendarStatus; at: string | null; tentative?: boolean; short: boolean; kind?: VideoKind; /** What an Instagram post is. */ format?: 'carousel' | 'image' | 'story' | 'reel'; url: string | null; studio: string | null; cover: string | null; views: number | null; checkedAt: string | null; /** YouTube itself answered. */ seen?: boolean; /** The office posts it to Instagram by itself; `reason` says why it could not. */ auto?: boolean; reason?: string; marked?: VideoMark | null }
+export interface CalendarItem { id: string; channel: string; video: string | null; title: string; status: CalendarStatus; at: string | null; tentative?: boolean; short: boolean; kind?: VideoKind; /** What an Instagram or TikTok post is. */ format?: 'carousel' | 'image' | 'story' | 'reel'; url: string | null; studio: string | null; cover: string | null; views: number | null; checkedAt: string | null; /** YouTube itself answered. */ seen?: boolean; /** The office posts it to Instagram by itself; `reason` says why it could not. */ auto?: boolean; reason?: string; marked?: VideoMark | null }
 export type VideoMark = 'scheduled' | 'published';
 export interface CalendarChannel { slug: string; name: string; logo: string | null; connected: boolean; schedule: { days: string[]; time: string; timezone: string } | null }
 export interface CalendarNotice { kind: 'missing' | 'notPublic' | 'notPosted' | 'overdue' | 'soon' | 'clash' | 'noDate' | 'unconfirmed' | 'emptySlot' | 'noRhythm'; channel: string; id?: string; title?: string; at?: string; other?: string; count?: number; connected?: boolean; status?: CalendarStatus; reason?: string }
@@ -141,8 +141,8 @@ export async function loadStatistics(): Promise<Statistics> {
   return response.json();
 }
 
-/** Asks YouTube and Instagram for the numbers of everything connected; only reads. */
-export async function refreshStatistics(): Promise<{ results: { channel: string; place?: 'instagram'; error?: string }[]; statistics: Statistics }> {
+/** Asks YouTube, Instagram and TikTok for the numbers of everything connected; only reads. */
+export async function refreshStatistics(): Promise<{ results: { channel: string; place?: 'instagram' | 'tiktok'; error?: string }[]; statistics: Statistics }> {
   const response = await fetch(`${serverUrl}/statistics/refresh`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
   if (!response.ok) throw new Error(`statistics ${response.status}`);
   return response.json();

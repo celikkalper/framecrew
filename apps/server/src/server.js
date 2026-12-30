@@ -79,7 +79,7 @@ export function createOfficeServer(source, { configFile = defaultConfigFile, age
   const settingsPlatform = (asked) => toPlatform(platforms.includes(asked) ? asked : readConfig(configFile).platform);
   let screens = 0;
   let refreshing = null;
-  /** Two screens asking at once share one question to YouTube and Instagram. */
+  /** Two screens asking at once share one question to YouTube, Instagram and TikTok. */
   let collecting = null;
   const statistics = () => readEverything({ root: channelsRoot });
   // The channels of this folder and the AI tool it is set up for, for the screen. Looked up again regularly and sent when changed.

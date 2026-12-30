@@ -8,13 +8,13 @@
 //   <video>/posted.json                 an Instagram or TikTok video that was posted (npm run videos -- posted)
 //   <video>/marked.json                 what the user said about a video the office did not upload: { "status": "scheduled"|"published", "url"?, "markedAt" };
 //                                       an idea without a folder has the same as "mark" in planned.json
-//   <post>/post.json, output/01.jpg     an Instagram post drawn by the office (npm run post); `format` says carousel, image, story or reel
+//   <post>/post.json, output/01.jpg     an Instagram or TikTok post drawn by the office (npm run post); `format` says carousel, image, story or reel
 //   <channel>/youtube-videos.json       the channel's newest uploads, also those made outside the office (youtubeStatus.js)
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { channelName, channelsDir } from './channels.js';
 import { finalVideo } from './finalVideo.js';
-import { findVideo, isPost, platformFolders, videoFolders } from './videoFolders.js';
+import { findVideo, isPost, platformFolders, socialFolders, videoFolders } from './videoFolders.js';
 import { nextSlots, normalizeSchedule, zonedInstant } from './schedule.js';
 
 const HOUR = 3_600_000;
@@ -114,9 +114,10 @@ function readVideo(slug, { dir, name, kind }, now, uploads) {
   const seen = Boolean(upload && youtube && youtube.videoId === upload.videoId);
   const drawn = existsSync(file('output', '01.jpg'));
   const post = readJson(file('post.json'));
-  const format = kind !== 'instagram' ? null : post?.format === 'reel-cover' ? 'reel' : postFormats.find((item) => item === (post?.format ?? publish?.format)) ?? 'reel';
+  // A TikTok video needs no word for it; only its photo posts do.
+  const format = kind === 'tiktok' ? ['carousel', 'image'].find((item) => item === (post?.format ?? publish?.format)) ?? null : kind !== 'instagram' ? null : post?.format === 'reel-cover' ? 'reel' : postFormats.find((item) => item === (post?.format ?? publish?.format)) ?? 'reel';
   const finished = finalVideo(dir) !== null;
-  const state = videoState({ publish, upload, youtube, posted, mark, rendered: finished || (drawn && format !== 'reel'), scripted: existsSync(file('script.md')) || Boolean(post), undrawn: Boolean(post) && !drawn && !finished }, now);
+  const state = videoState({ publish, upload, youtube, posted, mark, rendered: finished || (drawn && format !== null && format !== 'reel'), scripted: existsSync(file('script.md')) || Boolean(post), undrawn: Boolean(post) && !drawn && !finished }, now);
   // Approved for its time: the office posts it, or could not and says why.
   if (auto && !mark && state.at) state.status = auto.problem ? 'notPosted' : 'scheduled';
   const cover = [publish?.thumbnail, 'covers/cover-1.png', 'output/01.jpg'].find((item) => typeof item === 'string' && !item.includes('..') && existsSync(file(item)));
@@ -138,8 +139,8 @@ function readChannel(root, slug, { now, days, zone }) {
   const folders = videoFolders(dir);
   for (const video of folders) uploads.take(readJson(path.join(video.dir, 'upload.json'))?.videoId);
   const items = folders.map((video) => readVideo(slug, video, now, uploads));
-  // A profile that lives on Instagram alone needs no weekly rhythm for long videos.
-  if (existsSync(path.join(dir, 'instagram', 'profile.md')) && !channel.connected && !items.some((item) => item.kind === 'long')) channel.instagramOnly = true;
+  // A profile that lives on Instagram or TikTok alone needs no weekly rhythm for long videos.
+  if (socialFolders.some((social) => existsSync(path.join(dir, social, 'profile.md'))) && !channel.connected && !items.some((item) => item.kind === 'long')) channel.socialOnly = true;
   for (const plan of readPlanned(dir).valid) {
     const [year, month, day] = plan.date.split('-').map(Number);
     const [hour, minute] = (plan.time ?? schedule?.time ?? '12:00').split(':').map(Number);
@@ -185,7 +186,7 @@ export function attention(channels, items, slots, now) {
   for (const { slug, schedule } of channels) {
     const slot = slots.find((item) => item.channel === slug);
     if (slot && new Date(slot.at).getTime() <= now + 14 * DAY) add('emptySlot', slot);
-    if (!schedule && !channels.find((channel) => channel.slug === slug).instagramOnly) add('noRhythm', { slug });
+    if (!schedule && !channels.find((channel) => channel.slug === slug).socialOnly) add('noRhythm', { slug });
   }
   return list;
 }

@@ -3,11 +3,14 @@
 //   <channel>/videos/<video>/shorts/<short>/     a Short made from it; instagram/ and tiktok/ next to it for those platforms
 //   <channel>/videos/shorts/<short>/             a Short that belongs to no long video (also instagram/ and tiktok/)
 //   <channel>/instagram/posts/<post>/            an Instagram post that belongs to no video (carousel, picture, story, Reel)
+//   <channel>/tiktok/posts/<post>/               a TikTok photo post that belongs to no video
 // A short directly under videos/ (the way it was before 1.17.0) is still found; "npm run videos -- tidy" moves it.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 export const platformFolders = ['shorts', 'instagram', 'tiktok'];
+/** The ones with a profile and posts of their own in the channel folder. */
+export const socialFolders = ['instagram', 'tiktok'];
 
 const folders = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((entry) => entry.isDirectory() && !entry.name.startsWith('.')).map((entry) => entry.name).sort() : []);
 const readJson = (file) => { try { return JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')); } catch { return null; } };
@@ -25,15 +28,15 @@ export const isVideoFolder = (relative) => /(^|\/)videos\/[^/]+$/.test(String(re
 /** The channel a video folder belongs to, however deep the video lies. */
 export function channelOfVideo(videoDir) {
   const full = path.resolve(videoDir);
-  const at = Math.max(full.lastIndexOf(`${path.sep}videos${path.sep}`), full.lastIndexOf(path.sep + path.join('instagram', 'posts') + path.sep));
+  const at = Math.max(full.lastIndexOf(`${path.sep}videos${path.sep}`), ...socialFolders.map((social) => full.lastIndexOf(path.sep + path.join(social, 'posts') + path.sep)));
   return at < 0 ? path.resolve(full, '..', '..') : full.slice(0, at);
 }
 
-/** Every video folder of a channel: `name` is the path under videos/ (`instagram/posts/<post>` for a post on its own), `kind` is long, shorts, instagram or tiktok. */
+/** Every video folder of a channel: `name` is the path under videos/ (`instagram/posts/<post>` or `tiktok/posts/<post>` for a post on its own), `kind` is long, shorts, instagram or tiktok. */
 export function videoFolders(channelDir) {
   const base = path.join(channelDir, 'videos');
   const group = (dir, name, kind) => folders(dir).map((child) => ({ name: `${name}/${child}`, dir: path.join(dir, child), kind }));
-  const posts = group(path.join(channelDir, 'instagram', 'posts'), 'instagram/posts', 'instagram');
+  const posts = socialFolders.flatMap((social) => group(path.join(channelDir, social, 'posts'), `${social}/posts`, social));
   return [...folders(base).flatMap((name) => {
     const dir = path.join(base, name);
     if (platformFolders.includes(name) && !isVideo(dir)) return group(dir, name, name);
@@ -42,7 +45,7 @@ export function videoFolders(channelDir) {
 }
 
 /** A post on its own does not lie under videos/. */
-export const isPost = (name) => /^instagram\/posts\/[^/]+$/.test(name);
+export const isPost = (name) => /^(instagram|tiktok)\/posts\/[^/]+$/.test(name);
 
 /** Where a video belongs: `spino-short-1` in the folder of `spino` when that long video exists. */
 export function rightPlace({ name, kind }, videos) {

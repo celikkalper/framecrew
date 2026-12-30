@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { checkPost, checkPublish } from '../../render/postCheck.mjs';
+import { checkPost, checkPublish, isTikTok } from '../../render/postCheck.mjs';
 import { tidyChannel } from '../../../scripts/videos.mjs';
 import { markVideo, readCalendar } from '../src/calendar.js';
 import { channelOfVideo, videoFolders } from '../src/videoFolders.js';
@@ -66,6 +66,30 @@ test('Instagram keeps its own rhythm, and a post can get a fixed time', () => {
   assert.equal(schedule('set', channel, post, '--date', '2027-02-03', '--time', '09:15').status, 0);
   assert.equal(at().toISOString(), '2027-02-03T06:15:00.000Z');
   assert.equal(schedule('set', channel, post, '--date', '2027-02-31').status, 1);
+});
+
+test('TikTok has limits, a rhythm and posts of its own', () => {
+  const root = office({ 'bread/profile.md': 'x', 'bread/schedule.json': { days: ['tue'], time: '18:00', timezone: 'Europe/Istanbul' }, 'bread/tiktok/profile.md': 'x', 'bread/tiktok/posts/keep/publish.json': { title: 'Keep', format: 'carousel' }, 'bread/tiktok/posts/keep/output/01.jpg': 'x', 'bread/videos/tiktok/fridge/output/video.mp4': 'x' });
+  const channel = path.join(root, 'bread');
+  const post = path.join(channel, 'tiktok', 'posts', 'keep');
+  assert.equal(schedule('config', channel, '--platform', 'tiktok', '--days', 'mon', '--time', '19:30', '--tz', 'Europe/Istanbul').status, 0);
+  assert.deepEqual(JSON.parse(readFileSync(path.join(channel, 'schedule.json'))).days, ['tue']);
+  assert.equal(schedule('set', channel, post).status, 0);
+  assert.equal(new Date(JSON.parse(readFileSync(path.join(post, 'publish.json'))).publishAt).getUTCDay(), 1);
+  assert.equal(channelOfVideo(post), channel);
+  const { items } = read(root);
+  assert.deepEqual(items.map(({ video, kind, format, status }) => [video, kind, format ?? null, status]).sort(), [['tiktok/fridge', 'tiktok', null, 'ready'], ['tiktok/posts/keep', 'tiktok', 'carousel', 'ready']]);
+
+  assert.equal(isTikTok({}, post), true);
+  assert.equal(isTikTok({}, path.join(channel, 'videos', 'crust', 'tiktok', 'keep')), true);
+  assert.equal(isTikTok({}, path.join(channel, 'instagram', 'posts', 'tiktok')), false);
+  assert.equal(levels(checkPost({ format: 'carousel', slides: Array(12).fill(cover) }, post)), 0);
+  assert.equal(levels(checkPost({ format: 'carousel', slides: Array(36).fill(cover) }, post)), 1);
+  assert.equal(levels(checkPost({ format: 'story', slides: [cover] }, post)), 1);
+  const text = { headline: 'Keep bread fresh', caption: 'x'.repeat(2500), hashtags: ['bread'], aiLabel: false };
+  assert.equal(levels(checkPublish(text, { format: 'carousel' }, true)), 0);
+  assert.equal(levels(checkPublish({ ...text, headline: 'x'.repeat(91) }, { format: 'carousel' }, true)), 1);
+  assert.equal(levels(checkPublish({ ...text, headline: '' }, { format: 'carousel' }, true)), 1);
 });
 
 test('the checks know the limits of Instagram', () => {

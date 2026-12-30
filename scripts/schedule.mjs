@@ -3,17 +3,17 @@
 //   npm run schedule -- next "<channel folder>" [count]        the next free slots
 //   npm run schedule -- set "<channel folder>" "<video folder>"   writes the next free slot into the video's publish.json (publishAt)
 //                          [--date 2027-01-02 [--time 17:00]]   writes this time instead of the next free one
-//   npm run schedule -- config "<channel folder>" --days tue,fri --time 18:00 --tz Europe/Istanbul [--platform instagram]   Instagram has a rhythm of its own
+//   npm run schedule -- config "<channel folder>" --days tue,fri --time 18:00 --tz Europe/Istanbul [--platform instagram|tiktok]   Instagram and TikTok have a rhythm of their own
 //   npm run schedule -- plan "<channel folder>" 2027-01-02 "<title>" [--time 17:00] [--video <folder under videos/>] [--short | --platform instagram|tiktok]   an idea with a date, for the calendar on the screen
 //   npm run schedule -- unplan "<channel folder>" "<title>"      takes it off again
 //   npm run schedule -- mark "<channel folder>" "<title>" scheduled|published|none [--url <link>]   how a video stands that was uploaded outside the office
 // Planned ideas are kept in <channel folder>/planned.json. Planning the same title (or video) again moves it.
-// The rhythm lives in <channel folder>/schedule.json (Instagram: instagram/schedule.json; without it, the channel's): { "days": ["tue","fri"], "time": "18:00", "timezone": "Europe/Istanbul" }.
+// The rhythm lives in <channel folder>/schedule.json (Instagram: instagram/schedule.json, TikTok: tiktok/schedule.json; without it, the channel's): { "days": ["tue","fri"], "time": "18:00", "timezone": "Europe/Istanbul" }.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { markVideo, readCalendar, readPlanned } from '../apps/server/src/calendar.js';
 import { nextSlots, normalizeSchedule, zonedInstant } from '../apps/server/src/schedule.js';
-import { findVideo, platformFolders, videoFolders } from '../apps/server/src/videoFolders.js';
+import { findVideo, platformFolders, socialFolders, videoFolders } from '../apps/server/src/videoFolders.js';
 import { msg } from './lang.mjs';
 
 const fail = (text) => { console.error(text); process.exit(1); };
@@ -25,9 +25,11 @@ const positional = rest.filter((item, index) => !item.startsWith('--') && (rest[
 if (!command || !channelArg) fail(readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 12).map((line) => line.replace(/^\/\/ ?/, '')).join('\n'));
 const channel = path.resolve(channelArg);
 if (!existsSync(path.join(channel, 'profile.md'))) fail(msg(`Kanal klasörü değil (profile.md yok): ${channel}`, `Not a channel folder (no profile.md): ${channel}`));
-const ownRhythm = path.join(channel, 'instagram', 'schedule.json');
-const rhythmFor = (instagram) => (instagram && (command === 'config' || existsSync(ownRhythm)) ? ownRhythm : path.join(channel, 'schedule.json'));
-let scheduleFile = rhythmFor(flag('platform') === 'instagram');
+const rhythmFor = (kind) => {
+  const own = socialFolders.includes(kind) ? path.join(channel, kind, 'schedule.json') : null;
+  return own && (command === 'config' || existsSync(own)) ? own : path.join(channel, 'schedule.json');
+};
+let scheduleFile = rhythmFor(flag('platform'));
 
 const videos = () => videoFolders(channel).map(({ name, dir, kind }) => {
   const publish = readJson(path.join(dir, 'publish.json'), {});
@@ -36,7 +38,7 @@ const videos = () => videoFolders(channel).map(({ name, dir, kind }) => {
   return { slug: name, dir, kind, title: publish.title ?? name, publishAt: publish.publishAt, status, url: upload?.url };
 });
 
-const takenTimes = () => videos().filter((video) => video.kind === (flag('platform') === 'instagram' ? 'instagram' : 'long')).map((video) => video.publishAt).filter(Boolean);
+const takenTimes = () => videos().filter((video) => video.kind === (socialFolders.includes(flag('platform')) ? flag('platform') : 'long')).map((video) => video.publishAt).filter(Boolean);
 const show = (date, timezone) => `${new Intl.DateTimeFormat('en-GB', { timeZone: timezone, dateStyle: 'full', timeStyle: 'short' }).format(date)} (${timezone})`;
 
 if (command === 'config') {
@@ -51,7 +53,7 @@ if (command === 'config') {
   console.log(msg(`Kaydedildi: ${scheduleFile}\n${JSON.stringify(merged)}`, `Saved: ${scheduleFile}\n${JSON.stringify(merged)}`));
 } else if (command === 'next' || command === 'set') {
   const target = command === 'set' ? path.resolve(positional[0] ?? '') : null;
-  if (target && videos().find((video) => video.dir === target)?.kind === 'instagram') scheduleFile = rhythmFor(true);
+  if (target) scheduleFile = rhythmFor(videos().find((video) => video.dir === target)?.kind);
   if (!existsSync(scheduleFile)) fail(msg('Önce ritmi kaydet: npm run schedule -- config "<kanal klasörü>" --days tue,fri --time 18:00 --tz Europe/Istanbul', 'Save the rhythm first: npm run schedule -- config "<channel folder>" --days tue,fri --time 18:00 --tz Europe/Istanbul'));
   const schedule = readJson(scheduleFile, {});
   if (command === 'next') {

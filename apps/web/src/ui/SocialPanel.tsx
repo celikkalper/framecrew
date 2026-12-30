@@ -5,6 +5,7 @@ import { locale } from '../i18n/lang';
 import { t } from '../i18n/strings';
 import { loadCalendar, mediaUrl, type CalendarData, type CalendarItem } from '../live/liveConnection';
 import type { Channel } from '../live/liveJobs';
+import { logos } from './PlatformLogo';
 import { postGroups } from './posts';
 import { Hint, Notice, Panel, Title } from './kit';
 
@@ -14,7 +15,7 @@ const when = (at: string) => new Date(at).toLocaleString(locale(), { day: 'numer
 function Post({ item }: { item: CalendarItem }) {
   const s = t().calendar;
   const bad = item.status === 'notPosted';
-  const status = item.status === 'ready' ? t().instagram.ready : s.status[item.status];
+  const status = item.status === 'ready' ? t().social.ready : s.status[item.status];
   const title = <span className="line-clamp-2 text-[13px] font-semibold wrap-anywhere">{item.title}</span>;
   return (
     <li className="flex items-center gap-3 border-t py-2">
@@ -29,28 +30,30 @@ function Post({ item }: { item: CalendarItem }) {
   );
 }
 
-/** The channel's Instagram: its account, what goes out next, what is being made and what is out. Read from the same calendar as the calendar view. */
-export function InstagramPanel({ channel, version, source = load, style }: { channel: Channel; /** Changes when something in the channel folders did. */ version: unknown; source?: () => Promise<CalendarData>; style?: CSSProperties }) {
-  const s = t().instagram;
+const profileOf = { instagram: 'https://www.instagram.com/', tiktok: 'https://www.tiktok.com/@' };
+
+/** The channel's Instagram or TikTok: its account, what goes out next, what is being made and what is out. Read from the same calendar as the calendar view. */
+export function SocialPanel({ channel, social, version, source = load, style }: { channel: Channel; social: 'instagram' | 'tiktok'; /** Changes when something in the channel folders did. */ version: unknown; source?: () => Promise<CalendarData>; style?: CSSProperties }) {
+  const s = t().social;
   const [items, setItems] = useState<CalendarItem[] | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let left = false;
-    const read = () => source().then((calendar) => { if (!left) { setItems(calendar.items.filter((item) => item.channel === channel.slug && item.kind === 'instagram')); setFailed(false); } }, () => { if (!left) setFailed(true); });
+    const read = () => source().then((calendar) => { if (!left) { setItems(calendar.items.filter((item) => item.channel === channel.slug && item.kind === social)); setFailed(false); } }, () => { if (!left) setFailed(true); });
     void read();
     const again = setInterval(() => { if (!document.hidden) void read(); }, 30_000);
     return () => { left = true; clearInterval(again); };
-  }, [channel.slug, version, source]);
-  const username = channel.instagram?.username;
+  }, [channel.slug, social, version, source]);
+  const username = channel[social]?.username;
   const groups = postGroups(items ?? []);
   return (
     <Panel className="border-2 border-channel-ink" style={style}>
-      <Title>{channel.name} · Instagram</Title>
-      <Hint>{username ? <a className="font-semibold text-foreground hover:underline" href={`https://www.instagram.com/${encodeURIComponent(username)}/`} target="_blank" rel="noreferrer">@{username}</a> : s.notConnected}</Hint>
+      <Title>{channel.name} · {logos[social].name}</Title>
+      <Hint>{username ? <a className="font-semibold text-foreground hover:underline" href={`${profileOf[social]}${encodeURIComponent(username)}`} target="_blank" rel="noreferrer">@{username}</a> : s[social].notConnected}</Hint>
       {failed && <Notice error role="alert">{t().calendar.loadFailed}</Notice>}
       {groups.map(({ id, items: posts }) => <section key={id} className="mt-3.5"><h3 className="mb-1.5 text-[13px] font-semibold text-muted-foreground">{s.groups[id]}</h3><ul>{posts.map((item) => <Post key={item.id} item={item} />)}</ul></section>)}
       {items?.length === 0 && <Hint>{s.empty}</Hint>}
-      <Hint className="mt-3">{s.help}</Hint>
+      <Hint className="mt-3">{s[social].help}</Hint>
     </Panel>
   );
 }

@@ -1,8 +1,9 @@
-// Instagram pictures: carousels, single pictures, stories and Reel covers, drawn from post.json (no credits).
+// Pictures for Instagram and TikTok: carousels, single pictures, stories and Reel covers, drawn from post.json (no credits).
 //   npm run post -- render "<post folder>"     output/01.jpg, 02.jpg..., output/preview.jpg (all slides) and output/check/post.md
 //   npm run post -- check  "<post folder>"     only the checks of post.json and publish.json
-//   npm run post -- grid   "<channel folder>"  instagram/grid.jpg: how the newest nine posts look beside each other on the profile
+//   npm run post -- grid   "<channel folder>"  instagram/grid.jpg: how the newest nine posts look beside each other on the profile (with "tiktok" behind it: tiktok/grid.jpg)
 // post.json: { "format": "carousel"|"image"|"story"|"reel-cover", "size": "portrait"|"tall", "font": "clean"|"bold"|"wide"|"book", "handle": "@name", "slides": [...] }
+// A post in a tiktok/ folder is drawn 1080 x 1920 and keeps clear of TikTok's buttons (setup/guides/tiktok.md).
 // The slides are described in setup/guides/instagram.md. Colours come from palette.json: the post's own, the video's, or the channel's.
 import { bundle } from '@remotion/bundler';
 import { openBrowser, renderStill, selectComposition } from '@remotion/renderer';
@@ -12,7 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readCalendar } from '../server/src/calendar.js';
 import { msg } from '../../scripts/lang.mjs';
-import { checkColors, checkPost, checkPublish } from './postCheck.mjs';
+import { checkColors, checkPost, checkPublish, isTikTok } from './postCheck.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const channels = path.resolve(here, '..', '..', 'workspace', 'channels');
@@ -25,8 +26,8 @@ export function colorsFor(dir, stop) {
   for (let place = path.resolve(dir); ; place = path.dirname(place)) {
     const roles = readJson(path.join(place, 'palette.json'))?.roles;
     if (roles && ['bg', 'ink', 'accent'].every((key) => /^#[0-9a-f]{6}$/i.test(roles[key] ?? ''))) return { ...standard, accent2: roles.accent, highlight: roles.accent, ...roles };
-    // instagram/ has a profile.md of its own; the channel's lies above it.
-    if (place === stop || (path.basename(place) !== 'instagram' && existsSync(path.join(place, 'profile.md'))) || path.dirname(place) === place) break;
+    // instagram/ and tiktok/ have a profile.md of their own; the channel's lies above it.
+    if (place === stop || (!['instagram', 'tiktok'].includes(path.basename(place)) && existsSync(path.join(place, 'profile.md'))) || path.dirname(place) === place) break;
   }
   return standard;
 }
@@ -56,15 +57,16 @@ function report(dir, title, found) {
   return failed;
 }
 
-async function main([command, target]) {
+async function main([command, target, social]) {
   if (!['render', 'check', 'grid'].includes(command) || !target) fail(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\nimport ')[0].split('\n').map((text) => text.replace(/^\/\/ ?/, '')).join('\n'));
   const dir = path.resolve(target);
-  if (command === 'grid') return grid(dir);
+  if (command === 'grid') return grid(dir, social === 'tiktok' ? 'tiktok' : 'instagram');
   const post = readJson(path.join(dir, 'post.json'));
   if (!post) fail(msg(`post.json yok ya da okunamıyor: ${dir}`, `post.json is missing or cannot be read: ${dir}`));
   const colors = colorsFor(dir);
+  const tiktok = isTikTok(post, dir);
   const publish = readJson(path.join(dir, 'publish.json'));
-  const found = [...checkPost(post, dir), ...checkPublish(publish, post), ...checkColors(colors)];
+  const found = [...checkPost(post, dir), ...checkPublish(publish, post, tiktok), ...checkColors(colors)];
   const title = publish?.title ?? path.basename(dir);
   const blocked = checkPost(post, dir).some((item) => item.level === 'FAIL');
   if (command === 'check' || blocked) process.exit(report(dir, title, found) ? 1 : 0);
@@ -76,7 +78,7 @@ async function main([command, target]) {
     files.push([path.resolve(dir, slide.image), name]);
     return { ...slide, image: name };
   });
-  const size = post.format === 'story' || post.format === 'reel-cover' ? 'story' : post.size === 'tall' ? 'tall' : 'portrait';
+  const size = tiktok || post.format === 'story' || post.format === 'reel-cover' ? 'story' : post.size === 'tall' ? 'tall' : 'portrait';
   const output = path.join(dir, 'output');
   mkdirSync(output, { recursive: true });
   const { draw, close } = await studio(files);
@@ -85,7 +87,7 @@ async function main([command, target]) {
     for (const [at, slide] of slides.entries()) {
       const file = path.join(output, `${String(at + 1).padStart(2, '0')}.jpg`);
       let fit = null;
-      const { width, height } = await draw('Post', { slide, index: at + 1, count: slides.length, size, reelCover: post.format === 'reel-cover', font: post.font ?? 'clean', handle: post.handle, colors }, file, (text) => { const seen = /POSTFIT (\{.*\})/.exec(text); if (seen) fit = JSON.parse(seen[1]); });
+      const { width, height } = await draw('Post', { slide, index: at + 1, count: slides.length, size, reelCover: post.format === 'reel-cover', tiktok, font: post.font ?? 'clean', handle: post.handle, colors }, file, (text) => { const seen = /POSTFIT (\{.*\})/.exec(text); if (seen) fit = JSON.parse(seen[1]); });
       if (fit?.over) found.push({ level: 'FAIL', slide: at + 1, text: ['Yazı en küçük boyda bile sığmıyor; kısalt ya da ikiye böl', 'The writing does not fit even at its smallest; shorten it or split it'] });
       else if (fit && fit.scale < 0.8) found.push({ level: 'WARN', slide: at + 1, text: [`Yazı sığsın diye %${Math.round(fit.scale * 100)} boya küçüldü; kısaltmak daha iyi`, `The writing was reduced to ${Math.round(fit.scale * 100)}% to fit; shorter is better`] });
       made.push({ image: asData(file), ratio: height / width });
@@ -100,17 +102,17 @@ async function main([command, target]) {
   process.exit(report(dir, title, found) ? 1 : 0);
 }
 
-async function grid(channel) {
+async function grid(channel, social) {
   if (path.dirname(channel) !== channels && !existsSync(path.join(channel, 'profile.md'))) fail(msg(`Kanal klasörü değil: ${channel}`, `Not a channel folder: ${channel}`));
   const slug = path.basename(channel);
   const root = path.dirname(channel);
-  const items = readCalendar(root).items.filter((item) => item.channel === slug && item.kind === 'instagram' && item.format !== 'story' && item.cover).sort((a, b) => String(b.at ?? 'z').localeCompare(String(a.at ?? 'z'))).slice(0, 9);
-  if (!items.length) fail(msg('Henüz çizilmiş Instagram gönderisi yok.', 'No Instagram post has been drawn yet.'));
+  const items = readCalendar(root).items.filter((item) => item.channel === slug && item.kind === social && item.format !== 'story' && item.cover).sort((a, b) => String(b.at ?? 'z').localeCompare(String(a.at ?? 'z'))).slice(0, 9);
+  if (!items.length) fail(msg(`Henüz çizilmiş gönderi yok (${social}).`, `No post has been drawn yet (${social}).`));
   const { draw, close } = await studio([]);
-  const file = path.join(channel, 'instagram', 'grid.jpg');
+  const file = path.join(channel, social, 'grid.jpg');
   mkdirSync(path.dirname(file), { recursive: true });
   try { await draw('PostSheet', { tiles: items.map((item) => ({ image: asData(path.join(root, item.cover)), ratio: 4 / 3 })), columns: 3, width: 1080, crop: true, background: '#ffffff' }, file); } finally { await close(); }
-  console.log(`instagram/grid.jpg (${items.length})`);
+  console.log(`${social}/grid.jpg (${items.length})`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main(process.argv.slice(2));

@@ -40,7 +40,7 @@ function State({ tab, short }: { tab: ChannelTab; short?: boolean }) {
   if (tab.waiting) return <span className="flex flex-none items-center gap-1 text-xs font-semibold text-primary-ink"><BellRing className="size-3.5" aria-hidden="true" /><span className={cn(short && 'sr-only')}>{s.waitingForYou}</span></span>;
   if (tab.busy) return <span className="flex flex-none items-center gap-1.5 text-xs font-semibold"><i aria-hidden="true" className="size-2 rounded-full bg-running" /><span className={cn(short && 'sr-only')}>{s.jobStateRunning}</span></span>;
   if (short || !tab.channel) return null;
-  return <span className="flex-none text-xs font-normal text-muted-foreground">{tab.running ? s.jobStateOff : tab.channel.youtube || !tab.channel.instagram ? s.videoCount(tab.channel.videoCount) : s.postCount(tab.channel.instagram.posts)}</span>;
+  return <span className="flex-none text-xs font-normal text-muted-foreground">{tab.running ? s.jobStateOff : tab.channel.youtube || !(tab.channel.instagram ?? tab.channel.tiktok) ? s.videoCount(tab.channel.videoCount) : s.postCount((tab.channel.instagram?.posts ?? 0) + (tab.channel.tiktok?.posts ?? 0))}</span>;
 }
 
 const most = 4;
@@ -158,7 +158,7 @@ function Places({ tab, selected, onSelect }: { tab: ChannelTab; selected: Social
   const s = t();
   const { channel } = tab;
   if (!channel) return null;
-  const missing = [...(channel.connected ? [] : [['YouTube', s.addYouTube] as const]), ...(channel.instagram ? [] : [['Instagram', s.addInstagram] as const])];
+  const missing = [...(channel.connected ? [] : [['youtube', s.addYouTube] as const]), ...(channel.instagram ? [] : [['instagram', s.addInstagram] as const]), ...(channel.tiktok ? [] : [['tiktok', s.addTikTok] as const])];
   return (
     <div className="flex flex-none items-center gap-1" role="group" aria-label={s.places(channel.name)}>
       {tab.socials.map((social) => {
@@ -173,7 +173,7 @@ function Places({ tab, selected, onSelect }: { tab: ChannelTab; selected: Social
         <Popover>
           <PopoverTrigger asChild><Button size="icon-sm" variant="ghost" className="bg-card" aria-label={s.addPlace} title={s.addPlace}><Plus aria-hidden="true" /></Button></PopoverTrigger>
           <PopoverContent aria-label={s.addPlace}>
-            <ul className="grid gap-2.5">{missing.map(([name, help]) => <li key={name}><strong className="flex items-center gap-1.5 font-semibold"><PlatformLogo id={name === 'YouTube' ? 'youtube' : 'instagram'} />{name}</strong><span className="text-[13px] text-muted-foreground">{help}</span></li>)}</ul>
+            <ul className="grid gap-2.5">{missing.map(([id, help]) => <li key={id}><strong className="flex items-center gap-1.5 font-semibold"><PlatformLogo id={id} />{logos[id].name}</strong><span className="text-[13px] text-muted-foreground">{help}</span></li>)}</ul>
           </PopoverContent>
         </Popover>
       )}

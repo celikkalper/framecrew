@@ -3,7 +3,7 @@
 //   npm run videos -- list  ["<channel folder>"]                    every video and where it is
 //   npm run videos -- tidy  ["<channel folder>"] [--dry]            moves Shorts into the folder of their long video, or into videos/shorts/ (--dry: only shows it)
 //   npm run videos -- share "<video folder>" instagram,tiktok       puts a finished vertical video with its text into the folder of each platform
-//   npm run videos -- posted "<video folder>" [--url <link>]        notes that an Instagram or TikTok video was posted
+//   npm run videos -- posted "<video folder>" [--url <link>]        notes that an Instagram or TikTok video or post is out
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

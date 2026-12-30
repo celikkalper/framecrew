@@ -60,9 +60,9 @@
     "en": ["Plans title and thumbnail together, as one pair.", "Gives three different options; one is enough for a vertical video.", "Thumbnail text has at most three words.", "Makes logo and banner readable on every device.", "Nothing is applied to YouTube without your approval."]
   },
   "instagramStrategist": {
-    "name": ["Instagram stratejisti", "Instagram strategist"],
-    "tr": ["Profil için tek bir hedef ve üç ile beş arasında konu belirler.", "Gönderi sayısını ayırabildiğin zamana göre planlar.", "Aynı konuyu üst üste koymaz.", "Başka hesapların gönderilerini kopyalamaz."],
-    "en": ["Sets one goal and three to five themes for the profile.", "Plans the number of posts by the time you have.", "Never puts the same theme twice in a row.", "Does not copy posts of other accounts."]
+    "name": ["Sosyal medya stratejisti", "Social media strategist"],
+    "tr": ["Profil için tek bir hedef ve üç ile beş arasında konu belirler.", "Gönderi sayısını ayırabildiğin zamana göre planlar.", "Aynı konuyu üst üste koymaz.", "Başka hesapların gönderilerini kopyalamaz.", "Instagram ve TikTok için ayrı profil ve plan yazar."],
+    "en": ["Sets one goal and three to five themes for the profile.", "Plans the number of posts by the time you have.", "Never puts the same theme twice in a row.", "Does not copy posts of other accounts.", "Writes a separate profile and plan for Instagram and for TikTok."]
   },
   "postDesigner": {
     "name": ["Gönderi tasarımcısı", "Post designer"],

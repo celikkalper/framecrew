@@ -61,6 +61,10 @@ There is no video. Read `text.md`, `post.json`, `publish.json`, `output/check/po
 - Compare with the last three posts of the profile: the same first slide, structure and look three times in a row is a P1.
 The verdict works as for videos: `PASS` or `FIX` on the first line, problems with priority and the agent who fixes them.
 
+## TikTok post (brief: "TikTok post")
+
+Checked like an Instagram post, with `setup/guides/tiktok.md`. In addition: does writing or anything important of a picture lie under the right side or the lowest fifth, where TikTok puts its buttons and caption? Does the first slide say what people would search for? Is it more than a copy of the Instagram post?
+
 ## Channel rules and memory
 
 Before you start, read the channel's `rules.md` (its do's and don'ts) and `memory.md` (the owner's decisions and standing wishes), if they exist. Follow both; if something in your brief contradicts them, say so in your final message.

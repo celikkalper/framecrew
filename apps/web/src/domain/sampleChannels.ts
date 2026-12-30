@@ -26,6 +26,7 @@ export function sampleCalendar(now = new Date()): CalendarData {
     video('old-maps', 'globe', L('Küreler neden eğik durur? #Shorts', 'Why are globes tilted? #Shorts'), 'published', at(-3, 12), { short: true, views: 3400 }),
     video('bread-lab', 'instagram/fridge', L('Ekmeği buzdolabına koyma', 'Keep bread out of the fridge'), 'ready', at(3, 13), { short: true, kind: 'instagram' }),
     video('bread-lab', 'instagram/posts/keep', L('Ekmek nasıl saklanır?', 'How to keep bread'), 'scheduled', at(5, 19), { short: true, kind: 'instagram', format: 'carousel', auto: true }),
+    video('bread-lab', 'tiktok/posts/crust', L('Çıtır kabuğun üç sırrı', 'Three secrets of a crisp crust'), 'production', at(6, 19), { short: true, kind: 'tiktok', format: 'carousel' }),
     video('bread-lab', 'tiktok/fridge', L('Ekmeği buzdolabına koyma', 'Keep bread out of the fridge'), 'ready', at(3, 14), { short: true, kind: 'tiktok' }),
     video('night-trains', 'supper', L('Restoran vagonunda bir akşam', 'An evening in the dining car'), 'uploaded', null),
     video('old-maps', 'ink', L('Eski haritalar neden solmadı?', 'Why did old maps not fade?'), 'ready', null),
@@ -51,10 +52,11 @@ export function sampleChannels(): Channel[] {
   const { channels, items } = sampleCalendar();
   return channels.map(({ slug, name, logo, connected }) => {
     const own = items.filter((item) => item.channel === slug && item.video);
-    const posts = own.filter((item) => item.kind === 'instagram').length;
-    const videos = own.filter((item) => item.kind !== 'instagram').map((item) => ({ slug: item.video!, title: item.title, status: states[item.status] ?? 'uploaded' }));
-    return { slug, name, logo, connected, videoCount: videos.length, videos, youtube: true, instagram: posts ? { username: null, posts } : null,
-      platforms: ['youtube', ...(posts ? ['instagram' as const] : []), ...(own.some((item) => item.kind === 'tiktok') ? ['tiktok' as const] : [])] };
+    const profile = (kind: 'instagram' | 'tiktok') => { const posts = own.filter((item) => item.kind === kind).length; return posts ? { username: null, posts } : null; };
+    const [instagram, tiktok] = [profile('instagram'), profile('tiktok')];
+    const videos = own.filter((item) => item.kind !== 'instagram' && item.kind !== 'tiktok').map((item) => ({ slug: item.video!, title: item.title, status: states[item.status] ?? 'uploaded' }));
+    return { slug, name, logo, connected, videoCount: videos.length, videos, youtube: true, instagram, tiktok,
+      platforms: ['youtube', ...(instagram ? ['instagram' as const] : []), ...(tiktok ? ['tiktok' as const] : [])] };
   });
 }
 

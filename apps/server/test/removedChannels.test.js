@@ -84,8 +84,9 @@ test('the platforms of a channel come from its files and its profile; remarks in
     'workspace/channels/a/profile.md': name('YouTube, YouTube Shorts *(Instagram Reels ve TikTok ileride)*'), 'workspace/channels/b/profile.md': name('TikTok, Facebook, X, LinkedIn'),
     'workspace/channels/c/profile.md': 'Channel name: C\nPlatforms: Instagram', 'workspace/channels/d/videos/tiktok/one/script.md': 'x', 'workspace/channels/e/profile.md': name('YouTube (uzun; bkz.'),
   });
-  assert.deepEqual(listChannels(root).map(({ slug, platforms }) => [slug, ...platforms]).sort(), [['a', 'youtube'], ['b', 'tiktok', 'facebook', 'x', 'linkedin'], ['c', 'instagram'], ['d', 'youtube', 'tiktok'], ['e', 'youtube']]);
+  assert.deepEqual(listChannels(root).map(({ slug, platforms }) => [slug, ...platforms]).sort(), [['a', 'youtube'], ['b', 'tiktok', 'facebook', 'x', 'linkedin'], ['c', 'instagram'], ['d', 'tiktok'], ['e', 'youtube']]);
   assert.deepEqual(listChannels(root).find(({ slug }) => slug === 'c').instagram, { username: null, posts: 0 });
+  assert.deepEqual(listChannels(root).find(({ slug }) => slug === 'd').tiktok, { username: null, posts: 1 });
 });
 
 test('Instagram and YouTube are told apart', () => {

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { projectRoot } from './config.js';
-import { videoFolders } from './videoFolders.js';
+import { socialFolders, videoFolders } from './videoFolders.js';
 
 export const channelsDir = path.join(projectRoot, 'workspace', 'channels');
 const readText = (file) => { try { return readFileSync(file, 'utf8'); } catch { return ''; } };
@@ -37,13 +37,15 @@ function namedPlatforms(dir) {
   return new Set(Object.keys(platformNames).filter((id) => platformNames[id].test(line)));
 }
 
-/** The Instagram profile of a channel, or null when it has none yet. */
-function instagram(dir, videos, named) {
-  const profile = existsSync(path.join(dir, 'instagram', 'profile.md'));
-  const { username } = readJson(path.join(dir, 'instagram', 'account.json'));
-  const posts = videos.filter((item) => item.kind === 'instagram').length;
+/** Where the name of the connected account stands. */
+const accountFiles = { instagram: path.join('instagram', 'account.json'), tiktok: 'tiktok.json' };
+/** The Instagram or TikTok profile of a channel, or null when it has none yet. */
+function socialProfile(social, dir, videos, named) {
+  const profile = existsSync(path.join(dir, social, 'profile.md'));
+  const { username } = readJson(path.join(dir, accountFiles[social]));
+  const posts = videos.filter((item) => item.kind === social).length;
   // One that is being set up on its own has only its name so far.
-  if (!profile && !username && !posts && !(named.has('instagram') && !named.has('youtube'))) return null;
+  if (!profile && !username && !posts && !(named.has(social) && !named.has('youtube'))) return null;
   return { username: typeof username === 'string' ? username.slice(0, 60) : null, posts };
 }
 
@@ -52,17 +54,17 @@ export function listChannels(root = channelsDir) {
   return folders(root).map((slug) => {
     const dir = path.join(root, slug);
     const all = videoFolders(dir).map(video).sort((a, b) => b.changedAt - a.changedAt);
-    const videos = all.filter((item) => item.kind !== 'instagram');
+    const videos = all.filter((item) => !socialFolders.includes(item.kind));
     const named = namedPlatforms(dir);
-    const profile = instagram(dir, all, named);
+    const [instagram, tiktok] = socialFolders.map((social) => socialProfile(social, dir, all, named));
     const connected = existsSync(path.join(dir, 'youtube.json'));
-    // A profile that lives on Instagram alone has no YouTube side.
-    const youtube = connected || videos.length > 0 || (named.size ? named.has('youtube') : !profile);
-    const has = { youtube, instagram: profile !== null, tiktok: named.has('tiktok') || all.some((item) => item.kind === 'tiktok') };
+    // A profile that lives on Instagram or TikTok alone has no YouTube side.
+    const youtube = connected || videos.length > 0 || (named.size ? named.has('youtube') : !instagram && !tiktok);
+    const has = { youtube, instagram: instagram !== null, tiktok: tiktok !== null };
     return {
       slug, name: channelName(dir),
       logo: existsSync(path.join(dir, 'brand', 'logo.png')) ? `${slug}/brand/logo.png` : null,
-      connected, videoCount: videos.length, instagram: profile, youtube,
+      connected, videoCount: videos.length, instagram, tiktok, youtube,
       platforms: Object.keys(platformNames).filter((id) => has[id] || named.has(id)),
       videos: videos.slice(0, 6).map(({ changedAt: _changedAt, kind: _kind, ...rest }) => rest),
     };
