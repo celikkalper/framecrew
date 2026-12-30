@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { applyLive, channelTabs, createLiveOffice, generalTab, onScreen, socialOf, tabsInNeed, type Channel, type JobInfo, type LiveMessage } from './liveJobs';
+import { applyLive, channelTabs, createLiveOffice, generalTab, onScreen, socialOf, tabsInNeed, tabsNow, workOf, type Channel, type JobInfo, type LiveMessage } from './liveJobs';
 
 const info = (id: string, channel: string | null): JobInfo => ({ id, platform: 'claude', clientName: null, folder: null, channel, startedAt: 1, connected: true });
-const channel = (slug: string): Channel => ({ slug, name: slug.toUpperCase(), logo: null, connected: false, videoCount: 0, videos: [], youtube: true, instagram: null });
+const channel = (slug: string): Channel => ({ slug, name: slug.toUpperCase(), logo: null, connected: false, videoCount: 0, videos: [], youtube: true, instagram: null, platforms: ['youtube'] });
 const event = (jobId: string, value: object): LiveMessage => ({ type: 'event', jobId, event: { at: 1, ...value } } as LiveMessage);
 const started = (id: string) => event(id, { type: 'job.started', kind: 'video', title: id, stages: [] });
 const asked = (id: string) => event(id, { type: 'approval.requested', approval: { id: `ask-${id}`, stageId: 's', kind: 'plan', title: id, body: '' } });
@@ -25,6 +25,15 @@ describe('channel tabs', () => {
     expect(onScreen(state, { channel: 'trains', job: null }).office.jobTitle).toBe('b');
   });
 
+  it('keeps a closed tab away until it waits for the user or gets another job', () => {
+    const state = run(place, { type: 'job', job: info('a', 'bread') }, started('a'));
+    const closed = { bread: workOf(channelTabs(state)[0]!) };
+    const seen = (live: typeof state, gone: Record<string, string> = closed) => tabsNow(channelTabs(live), 'trains', gone).map((tab) => tab.key);
+    expect([seen(state, {}), seen(state)]).toEqual([['bread'], []]);
+    expect(seen(applyLive(state, asked('a')))).toEqual(['bread']);
+    expect(seen([{ type: 'job', job: info('b', 'bread') } as LiveMessage, started('b')].reduce(applyLive, state))).toEqual(['bread']);
+  });
+
   it('follows a new channel job from the general tab to its channel', () => {
     const before = run(place, { type: 'job', job: info('n', null) }, started('n'));
     expect(onScreen(before, nothing).tab.key).toBe(generalTab);
@@ -40,7 +49,7 @@ describe('channel tabs', () => {
 });
 
 describe('YouTube and Instagram of one channel', () => {
-  const both: LiveMessage = { type: 'office', platform: 'claude', channels: [{ ...channel('bread'), instagram: { username: 'bread' } }, channel('trains')] };
+  const both: LiveMessage = { type: 'office', platform: 'claude', channels: [{ ...channel('bread'), instagram: { username: 'bread', posts: 1 } }, channel('trains')] };
   const at = (id: string, folder: string): LiveMessage => ({ type: 'job', job: { ...info(id, 'bread'), folder: `workspace/channels/${folder}` } });
 
   it('tells the side of a job by its folder or its kind', () => {

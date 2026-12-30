@@ -21,7 +21,8 @@ export interface LiveJob { info: JobInfo; office: OfficeState }
 export interface ChannelVideo { slug: string; title: string; status: 'idea' | 'production' | 'ready' | 'uploaded' }
 export interface Channel { slug: string; name: string; logo: string | null; connected: boolean; videoCount: number; videos: ChannelVideo[];
   /** False for a profile that lives on Instagram alone. */ youtube: boolean;
-  instagram: { username: string | null } | null }
+  instagram: { username: string | null; posts: number } | null;
+  /** Where it publishes, the ones named in its profile included. */ platforms: PlatformId[] }
 /** Everything the office server knows: this folder's channels and tool, and each job with its own desks, feed and approvals. */
 export interface LiveOffice { platform: Platform; channels: Channel[]; jobs: LiveJob[]; lobby: OfficeState; clients: LiveClient[]; news: News }
 /** A newer version on GitHub, Obsidian notes that were changed on both sides, and notes with own rules that cannot be used. */
@@ -59,6 +60,8 @@ export function applyLive(state: LiveOffice, message: LiveMessage): LiveOffice {
   }
 }
 
+/** The platforms the office knows by logo (apps/server/src/channels.js). */
+export type PlatformId = 'youtube' | 'instagram' | 'tiktok' | 'facebook' | 'x' | 'threads' | 'linkedin' | 'pinterest' | 'snapchat' | 'twitch' | 'kick' | 'reddit' | 'telegram' | 'whatsapp' | 'discord' | 'bluesky' | 'spotify';
 /** Where a channel publishes. TikTok videos are made for posting by hand and stay with the videos. */
 export type Social = 'youtube' | 'instagram';
 /** Which side of the channel a job works for: by its folder, else by what it calls itself. */
@@ -70,6 +73,10 @@ export interface ChannelTab { key: string; channel: Channel | null; jobs: LiveJo
 
 /** What needs the user first, then what is being worked on, then the rest as it was. */
 export const tabsInNeed = (tabs: ChannelTab[]) => { const need = (tab: ChannelTab) => (tab.waiting ? 0 : tab.busy ? 1 : tab.running ? 2 : 3); return [...tabs].sort((a, b) => need(a) - need(b)); };
+/** Tells the running jobs of a tab apart from later ones: a tab the user closed comes back with a new job. */
+export const workOf = (tab: ChannelTab) => tab.jobs.filter((job) => !job.office.jobFinished).map((job) => job.info.id).sort().join(' ');
+/** The other tabs in which something goes on. One that waits for the user is always there, closed or not. */
+export const tabsNow = (tabs: ChannelTab[], current: string, closed: Record<string, string>) => tabsInNeed(tabs).filter((tab) => tab.key !== current && (tab.waiting > 0 || (tab.busy && closed[tab.key] !== workOf(tab))));
 export const socialsOf = (channel: Channel | null, jobs: LiveJob[] = []): Social[] => (!channel ? [] : (['youtube', 'instagram'] as const).filter((social) => channel[social] || jobs.some((job) => socialOf(job) === social)));
 
 /** One tab per channel of the folder; the general tab only when there is something in it or no channel yet. */

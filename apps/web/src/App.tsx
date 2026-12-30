@@ -33,10 +33,12 @@ import { wear } from './looks';
 import { useLook } from './useLook';
 import { WorkBar } from './ui/WorkBar';
 import { getLang, setLang, type Lang } from './i18n/lang';
-import { t } from './i18n/strings';
+import { t, type Command } from './i18n/strings';
 
-function LiveWelcome({ finished, prompts, onOpenPrompts }: { finished: boolean; prompts: PromptState; onOpenPrompts: () => void }) {
+function LiveWelcome({ finished, instagram, prompts, onOpenPrompts }: { finished: boolean; /** The Instagram side is open: its commands come first. */ instagram: boolean; prompts: PromptState; onOpenPrompts: () => void }) {
   const s = t();
+  const forInstagram = ([, , side]: Command) => side === 'instagram';
+  const commands = instagram ? [...s.commands.filter(forInstagram).reverse(), ...s.commands.filter((item) => !forInstagram(item))] : s.commands;
   return (
     <Panel>
       <Title>{finished ? s.jobDone : s.liveReady}</Title>
@@ -44,7 +46,7 @@ function LiveWelcome({ finished, prompts, onOpenPrompts }: { finished: boolean; 
       <PromptSummary state={prompts} onOpen={onOpenPrompts} />
       <Hint>{s.youCanType}</Hint>
       <ul className="mt-2.5 grid gap-2 @xl:grid-cols-2">
-        {s.commands.map(([command, meaning]) => <li key={command} className="grid content-start rounded-lg border bg-cell px-3 py-2"><code className="font-sans text-[13px] font-semibold">{command}</code><span className="text-[13px] text-muted-foreground">{meaning}</span></li>)}
+        {commands.map(([command, meaning]) => <li key={command} className="grid content-start rounded-lg border bg-cell px-3 py-2"><code className="font-sans text-[13px] font-semibold">{command}</code><span className="text-[13px] text-muted-foreground">{meaning}</span></li>)}
       </ul>
     </Panel>
   );
@@ -329,7 +331,7 @@ export function App() {
         {/* Without a job it leaves room for the commands below it. */}
         {beside && !selected && media.length > 0 && <Panel><MediaPanel key={liveJob?.info.id ?? channelTab.key} items={media} few={office.jobTitle ? 6 : 3} /></Panel>}
         {(!office.jobTitle || office.jobFinished) && !selected && !quiet && (live
-          ? <LiveWelcome finished={office.jobFinished} prompts={prompts} onOpenPrompts={openPrompts} />
+          ? <LiveWelcome instagram={instagram} finished={office.jobFinished} prompts={prompts} onOpenPrompts={openPrompts} />
           : <NewJob finished={office.jobFinished} prompts={prompts} onStart={start} onOpenPrompts={openPrompts} />)}
 
         {selected ? (

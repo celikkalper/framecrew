@@ -7,6 +7,8 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 - **One place for all channels:** the row of channel tabs is now one button with the open channel. It opens a list with a search field, the channels that wait for you or are at work first. Beside it "Right now" shows only those that need you or work, so the bar stays the same with five channels or fifty. The channel buttons of the calendar and the statistics keep to one line, too.
 - **Remove a channel:** in the list, ⋯ and "Remove channel" take a channel off the office, the calendar and the statistics. Its files wait in `workspace/removed-channels`; "Removed" puts it back or, after asking again, deletes it for good. A channel with a running job is not removed, and the notes in Obsidian stay and don't bring it back.
 - **YouTube and Instagram side by side:** a channel has a tab for each place it publishes to, with its own jobs and media. The Instagram tab shows the account, what goes out next, what is being made and what is out. "Add an account" tells how to connect a missing one.
+- **Right click on a channel** in the top row: open it, open a chat (in FrameCrew Desktop), go to its YouTube or Instagram side, close it or remove it. A closed one only leaves the row; it comes back when it waits for you or starts a new job.
+- **Logos of the platforms:** the list of channels shows where each one publishes: YouTube and Instagram open their tab with a click, and fifteen more, from TikTok and Facebook to LinkedIn and Twitch, are shown when `profile.md` names them under "Platforms".
 - **Channel names:** a note in brackets that was cut off in `profile.md` is no longer shown as part of the name.
 
 ## 1.41.1

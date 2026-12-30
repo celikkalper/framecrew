@@ -78,11 +78,21 @@ test('a channel with running work stays; finished jobs leave the screen with it'
   assert.equal((await ask('POST', `${encodeURIComponent('../..')}/remove`))[0], 404);
 });
 
+test('the platforms of a channel come from its files and its profile; remarks in brackets do not count', () => {
+  const name = (line) => `Channel name: A\n- **Platformlar:** ${line}`;
+  const { root } = make({
+    'workspace/channels/a/profile.md': name('YouTube, YouTube Shorts *(Instagram Reels ve TikTok ileride)*'), 'workspace/channels/b/profile.md': name('TikTok, Facebook, X, LinkedIn'),
+    'workspace/channels/c/profile.md': 'Channel name: C\nPlatforms: Instagram', 'workspace/channels/d/videos/tiktok/one/script.md': 'x', 'workspace/channels/e/profile.md': name('YouTube (uzun; bkz.'),
+  });
+  assert.deepEqual(listChannels(root).map(({ slug, platforms }) => [slug, ...platforms]).sort(), [['a', 'youtube'], ['b', 'tiktok', 'facebook', 'x', 'linkedin'], ['c', 'instagram'], ['d', 'youtube', 'tiktok'], ['e', 'youtube']]);
+  assert.deepEqual(listChannels(root).find(({ slug }) => slug === 'c').instagram, { username: null, posts: 0 });
+});
+
 test('Instagram and YouTube are told apart', () => {
   const { root } = make({
     ...bread, 'workspace/channels/bread/instagram/account.json': { username: 'breadlab' }, 'workspace/channels/bread/instagram/posts/keep/text.md': 'x',
     'workspace/channels/only/instagram/profile.md': 'x', 'workspace/channels/plain/profile.md': 'x',
   });
   assert.deepEqual(listChannels(root).map(({ slug, videoCount, videos, instagram, youtube }) => [slug, videoCount, videos.length, instagram, youtube]),
-    [['bread', 1, 1, { username: 'breadlab' }, true], ['only', 0, 0, { username: null }, false], ['plain', 0, 0, null, true]]);
+    [['bread', 1, 1, { username: 'breadlab', posts: 1 }, true], ['only', 0, 0, { username: null, posts: 0 }, false], ['plain', 0, 0, null, true]]);
 });

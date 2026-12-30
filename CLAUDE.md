@@ -172,7 +172,7 @@ Channels the user removed on the screen wait in `workspace/removed-channels/`. T
 
 | File | Contents | Read by |
 | --- | --- | --- |
-| `profile.md` | Channel name, niche, audience, video language, tone, format, links, **Platforms** (YouTube, YouTube Shorts, Instagram, TikTok) | Everyone |
+| `profile.md` | Channel name, niche, audience, video language, tone, format, links, **Platforms** (YouTube, YouTube Shorts, Instagram, TikTok, …; the screen shows a logo for each one named here, so keep later plans in brackets) | Everyone |
 | `style.md` | Visual style, thumbnail rules, colours, voice (provider, voice id) and speed | Production, design |
 | `palette.json` | The chosen colours and what each is for (`npm run palette`). A video folder may have its own, which wins for that video | Production, design |
 | `look.json` | Optional: the channel's fixed look for every video (fonts, colours, transition, motion, captions, intro, music level, reference pictures; `setup/guides/style-kit.md`). A video folder may have its own, which wins field by field | Visual director, sound designer, editor, quality checker, cover designer, render |

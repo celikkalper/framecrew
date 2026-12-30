@@ -51,8 +51,10 @@ export function sampleChannels(): Channel[] {
   const { channels, items } = sampleCalendar();
   return channels.map(({ slug, name, logo, connected }) => {
     const own = items.filter((item) => item.channel === slug && item.video);
+    const posts = own.filter((item) => item.kind === 'instagram').length;
     const videos = own.filter((item) => item.kind !== 'instagram').map((item) => ({ slug: item.video!, title: item.title, status: states[item.status] ?? 'uploaded' }));
-    return { slug, name, logo, connected, videoCount: videos.length, videos, youtube: true, instagram: own.some((item) => item.kind === 'instagram') ? { username: null } : null };
+    return { slug, name, logo, connected, videoCount: videos.length, videos, youtube: true, instagram: posts ? { username: null, posts } : null,
+      platforms: ['youtube', ...(posts ? ['instagram' as const] : []), ...(own.some((item) => item.kind === 'tiktok') ? ['tiktok' as const] : [])] };
   });
 }
 

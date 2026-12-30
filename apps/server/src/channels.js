@@ -26,12 +26,25 @@ function video({ dir, name, kind }) {
   return { slug: name, title: typeof title === 'string' && title ? title.slice(0, 120) : words(path.basename(dir)), status, kind, changedAt: Math.round(statSync(dir).mtimeMs) };
 }
 
+/** Where a channel may publish; the screen has a logo for each. */
+const platformNames = {
+  youtube: /youtube/i, instagram: /instagram/i, tiktok: /tik ?tok/i, facebook: /facebook/i, x: /\bX\b|twitter/, threads: /\bthreads\b/i, linkedin: /linked ?in/i, pinterest: /pinterest/i, snapchat: /snapchat/i,
+  twitch: /twitch/i, kick: /\bkick\b/i, reddit: /reddit/i, telegram: /telegram/i, whatsapp: /whats ?app/i, discord: /discord/i, bluesky: /blue ?sky/i, spotify: /spotify/i,
+};
+/** The ones profile.md names under "Platforms". What stands in brackets is a remark, often about later plans. */
+function namedPlatforms(dir) {
+  const line = readText(path.join(dir, 'profile.md')).match(/^[\s>*#|-]*(?:platforms?|platform(?:lar)?)[\s*|]*[:|]([^\n]+)/imu)?.[1].replace(/\([^)]*\)?/g, '') ?? '';
+  return new Set(Object.keys(platformNames).filter((id) => platformNames[id].test(line)));
+}
+
 /** The Instagram profile of a channel, or null when it has none yet. */
-function instagram(dir, videos) {
+function instagram(dir, videos, named) {
   const profile = existsSync(path.join(dir, 'instagram', 'profile.md'));
   const { username } = readJson(path.join(dir, 'instagram', 'account.json'));
-  if (!profile && !username && !videos.some((item) => item.kind === 'instagram')) return null;
-  return { username: typeof username === 'string' ? username.slice(0, 60) : null };
+  const posts = videos.filter((item) => item.kind === 'instagram').length;
+  // One that is being set up on its own has only its name so far.
+  if (!profile && !username && !posts && !(named.has('instagram') && !named.has('youtube'))) return null;
+  return { username: typeof username === 'string' ? username.slice(0, 60) : null, posts };
 }
 
 /** Every channel folder of this office, for the screen. */
@@ -40,14 +53,17 @@ export function listChannels(root = channelsDir) {
     const dir = path.join(root, slug);
     const all = videoFolders(dir).map(video).sort((a, b) => b.changedAt - a.changedAt);
     const videos = all.filter((item) => item.kind !== 'instagram');
-    const profile = instagram(dir, all);
+    const named = namedPlatforms(dir);
+    const profile = instagram(dir, all, named);
     const connected = existsSync(path.join(dir, 'youtube.json'));
+    // A profile that lives on Instagram alone has no YouTube side.
+    const youtube = connected || videos.length > 0 || (named.size ? named.has('youtube') : !profile);
+    const has = { youtube, instagram: profile !== null, tiktok: named.has('tiktok') || all.some((item) => item.kind === 'tiktok') };
     return {
       slug, name: channelName(dir),
       logo: existsSync(path.join(dir, 'brand', 'logo.png')) ? `${slug}/brand/logo.png` : null,
-      connected, videoCount: videos.length, instagram: profile,
-      // A profile that lives on Instagram alone has no YouTube side.
-      youtube: connected || videos.length > 0 || !profile,
+      connected, videoCount: videos.length, instagram: profile, youtube,
+      platforms: Object.keys(platformNames).filter((id) => has[id] || named.has(id)),
       videos: videos.slice(0, 6).map(({ changedAt: _changedAt, kind: _kind, ...rest }) => rest),
     };
   }).sort((a, b) => a.name.localeCompare(b.name));

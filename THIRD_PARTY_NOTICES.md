@@ -162,3 +162,9 @@ WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
 ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
+
+## Simple Icons
+
+https://github.com/simple-icons/simple-icons
+
+The logos of the platforms in `apps/web/src/ui/PlatformLogo.tsx` are from Simple Icons, released under CC0 1.0. The marks belong to their owners; showing them does not mean that they endorse FrameCrew.
