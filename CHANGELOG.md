@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 1.47.1
 
 - **The calendar shows all of the channel's YouTube videos that have a date,** also those uploaded without the office and those whose folder was removed. Such a day no longer counts as free.
 - **One video, one entry:** a video folder whose name differs from the title is recognised by its `publish.md` or `script.md`, instead of standing in the calendar a second time as "in production".
