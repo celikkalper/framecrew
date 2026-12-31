@@ -9,7 +9,8 @@
 //   <video>/marked.json                 what the user said about a video the office did not upload: { "status": "scheduled"|"published", "url"?, "markedAt" };
 //                                       an idea without a folder has the same as "mark" in planned.json
 //   <post>/post.json, output/01.jpg     an Instagram or TikTok post drawn by the office (npm run post); `format` says carousel, image, story or reel
-//   <channel>/youtube-videos.json       the channel's newest uploads, also those made outside the office (youtubeStatus.js)
+//   <channel>/youtube-videos.json       the channel's newest uploads, also those made outside the office (youtubeStatus.js); one that has
+//                                       no folder here (made elsewhere, or its folder was removed) stands in the calendar by itself
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { channelName, channelsDir } from './channels.js';
@@ -47,12 +48,34 @@ function markedState(mark, wanted, now) {
 const plainTitle = (title) => title.normalize('NFKC').replace(/#[\p{L}\p{N}_]+/gu, ' ').toLocaleLowerCase('en').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const videoIdOf = (url) => /(?:youtu\.be\/|[?&]v=|\/shorts\/|\/video\/|\/live\/)([\w-]{11})/.exec(url ?? '')?.[1] ?? null;
 
+/** The first lines of what was written about a video. Its folder may be named quite differently from its title. */
+function notesOf(dir) {
+  return ['publish.md', 'script.md'].flatMap((name) => {
+    try { return readFileSync(path.join(dir, name), 'utf8').split(/\r?\n/, 40).map((line) => ` ${plainTitle(line)} `); } catch { return []; }
+  });
+}
+/** The one title that stands in the notes; none when several do, for then nobody knows which is meant. Short titles are too easily met by chance. */
+function named(notes, list) {
+  const found = list.filter(({ title }) => { const plain = plainTitle(title); return plain.length >= 20 && notes.some((line) => line.includes(` ${plain} `)); });
+  return found.length === 1 ? found[0] : null;
+}
+
 /** Finds videos that were uploaded outside the office among the channel's uploads, by link or else by title; each is given out once. */
 function uploadFinder(dir) {
   const uploads = readJson(path.join(dir, 'youtube-videos.json'));
-  const free = new Map((Array.isArray(uploads?.videos) ? uploads.videos : []).filter((video) => typeof video?.videoId === 'string' && typeof video.title === 'string').map((video) => [video.videoId, video]));
+  const checkedAt = uploads?.checkedAt ?? null;
+  const all = new Map((Array.isArray(uploads?.videos) ? uploads.videos : []).filter((video) => typeof video?.videoId === 'string' && typeof video.title === 'string').map((video) => [video.videoId, { ...video, checkedAt }]));
+  const free = new Map(all);
   return {
     take: (id) => free.delete(id),
+    listed: (id) => all.get(id) ?? null,
+    left: () => [...free.values()],
+    findNamed({ notes, kind }) {
+      if (['instagram', 'tiktok'].includes(kind)) return null;
+      const found = named(notes, [...free.values()].filter((video) => Boolean(video.short) === (kind === 'shorts')));
+      if (found) free.delete(found.videoId);
+      return found;
+    },
     find({ title, kind, url }) {
       if (['instagram', 'tiktok'].includes(kind)) return null;
       const wanted = plainTitle(title);
@@ -60,7 +83,7 @@ function uploadFinder(dir) {
       const found = free.get(videoIdOf(url)) ?? (same.length > 1 ? same.find((video) => video.short === (kind === 'shorts')) : same[0]);
       if (!found) return null;
       free.delete(found.videoId);
-      return { ...found, checkedAt: uploads.checkedAt ?? null };
+      return found;
     },
   };
 }
@@ -99,18 +122,20 @@ export function videoState({ publish, upload, youtube, posted, mark, rendered, s
   return { status: (publish && !undrawn) || rendered ? 'ready' : scripted ? 'production' : 'idea', at: wanted };
 }
 
-function readVideo(slug, { dir, name, kind }, now, uploads) {
+const titleOf = (publish) => (typeof publish?.title === 'string' && publish.title.trim()) || null;
+
+function readVideo(slug, { dir, name, kind, elsewhere, guessed }, now, uploads) {
   const file = (...parts) => path.join(dir, ...parts);
   const publish = readJson(file('publish.json'));
   const own = readJson(file('upload.json'));
   const mark = readMark(readJson(file('marked.json')));
   const posted = readJson(file('posted.json'));
   const auto = kind === 'instagram' && !posted ? readJson(file('autopost.json')) : null;
-  const title = (typeof publish?.title === 'string' && publish.title.trim()) || words(path.basename(name));
-  // Uploaded by hand: YouTube's list of the channel knows it.
-  const elsewhere = own ? null : uploads.find({ title, kind, url: mark?.url });
+  const title = titleOf(publish) || (guessed && elsewhere.title) || words(path.basename(name));
   const upload = own ?? (elsewhere ? { videoId: elsewhere.videoId, ...linksOf(elsewhere.videoId) } : null);
-  const youtube = own ? readJson(file('youtube-status.json')) : elsewhere;
+  const answer = own ? readJson(file('youtube-status.json')) : elsewhere;
+  // "Not found" cannot be true of a video that stands in YouTube's own list of the channel.
+  const youtube = (answer?.missing && uploads.listed(own?.videoId)) || answer;
   const seen = Boolean(upload && youtube && youtube.videoId === upload.videoId);
   const drawn = existsSync(file('output', '01.jpg'));
   const post = readJson(file('post.json'));
@@ -123,7 +148,7 @@ function readVideo(slug, { dir, name, kind }, now, uploads) {
   const cover = [publish?.thumbnail, 'covers/cover-1.png', 'output/01.jpg'].find((item) => typeof item === 'string' && !item.includes('..') && existsSync(file(item)));
   return {
     id: `${slug}/${name}`, channel: slug, video: name, title: title.slice(0, 160),
-    ...state, ...(auto && !mark ? { auto: true, ...(auto.problem ? { reason: String(auto.problem).slice(0, 60) } : {}) } : {}),
+    ...state, ...(guessed ? { guessed: true } : {}), ...(auto && !mark ? { auto: true, ...(auto.problem ? { reason: String(auto.problem).slice(0, 60) } : {}) } : {}),
     kind, ...(format ? { format } : {}), short: kind !== 'long', seen, marked: !seen && !posted && mark ? mark.status : null,
     url: upload?.url ?? posted?.url ?? mark?.url ?? null, studio: upload?.studio ?? null,
     cover: cover ? `${slug}/${videoPath(name)}/${cover}` : null,
@@ -131,25 +156,40 @@ function readVideo(slug, { dir, name, kind }, now, uploads) {
   };
 }
 
-function readChannel(root, slug, { now, days, zone }) {
+function readChannel(root, slug, { now, days, zone, signedIn }) {
   const dir = path.join(root, slug);
   const schedule = readSchedule(dir);
-  const channel = { slug, name: channelName(dir), logo: existsSync(path.join(dir, 'brand', 'logo.png')) ? `${slug}/brand/logo.png` : null, connected: existsSync(path.join(dir, 'youtube.json')), schedule };
+  const channel = { slug, name: channelName(dir), logo: existsSync(path.join(dir, 'brand', 'logo.png')) ? `${slug}/brand/logo.png` : null, connected: signedIn ? signedIn.has(slug) : existsSync(path.join(dir, 'youtube.json')), schedule };
+  // The sign-in does not travel with the folder: on another computer the channel was connected once and is not now.
+  if (!channel.connected && existsSync(path.join(dir, 'youtube.json'))) channel.reconnect = true;
   const uploads = uploadFinder(dir);
   const folders = videoFolders(dir);
   for (const video of folders) uploads.take(readJson(path.join(video.dir, 'upload.json'))?.videoId);
+  // Uploaded by hand: YouTube's list of the channel knows it. Clear cases first, then the folders whose title only stands in their notes.
+  const open = folders.filter((video) => !readJson(path.join(video.dir, 'upload.json'))).map((video) => ({ video, title: titleOf(readJson(path.join(video.dir, 'publish.json'))) }));
+  for (const { video, title } of open) video.elsewhere = uploads.find({ title: title ?? words(path.basename(video.name)), kind: video.kind, url: readMark(readJson(path.join(video.dir, 'marked.json')))?.url });
+  const notes = new Map();
+  for (const { video, title } of open) {
+    if (video.elsewhere || title) continue;
+    notes.set(video.name, notesOf(video.dir));
+    video.elsewhere = uploads.findNamed({ notes: notes.get(video.name), kind: video.kind });
+    video.guessed = Boolean(video.elsewhere);
+  }
   const items = folders.map((video) => readVideo(slug, video, now, uploads));
   // A profile that lives on Instagram or TikTok alone needs no weekly rhythm for long videos.
   if (socialFolders.some((social) => existsSync(path.join(dir, social, 'profile.md'))) && !channel.connected && !items.some((item) => item.kind === 'long')) channel.socialOnly = true;
-  for (const plan of readPlanned(dir).valid) {
+  const plans = readPlanned(dir).valid;
+  const inNotes = (item, plan) => (notes.has(item.video) && !item.guessed && item.kind === plan.kind && named(notes.get(item.video), plans.filter(({ kind }) => kind === plan.kind)) === plan);
+  for (const plan of plans) {
     // Instagram and TikTok may have days and a time of their own.
     const rhythm = (socialFolders.includes(plan.kind) && readSchedule(path.join(dir, plan.kind))) || schedule;
     const [year, month, day] = plan.date.split('-').map(Number);
     const [hour, minute] = (plan.time ?? rhythm?.time ?? '12:00').split(':').map(Number);
     const at = zonedInstant(year, month, day, hour, minute, rhythm?.timezone ?? zone).toISOString();
-    const made = plan.video ? findVideo(items.filter((item) => item.video).map((item) => ({ name: item.video, item })), plan.video)?.item : items.find((item) => sameTitle(item.title, plan.title) && (plan.kind === 'long' || item.kind === plan.kind));
+    const made = plan.video ? findVideo(items.filter((item) => item.video).map((item) => ({ name: item.video, item })), plan.video)?.item : items.find((item) => sameTitle(item.title, plan.title) && (plan.kind === 'long' || item.kind === plan.kind)) ?? items.find((item) => item.video && inNotes(item, plan));
     // The video exists: its own time counts, the plan only fills the gap.
     if (made) {
+      if (inNotes(made, plan)) made.title = plan.title;
       if (plan.mark && !made.marked && ['idea', 'production', 'ready'].includes(made.status)) Object.assign(made, markedState(plan.mark, made.at ?? at, now), { marked: plan.mark.status, url: made.url ?? plan.mark.url });
       if (!made.at && !['uploaded', 'missing'].includes(made.status)) Object.assign(made, { at, tentative: true });
       continue;
@@ -157,6 +197,12 @@ function readChannel(root, slug, { now, days, zone }) {
     const found = uploads.find({ title: plan.title, kind: plan.kind, url: plan.mark?.url });
     const state = found ? videoState({ upload: found, youtube: found, publish: { publishAt: at } }, now) : plan.mark ? markedState(plan.mark, at, now) : { status: 'idea', at, tentative: true };
     items.push({ id: `${slug}/plan/${plan.date}/${plan.title}`, channel: slug, video: null, title: plan.title, ...state, kind: plan.kind, short: plan.kind !== 'long', seen: Boolean(found), marked: !found && plan.mark ? plan.mark.status : null, url: plan.mark?.url ?? null, studio: null, ...(found ? linksOf(found.videoId) : {}), cover: null, views: Number.isFinite(found?.views) ? found.views : null, checkedAt: found?.checkedAt ?? null });
+  }
+  for (const video of uploads.left()) {
+    const state = videoState({ upload: video, youtube: video }, now);
+    // A private one without a date says nothing about a day.
+    if (!state.at) continue;
+    items.push({ id: `${slug}/youtube/${video.videoId}`, channel: slug, video: null, title: video.title.slice(0, 160), ...state, kind: video.short ? 'shorts' : 'long', short: Boolean(video.short), seen: true, marked: null, ...linksOf(video.videoId), cover: null, views: Number.isFinite(video.views) ? video.views : null, checkedAt: video.checkedAt });
   }
   const long = items.filter((item) => item.at && !item.short);
   const slots = !schedule ? [] : nextSlots(schedule, { from: new Date(now), count: days, taken: long.map((item) => item.at) }).slots
@@ -181,6 +227,7 @@ export function attention(channels, items, slots, now) {
     own.forEach((item, index) => { const next = own[index + 1]; if (next && time(next) - time(item) < 12 * HOUR) add('clash', item, { other: next.title }); });
   }
   for (const item of items) if (!item.at && ['ready', 'uploaded'].includes(item.status)) add('noDate', item);
+  for (const channel of channels) if (channel.reconnect) add('reconnect', { slug: channel.slug });
   for (const channel of channels) {
     const count = items.filter((item) => item.channel === channel.slug && item.status === 'unconfirmed').length;
     if (count) add('unconfirmed', { slug: channel.slug }, { count, connected: channel.connected });
@@ -193,8 +240,9 @@ export function attention(channels, items, slots, now) {
   return list;
 }
 
-export function readCalendar(root = channelsDir, { now = Date.now(), days = 60, zone = Intl.DateTimeFormat().resolvedOptions().timeZone } = {}) {
-  const all = folders(root).map((slug) => readChannel(root, slug, { now, days, zone }));
+/** `signedIn`: the channels whose YouTube sign-in is on this computer; without it the channel folder's own word counts. */
+export function readCalendar(root = channelsDir, { now = Date.now(), days = 60, zone = Intl.DateTimeFormat().resolvedOptions().timeZone, signedIn = null } = {}) {
+  const all = folders(root).map((slug) => readChannel(root, slug, { now, days, zone, signedIn }));
   const channels = all.map(({ channel }) => channel).sort((a, b) => a.name.localeCompare(b.name));
   const items = all.flatMap((entry) => entry.items).sort((a, b) => String(a.at ?? 'z').localeCompare(String(b.at ?? 'z')));
   const slots = all.flatMap((entry) => entry.slots).sort((a, b) => a.at.localeCompare(b.at));

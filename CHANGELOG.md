@@ -2,6 +2,14 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- **The calendar shows all of the channel's YouTube videos that have a date,** also those uploaded without the office and those whose folder was removed. Such a day no longer counts as free.
+- **One video, one entry:** a video folder whose name differs from the title is recognised by its `publish.md` or `script.md`, instead of standing in the calendar a second time as "in production".
+- **On another computer** the calendar says which channels have to be connected to YouTube again; the sign-in does not travel with the channel folder.
+- **Fixed:** an empty answer from YouTube marked all videos of a channel as "not found". What was known now stays, and videos marked that way before are shown correctly again.
+- **Fixed:** Shorts that had moved into the folder of their long video could come back from the Obsidian vault as extra ideas.
+
 ## 1.47.0
 
 - **Research for Instagram and TikTok:** a new agent, the social media researcher, looks at the niche and its audience, similar accounts and current trends, and proposes post ideas with evidence. `Instagram niche research` and `TikTok niche research` do all of it, `Instagram trends` and `TikTok trends` are the quick look. Setting up a profile offers it first. It reads public pages only, never signs in, and leaves YouTube's agents and files alone.

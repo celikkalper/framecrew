@@ -9,7 +9,8 @@ import { finalVideo } from './finalVideo.js';
 export function removeDrafts(root = channelsDir, now = Date.now()) {
   let freed = 0;
   for (const item of readCalendar(root, { now }).items) {
-    if (!item.video || item.status !== 'published') continue;
+    // Recognised by its notes alone is not sure enough to remove anything.
+    if (!item.video || item.status !== 'published' || item.guessed) continue;
     const dir = path.join(root, item.channel, videoPath(item.video));
     const draft = path.join(dir, 'output', 'video-draft.mp4');
     if (!existsSync(draft) || !finalVideo(dir)) continue;

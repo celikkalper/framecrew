@@ -62,10 +62,11 @@ const mayPassAlone = ({ kind, stageId }) => (kind === 'idea' && stageId === 'ide
 const text = (value, limit) => (typeof value === 'string' ? value.slice(0, limit) : '');
 
 /** Office server reachable only from this computer. Requests from other sites through the browser are refused. */
-export function createOfficeServer(source, { configFile = defaultConfigFile, agentSettingsFile = defaultAgentSettingsFile, agentsRoot = projectRoot, channelsRoot = channelsDir, promptsDir, versions = createVersionStore(), news = () => ({}), refresh = refreshAll, collect = collectEverything, phone = null, vaultRoot = projectRoot, syncVault = () => {}, ai33 = { keyState, openKeyPage } } = {}) {
+export function createOfficeServer(source, { configFile = defaultConfigFile, agentSettingsFile = defaultAgentSettingsFile, agentsRoot = projectRoot, channelsRoot = channelsDir, promptsDir, versions = createVersionStore(), news = () => ({}), refresh = refreshAll, signedIn = () => null, collect = collectEverything, phone = null, vaultRoot = projectRoot, syncVault = () => {}, ai33 = { keyState, openKeyPage } } = {}) {
   // A single store (tests) becomes the lobby of a hub that is not written to disk.
   const hub = source instanceof OfficeHub ? source : new OfficeHub({ lobby: source });
   const prompts = createPromptLibrary({ dir: promptsDir, configFile });
+  const calendarNow = () => readCalendar(channelsRoot, { signedIn: signedIn() });
   const withPhone = (calendar) => (phone ? { ...calendar, phone: phone.status() } : calendar);
   /** Who is calling: the office tools send these with every request. */
   const caller = (request, jobId) => {
@@ -162,17 +163,17 @@ export function createOfficeServer(source, { configFile = defaultConfigFile, age
         sendPlace();
         return send(response, 200, done, origin);
       }
-      if (request.method === 'GET' && url.pathname === '/calendar') return send(response, 200, withPhone(readCalendar(channelsRoot)), origin);
+      if (request.method === 'GET' && url.pathname === '/calendar') return send(response, 200, withPhone(calendarNow()), origin);
       if (request.method === 'POST' && url.pathname === '/calendar/refresh') {
         // Two screens asking at once share one question to YouTube.
         refreshing ??= refresh({ root: channelsRoot }).finally(() => { refreshing = null; });
         const results = await refreshing;
-        return send(response, 200, { results, calendar: withPhone(readCalendar(channelsRoot)) }, origin);
+        return send(response, 200, { results, calendar: withPhone(calendarNow()) }, origin);
       }
       if (request.method === 'POST' && url.pathname === '/calendar/mark') {
         const { id, status, url: link } = await readJson(request);
         const done = markVideo(channelsRoot, String(id ?? ''), { status: status ?? null, url: typeof link === 'string' ? link.trim() : null });
-        return done ? send(response, 200, withPhone(readCalendar(channelsRoot)), origin) : send(response, 400, { error: 'This video cannot be marked' }, origin);
+        return done ? send(response, 200, withPhone(calendarNow()), origin) : send(response, 400, { error: 'This video cannot be marked' }, origin);
       }
       if (request.method === 'GET' && url.pathname === '/statistics') return send(response, 200, statistics(), origin);
       if (request.method === 'POST' && url.pathname === '/statistics/refresh') {

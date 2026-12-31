@@ -128,13 +128,13 @@ if (command === 'connect') {
   }
 } else if (command === 'refresh') {
   const results = target ? [await refreshChannel(path.basename(needChannel(target)))] : await refreshAll();
-  const reasons = { notConnected: msg('YouTube bağlı değil', 'YouTube is not connected'), otherChannel: msg('bağlantı başka bir kanala ait', 'the connection belongs to another channel') };
+  const reasons = { notConnected: msg('YouTube bağlı değil', 'YouTube is not connected'), otherChannel: msg('bağlantı başka bir kanala ait', 'the connection belongs to another channel'), noAnswer: msg('YouTube boş cevap verdi, bilinenler olduğu gibi kaldı', 'YouTube gave an empty answer, what was known stays') };
   for (const { channel, checked, error } of results) console.log(`${channel}: ${error ? reasons[error] ?? error : msg(`${checked} video kontrol edildi`, `${checked} videos checked`)}`);
   if (results.some((item) => item.error)) process.exitCode = 1;
 } else if (command === 'statistics') {
   const results = target ? [await collectChannel(path.basename(needChannel(target)))] : await collectAll();
   const why = {
-    notConnected: msg('YouTube bağlı değil', 'YouTube is not connected'), otherChannel: msg('bağlantı başka bir kanala ait', 'the connection belongs to another channel'),
+    notConnected: msg('YouTube bağlı değil', 'YouTube is not connected'), otherChannel: msg('bağlantı başka bir kanala ait', 'the connection belongs to another channel'), noAnswer: msg('YouTube boş cevap verdi, bilinenler olduğu gibi kaldı', 'YouTube gave an empty answer, what was known stays'),
     noPermission: msg('izlenme süresi için kanalı yeniden bağla', 'connect the channel again for watch time'), apiOff: msg('Google Cloud projende "YouTube Analytics API"yi aç', 'enable "YouTube Analytics API" in your Google Cloud project'),
   };
   if (!results.length) console.log(msg('Hiçbir kanal için YouTube bağlantısı yok.', 'No channel has a YouTube connection yet.'));

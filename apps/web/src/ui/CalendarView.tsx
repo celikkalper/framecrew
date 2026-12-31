@@ -129,7 +129,7 @@ export function CalendarView({ version, jobs, source = officeSource, onOpen }: {
     setMessage([]);
     source.refresh().then(({ results, calendar }) => {
       setData(calendar);
-      const problems = results.filter((item) => item.error).map((item) => `${nameOf(item.channel)}: ${item.error === 'notConnected' ? s.notConnected : item.error === 'otherChannel' ? s.otherChannel : item.error}`);
+      const problems = results.filter((item) => item.error).map((item) => `${nameOf(item.channel)}: ${item.error === 'notConnected' ? s.notConnected : item.error === 'otherChannel' ? s.otherChannel : item.error === 'noAnswer' ? s.noAnswer : item.error}`);
       setMessage([s.checked(results.reduce((sum, item) => sum + (item.checked ?? 0), 0)), ...problems]);
     }).catch(() => setMessage([s.loadFailed])).finally(() => setAsking(false));
   };
@@ -258,6 +258,7 @@ export function CalendarView({ version, jobs, source = officeSource, onOpen }: {
                     return <li key={`${notice.channel}-${notice.id ?? notice.at ?? ''}`} style={colour[notice.channel]}>{item ? <button type="button" className="flex gap-2 text-left hover:underline" title={nameOf(notice.channel)} onClick={() => setOpen(item)}>{inside}</button> : <span className="flex gap-2">{inside}</span>}</li>;
                   })}
                 </ul>
+                {kind === 'reconnect' && <Hint className="mt-1">{s.reconnectHelp}</Hint>}
                 {kind === 'noRhythm' && <Hint className="mt-1">{s.rhythmHelp}</Hint>}
                 {kind === 'unconfirmed' && notices.some((notice) => notice.connected) && <Hint className="mt-1">{s.confirmHelp}</Hint>}
               </li>
@@ -277,7 +278,7 @@ export function CalendarView({ version, jobs, source = officeSource, onOpen }: {
             </div>
           </Card>
         )}
-        {data.channels.length > 0 && !data.items.some((item) => !item.video) && <Card className={box}><Hint className="mt-0">{s.fillHelp}</Hint></Card>}
+        {data.channels.length > 0 && !data.items.some((item) => item.id.startsWith(`${item.channel}/plan/`)) && <Card className={box}><Hint className="mt-0">{s.fillHelp}</Hint></Card>}
       </div>
       {open && <Detail item={open} style={colour[open.channel]} connected={data.channels.find((channel) => channel.slug === open.channel)?.connected ?? false} onMark={(status, url) => source.mark(open.id, status, url).then((next) => { setData(next); setOpen(null); })} name={nameOf(open.channel)} job={jobs.find((job) => !job.office.jobFinished && open.video && job.info.folder?.endsWith(`${open.channel}/${open.video.startsWith('instagram/posts/') ? '' : 'videos/'}${open.video}`))?.info.id ?? null} onOpen={onOpen} onClose={() => setOpen(null)} />}
     </main>

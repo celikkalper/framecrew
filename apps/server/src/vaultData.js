@@ -4,7 +4,7 @@
 //   <channel>/...json    a copy of the files the calendar and the videos are made of, so a lost office folder can be filled again.
 // The office's file always counts: a copy changed in the vault changes nothing here. Connections and what is waiting to be posted stay out.
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { readCalendar } from './calendar.js';
 import { isPost, videoFolders } from './videoFolders.js';
@@ -21,6 +21,32 @@ function dataFiles(base) {
     const channel = path.join(base, name);
     return [...channelFiles.map((file) => path.join(channel, file)), ...videoFolders(channel).flatMap(({ dir }) => videoFiles.map((file) => path.join(dir, file)))];
   }).filter((file) => existsSync(file)).map((file) => path.relative(base, file).split(path.sep).join('/'));
+}
+
+/**
+ * A Short that moved into the folder of its long video may have left a second copy in the vault, which would come back as an idea of its own.
+ * Files that also lie, letter for letter, in its new place are removed; anything that differs stays.
+ */
+export function removeMovedCopies(projectDir, vaultDir) {
+  if (!existsSync(vaultDir)) return [];
+  const removed = [];
+  const clear = (old, target) => {
+    for (const entry of readdirSync(old, { withFileTypes: true })) {
+      const [from, to] = [path.join(old, entry.name), path.join(target, entry.name)];
+      if (entry.isDirectory()) clear(from, to);
+      else if (existsSync(to) && statSync(to).isFile() && hashOf(from) === hashOf(to)) { rmSync(from); removed.push(path.relative(vaultDir, from).split(path.sep).join('/')); }
+    }
+    if (!readdirSync(old).length) rmdirSync(old);
+  };
+  for (const { name: slug } of readdirSync(vaultDir, { withFileTypes: true }).filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))) {
+    const videos = path.join(vaultDir, slug, 'videos');
+    if (!existsSync(videos)) continue;
+    const moved = new Map(videoFolders(path.join(vaultDir, slug)).filter(({ name }) => name.includes('/') && !isPost(name)).map(({ name, dir }) => [path.posix.basename(name), dir]));
+    for (const { name } of readdirSync(videos, { withFileTypes: true }).filter((entry) => entry.isDirectory())) {
+      if (moved.has(name) && !existsSync(path.join(projectDir, slug, 'videos', name))) clear(path.join(videos, name), moved.get(name));
+    }
+  }
+  return removed;
 }
 
 /** Copies the data files to the vault, and back only where the office never had them (a new or emptied folder). `state` is the one of the notes. */

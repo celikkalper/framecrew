@@ -214,3 +214,51 @@ test('the mark command and the screen write the same mark, and moving the date k
   server.closeAllConnections();
   server.close();
 });
+
+const listed = (videos) => ({ checkedAt: '2026-12-24T12:00:00Z', videos });
+
+test('uploads without a folder stand in the calendar and take their publish day', () => {
+  const calendar = read(office({
+    'margin/profile.md': 'x', 'margin/schedule.json': { days: ['sat'], time: '19:30', timezone: 'Europe/Istanbul' },
+    'margin/youtube-videos.json': listed([
+      { videoId: 'nextsaturda', privacy: 'private', publishAt: '2026-12-26T16:30:00Z', title: 'Hotel breakfast', short: false },
+      { videoId: 'lastsaturda', privacy: 'public', publishedAt: '2026-12-19T16:30:25Z', title: 'Timeshare', short: false, views: 3 },
+      { videoId: 'privatetest', privacy: 'private', title: 'A test', short: false },
+    ]),
+  }));
+  assert.deepEqual(calendar.items.map((item) => [item.id, item.status, item.seen]), [['margin/youtube/lastsaturda', 'published', true], ['margin/youtube/nextsaturda', 'scheduled', true]]);
+  assert.equal(calendar.slots[0].at, '2027-01-02T16:30:00.000Z');
+});
+
+test('a folder is recognised by the title in its notes, only when it is clear', () => {
+  const title = 'How Did Roman Soldiers Survive Freezing Marches?';
+  const video = { videoId: 'romansoldie', privacy: 'private', publishAt: '2026-12-31T18:00:00Z', title, short: false };
+  const files = { 'a/profile.md': 'x', 'a/videos/roman-soldiers/script.md': `# ${title}\n`, 'a/planned.json': [{ date: '2027-01-14', title }] };
+  const calendar = read(office({ ...files, 'a/youtube-videos.json': listed([video]) }));
+  assert.deepEqual(calendar.items.map((item) => [item.video, item.title, item.status, item.at, item.guessed]), [['roman-soldiers', title, 'scheduled', '2026-12-31T18:00:00.000Z', true]]);
+  const planned = read(office(files));
+  assert.deepEqual(planned.items.map((item) => [item.video, item.title, item.status, item.tentative]), [['roman-soldiers', title, 'production', true]]);
+  const other = { ...video, videoId: 'anothervide', title: 'How Did Fur Trappers Survive the Cold Alone?' };
+  const unclear = read(office({ 'a/profile.md': 'x', 'a/videos/notes/publish.md': `${title}\n${other.title}\n`, 'a/youtube-videos.json': listed([video, other]) }));
+  assert.equal(byId(unclear, 'a/notes').status, 'idea');
+  const short = read(office({ ...files, 'a/youtube-videos.json': listed([{ ...video, short: true }]) }));
+  assert.equal(byId(short, 'a/roman-soldiers').status, 'production');
+});
+
+test('an empty answer from YouTube is not taken for deleted videos', async () => {
+  const root = office({ 'a/videos/v/upload.json': uploaded, 'a/videos/v/youtube-status.json': { videoId: uploaded.videoId, privacy: 'public', publishedAt: '2026-12-21T09:00:00Z' } });
+  const before = readFileSync(path.join(root, 'a/videos/v/youtube-status.json'), 'utf8');
+  const answer = await refreshChannel('a', { root, connections: () => [{ slug: 'a', channelId: null }], tokenFor: async () => 't', fetchImpl: async () => new Response(JSON.stringify({ items: [] })) });
+  assert.deepEqual(answer, { channel: 'a', error: 'noAnswer' });
+  assert.equal(readFileSync(path.join(root, 'a/videos/v/youtube-status.json'), 'utf8'), before);
+  const healed = read(office({ 'a/videos/v/upload.json': uploaded, 'a/videos/v/youtube-status.json': { videoId: uploaded.videoId, missing: true }, 'a/youtube-videos.json': listed([{ videoId: uploaded.videoId, privacy: 'public', publishedAt: '2026-12-21T09:00:00Z', title: 'V', short: false }]) }));
+  assert.deepEqual(healed.items.map((item) => item.status), ['published']);
+});
+
+test('a channel that was connected on another computer asks to be connected again', () => {
+  const root = office({ 'a/youtube.json': { channelId: 'x' }, 'b/profile.md': 'x' });
+  const seen = (signedIn) => { const calendar = readCalendar(root, { now, signedIn }); return [calendar.channels.map((channel) => channel.connected), calendar.attention.filter((notice) => notice.kind === 'reconnect').map((notice) => notice.channel)]; };
+  assert.deepEqual(seen(new Set()), [[false, false], ['a']]);
+  assert.deepEqual(seen(new Set(['a'])), [[true, false], []]);
+  assert.deepEqual(seen(null), [[true, false], []]);
+});

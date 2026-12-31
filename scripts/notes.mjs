@@ -16,7 +16,7 @@ import { isOfficeNote, officeNotes, writeChannelNotes } from '../apps/server/src
 import { finalVideo } from '../apps/server/src/finalVideo.js';
 import { awayChannels } from '../apps/server/src/removedChannels.js';
 import { ruleFolder, syncRules } from '../apps/server/src/ruleNotes.js';
-import { calendarNote, isCalendarNote, syncData, writeCalendarNote } from '../apps/server/src/vaultData.js';
+import { removeMovedCopies, calendarNote, isCalendarNote, syncData, writeCalendarNote } from '../apps/server/src/vaultData.js';
 import { videoFolders } from '../apps/server/src/videoFolders.js';
 import { msg } from './lang.mjs';
 
@@ -139,6 +139,7 @@ export function syncOffice(officeRoot, obsidian, options = {}) {
   const stateFile = path.join(officeRoot, 'workspace', '.office', 'notes-sync.json');
   const before = readJson(stateFile, {});
   const away = awayChannels(channelsDir);
+  if (!options.dryRun) removeMovedCopies(channelsDir, target);
   const notes = syncNotes(channelsDir, target, before, { ...options, away });
   // A channel folder of that name (made before 1.30.0) keeps its place in the vault.
   const { language } = readJson(path.join(officeRoot, 'workspace', 'office.config.json'), {});

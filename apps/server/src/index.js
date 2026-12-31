@@ -17,6 +17,7 @@ import { createOfficeServer } from './server.js';
 import { createUpdateCheck } from './updates.js';
 import { createVersionStore } from './versions.js';
 import { collectEverything, collectStories, readEverything } from './instagramStatistics.js';
+import { listConnections } from './youtube.js';
 import { refreshAll } from './youtubeStatus.js';
 
 const { version } = JSON.parse(readFileSync(path.join(projectRoot, 'package.json'), 'utf8'));
@@ -105,7 +106,9 @@ async function tidyDisk() {
     if (freed > 1e6) console.log(`Disk space freed: ${(freed / 1e9).toFixed(1)} GB`);
   } catch (error) { console.error(`Old files were not cleaned: ${error.message}`); }
 }
-const server = createOfficeServer(hub, { versions, news: () => ({ newVersion: updates.newer(), notesToCompare, ruleProblems }), phone, syncVault });
+/** The channels that are signed in to YouTube on this computer; null when that cannot be read. */
+const signedIn = () => { try { return new Set(listConnections().map(({ slug }) => slug)); } catch { return null; } };
+const server = createOfficeServer(hub, { versions, news: () => ({ newVersion: updates.newer(), notesToCompare, ruleProblems }), phone, syncVault, signedIn });
 server.on('error', (error) => {
   if (error.code === 'EADDRINUSE') console.error(`The office server already seems to be running (port ${serverPort}).`);
   else console.error(error);

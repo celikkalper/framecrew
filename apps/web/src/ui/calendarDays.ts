@@ -37,7 +37,7 @@ export function entriesByDay(data: CalendarData, hidden: ReadonlySet<string>, of
 }
 
 const urgency: CalendarNotice['kind'][] = ['notPosted', 'soon', 'overdue', 'notPublic', 'missing'];
-const order: CalendarNotice['kind'][] = ['clash', 'unconfirmed', 'emptySlot', 'noRhythm'];
+const order: CalendarNotice['kind'][] = ['reconnect', 'clash', 'unconfirmed', 'emptySlot', 'noRhythm'];
 
 /** Videos that need an action now, one by one and the nearest first; the rest gathered so that a sentence
  * is not repeated for every channel. Videos without a date are not here: they have a list of their own. */

@@ -22,7 +22,7 @@ let problem = null;
 if (!ideas.length || !readPublished(dir)) problem = (await refreshChannel(slug, { root: base })).error ?? null;
 const published = readPublished(dir) ?? [];
 if (problem) {
-  const why = { notConnected: msg('YouTube bağlı değil', 'YouTube is not connected'), otherChannel: msg('bağlantı başka bir kanala ait', 'the connection belongs to another channel') };
+  const why = { notConnected: msg('YouTube bağlı değil', 'YouTube is not connected'), otherChannel: msg('bağlantı başka bir kanala ait', 'the connection belongs to another channel'), noAnswer: msg('YouTube boş cevap verdi, bilinenler olduğu gibi kaldı', 'YouTube gave an empty answer, what was known stays') };
   console.log(msg(`YouTube'dan yenilenemedi (${why[problem] ?? problem}).${published.length ? ' Eldeki liste kullanılıyor.' : ' Yalnızca bu ofiste yapılan videolar biliniyor; kanalda başka video varsa kullanıcıya sor.'}`,
     `Not refreshed from YouTube (${why[problem] ?? problem}).${published.length ? ' Using the list there is.' : ' Only videos made in this office are known; if the channel has others, ask the user.'}`));
 }

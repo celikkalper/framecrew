@@ -23,7 +23,7 @@ const statusOf = (item) => ({
 });
 const seconds = (duration) => { const part = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(duration ?? ''); return part ? [86400, 3600, 60, 1].reduce((sum, size, index) => sum + size * Number(part[index + 1] ?? 0), 0) : 0; };
 
-/** Returns { channel, checked } or { channel, error: 'notConnected' | 'otherChannel' | <message> }. */
+/** Returns { channel, checked } or { channel, error: 'notConnected' | 'otherChannel' | 'noAnswer' | <message> }. */
 export async function refreshChannel(slug, { root = channelsDir, fetchImpl = fetch, now = () => new Date(), connections = listConnections, tokenFor = (name) => accessToken({ slug: name, fetchImpl }), channelsOf = (token) => whoAmI({ token, fetchImpl }) } = {}) {
   const videos = uploadedVideos(path.join(root, slug));
   const connection = connections().find((item) => item.slug === slug);
@@ -56,6 +56,8 @@ export async function refreshChannel(slug, { root = channelsDir, fetchImpl = fet
     const wanted = [...new Set([...videos.map((video) => video.videoId), ...uploads])];
     const found = new Map();
     for (let start = 0; start < wanted.length; start += 50) for (const item of (await ask(`videos?part=status,snippet,statistics,contentDetails&maxResults=50&id=${wanted.slice(start, start + 50).join(',')}`)).items ?? []) found.set(item.id, item);
+    // Nothing at all came back although there are videos: an empty answer, not a channel whose videos are all gone. What is known stays.
+    if (videos.length && !found.size) return { channel: slug, error: 'noAnswer' };
     const checkedAt = now().toISOString();
     for (const { dir, videoId } of videos) {
       const item = found.get(videoId);

@@ -48,3 +48,13 @@ test('a note of the user called Calendar.md is left alone', () => {
   put(`${ch}/profile.md`, 'x'); put('vault/Framecrew/Calendar.md', 'my own'); sync(); sync();
   assert.equal(read('vault/Framecrew/Calendar.md'), 'my own');
 });
+
+test('the old copy of a Short that moved is removed from the vault, unless it says something else', () => {
+  const { put, has, sync } = make();
+  put(`${ch}/videos/spino/script.md`, 'x'); put(`${ch}/videos/spino/shorts/spino-short-1/publish.md`, 'same'); put(`${ch}/videos/spino/shorts/spino-short-2/publish.md`, 'new');
+  sync();
+  put(`${va}/videos/spino-short-1/publish.md`, 'same'); put(`${va}/videos/spino-short-2/publish.md`, 'own words');
+  sync();
+  assert.ok(!has(`${va}/videos/spino-short-1`) && !has(`${ch}/videos/spino-short-1`));
+  assert.ok(has(`${va}/videos/spino-short-2/publish.md`) && has(`${va}/videos/spino/shorts/spino-short-1/publish.md`));
+});
