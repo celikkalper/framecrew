@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 1.48.1
 
 - **Public videos are seen without a sign-in:** on a computer where a channel is not connected to YouTube, the calendar went on showing a video as "not checked" after it had gone public. The office now looks at the channel's public YouTube page; private and scheduled videos still need the connection. The same happens when a connection has run out.
 - **Every video can be marked as public by hand,** also one the office uploaded, with or without a YouTube connection. A newer answer from YouTube replaces the mark.
