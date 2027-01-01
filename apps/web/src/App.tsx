@@ -91,10 +91,10 @@ export function App() {
   const calendarOpen = choice.channel === calendarTab;
   const statisticsOpen = choice.channel === statisticsTab;
   const overview = calendarOpen || statisticsOpen;
-  /** The channel in the bar while the calendar or the statistics are open, and where "Office" at the lower edge of a phone goes back to. */
-  const lastChannel = useRef<string | null>(null);
-  if (!overview) lastChannel.current = choice.channel;
-  const place: Choice = overview ? { channel: lastChannel.current, job: null } : choice;
+  /** What was open before the calendar or the statistics: its channel stays in the bar, and closing them goes back to it. */
+  const before = useRef<Choice>({ channel: null, job: null });
+  if (!overview) before.current = choice;
+  const place: Choice = overview ? { channel: before.current.channel, job: null } : choice;
   const screen = onScreen(liveAll, place);
   const { job: liveJob, office: liveOffice } = screen;
   const runner = useMemo(() => new SampleRunner(dispatchSample), []);
@@ -205,6 +205,8 @@ export function App() {
     setChoice(next); setSelected(null); setFocus(null); setView('office'); setDecisionError(null);
     if (!narrow) panel.current?.scrollTo({ top: 0 });
   };
+  /** The button of the open view closes it again; `null` is the office itself. */
+  const toggleView = (key: string | null) => choose(key === null || key === choice.channel ? before.current : { channel: key, job: null });
   const decide = (decision: ApprovalDecision) => {
     const approval = office.approval!;
     if (!live) return runner.decide(approval.id, decision);
@@ -234,7 +236,7 @@ export function App() {
             ? <ToolBadge platform={liveAll.platform} connected={liveAll.clients.length > 0} />
             : <span className="rounded-sm border bg-card px-2 py-1 text-xs font-medium text-muted-foreground">{s.sampleData}</span>}
           <Button className="ml-auto border-edge lg:hidden" aria-expanded={menuOpen} aria-controls="menu" onClick={() => setMenuOpen(!menuOpen)}>{s.menu}</Button>
-          {showChannels && <ViewButtons className="lg:ml-auto" selected={overview ? choice.channel : null} onSelect={(key) => choose({ channel: key, job: null })} />}
+          {showChannels && <ViewButtons className="lg:ml-auto" selected={overview ? choice.channel : null} onSelect={toggleView} />}
           <div id="menu" className={cn(!showChannels && 'lg:ml-auto', 'w-full flex-wrap items-center gap-2 [&_[data-slot=button]]:border-edge [&_[data-slot=toggle-group]]:border-edge lg:[&_[data-slot=button]:not([aria-pressed=true])]:bg-card lg:flex lg:w-auto', menuOpen ? 'flex' : 'hidden')}>
             {/* Not `icon-sm`: FrameCrew Desktop gives its buttons in this row the classes of the first one. */}
             <Button className="relative" style={{ aspectRatio: 1, padding: 0 }} title={s.masterPrompt} aria-label={prompts.activeId ? `${s.masterPrompt}, ${s.promptChosen}` : s.masterPrompt} aria-pressed={view === 'prompts'} onClick={() => (view === 'prompts' ? setView('office') : openPrompts())}>
@@ -357,7 +359,7 @@ export function App() {
       {showChannels && (
         <nav aria-label={s.views} className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-3 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
           {([[null, Box, s.office, ''], [calendarTab, CalendarDays, s.calendar.title, 'text-calendar'], [statisticsTab, ChartLine, s.statistics.title, 'text-statistics']] as const).map(([key, Icon, name, colour]) => (
-            <button key={name} type="button" aria-current={(key ?? null) === (overview ? choice.channel : null) ? 'page' : undefined} onClick={() => choose({ channel: key ?? lastChannel.current, job: null })}
+            <button key={name} type="button" aria-current={(key ?? null) === (overview ? choice.channel : null) ? 'page' : undefined} onClick={() => toggleView(key)}
               className="relative grid min-h-15 place-items-center content-center gap-1 text-xs font-medium text-muted-foreground aria-[current]:text-foreground">
               <Icon className={cn('size-5', colour)} aria-hidden="true" />{name}
               {key === null && tabs.some((item) => item.waiting > 0) && <i className="absolute top-2 left-[calc(50%+10px)] size-2.5 rounded-full border-2 border-card bg-primary"><span className="sr-only">{s.waitingForYou}</span></i>}
