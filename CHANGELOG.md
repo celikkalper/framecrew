@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 1.48.0
 
 - **The card of a draft asks for the render speed after the size:** calm (at most half of the processor, the computer stays usable), fast (almost the whole processor) or fast with the graphics card. What comes closest to the office's own render settings is chosen beforehand. The agents ask the same when you decide in the chat.
 - **Fixed:** a render encoded by the graphics card had no quality set; it now gets enough data for its size (16, 28 or 60 Mbit/s).
