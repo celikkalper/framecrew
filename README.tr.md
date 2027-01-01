@@ -219,6 +219,7 @@ Her render kendini ölçer ve video klasöründe `output/check/` içine yazar: b
 npm run check -- "<video klasörü>"   # bitmiş videoyu yeniden ölç
 npm run videos -- list             # bütün videolar, türüne göre (tidy: kısaları uzun videolarının klasörüne taşır)
 npm run words -- "<video klasörü>"   # seslendirmeden önce senaryoyu denetle
+npm run listen -- "<video klasörü>" --lang tr   # kaydedilen sesi senaryoyla karşılaştır
 npm run visuals -- "<video klasörü>" # renderdan önce görselleri ve klipleri denetle
 ```
 

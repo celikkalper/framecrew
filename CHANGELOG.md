@@ -2,6 +2,10 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- **Narration check:** the office listens to every recording on your computer and compares it with the script: words left out, a sentence said twice, a cut ending, a silent recording or the text of another scene. You only see the doubtful scenes, and nothing is recorded again without your approval. It is free and nothing is uploaded; it asks once before downloading the speech recogniser (157 MB for English, 583 MB for all other languages). Tone, stress and a stutter inside a sentence still need your ear. Windows only for now.
+
 ## 1.54.0
 
 - **Better stories in every script:** the parts follow from each other ("but", "so" instead of "and then"), a detail that is mentioned is used, and the video has one strongest moment and a last sentence that stays. When the topic offers it, the scriptwriter also takes at most two of five means: danger known early, the viewer adds it up, one person for the many, in the room, the lowest point. Nothing is invented for it, and the fact checker looks for that before you see the script.

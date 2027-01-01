@@ -29,6 +29,7 @@
     "palette": "node scripts/palette.mjs",
     "check": "node apps/render/quality.mjs",
     "words": "node scripts/words.mjs",
+    "listen": "node scripts/listen.mjs",
     "doc": "node scripts/doc-to-md.mjs",
     "test": "npm --prefix apps/web test && npm --prefix apps/server test && npm --prefix apps/flow test",
     "fetch": "node scripts/fetch-file.mjs",

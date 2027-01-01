@@ -222,6 +222,7 @@ Every render measures itself and writes `output/check/` in the video folder: a r
 npm run check -- "<video folder>"   # measure a finished video again
 npm run videos -- list             # every video by kind (tidy: move Shorts into their long video's folder)
 npm run words -- "<video folder>"   # check the script before recording
+npm run listen -- "<video folder>" --lang en   # compare the recorded narration with the script
 npm run visuals -- "<video folder>" # check pictures and clips before rendering
 ```
 

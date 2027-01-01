@@ -41,8 +41,8 @@
   },
   "voiceArtist": {
     "name": ["Seslendirmen", "Voice artist"],
-    "tr": ["Kanal için seçtiğin sesi ve hızı kullanır.", "Görseller bittikten sonra ve üretim onayıyla başlar.", "Senaryo metnini değiştirmez.", "Yanlış okunan özel adları raporunda bildirir."],
-    "en": ["Uses the voice and speed you chose for the channel.", "Starts after the visuals are finished and with the production approval.", "Does not change the text of the script.", "Reports names that are read wrongly."]
+    "tr": ["Kanal için seçtiğin sesi ve hızı kullanır.", "Görseller bittikten sonra ve üretim onayıyla başlar.", "Senaryo metnini değiştirmez.", "Yanlış okunan özel adları raporunda bildirir.", "Kayıtlar bu bilgisayarda dinlenip senaryoyla karşılaştırılır; şüpheli sahne ancak onayınla yeniden seslendirilir."],
+    "en": ["Uses the voice and speed you chose for the channel.", "Starts after the visuals are finished and with the production approval.", "Does not change the text of the script.", "Reports names that are read wrongly.", "The recordings are heard on this computer and compared with the script; a doubtful scene is recorded again only with your approval."]
   },
   "soundDesigner": {
     "name": ["Ses tasarımcısı", "Sound designer"],

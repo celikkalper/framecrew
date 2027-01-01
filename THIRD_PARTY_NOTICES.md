@@ -168,3 +168,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 https://github.com/simple-icons/simple-icons
 
 The logos of the platforms in `apps/web/src/ui/PlatformLogo.tsx` are from Simple Icons, released under CC0 1.0. The marks belong to their owners; showing them does not mean that they endorse FrameCrew.
+
+## whisper.cpp
+
+The narration check downloads [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (MIT, Copyright (c) The ggml authors) and a speech model converted from [OpenAI Whisper](https://github.com/openai/whisper) (MIT, Copyright (c) OpenAI) when the user asks for it. Neither is part of this repository.
