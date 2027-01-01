@@ -144,6 +144,10 @@ async function hear(waves, lang, most, work) {
 
 const serious = (findings) => findings.filter(({ level }) => level === 'LISTEN').length;
 
+/** Scenes that name a sound file that is not there. */
+export const withoutFile = (videoDir) => (JSON.parse(readFileSync(path.join(videoDir, 'scenes.json'), 'utf8')).scenes ?? [])
+  .flatMap((scene, index) => (scene.audio && !existsSync(path.resolve(videoDir, scene.audio)) ? [scene.id ?? index + 1] : []));
+
 /** Hears a few recordings. Returns Map(file -> { heard, cutEnd, pause }). */
 async function hearAll(list, lang) {
   const { runFfmpeg } = await import('../apps/render/quality.mjs');
@@ -181,13 +185,14 @@ const describe = ({ id, wanted, heard, seconds, at }) => ({
   pause: msg(`${at?.toFixed(1)}. saniyede ${seconds?.toFixed(1)} saniyelik sessizlik`, `${seconds?.toFixed(1)} seconds of silence at ${at?.toFixed(1)}`),
 })[id];
 
-export function report(scenes, lang, total = scenes.length) {
+export function report(scenes, lang, total = scenes.length, absent = []) {
   const listen = scenes.filter(({ findings }) => findings.some(({ level }) => level === 'LISTEN'));
   const hints = scenes.filter((scene) => !listen.includes(scene) && scene.findings.length);
   const lines = (list) => list.flatMap(({ id, audio, findings }) => [`- **${msg('Sahne', 'Scene')} ${id}** (${audio})`, ...findings.map((finding) => `  - ${finding.level === 'HINT' ? msg('ipucu: ', 'hint: ') : ''}${describe(finding)}`)]);
   return [`# ${msg('Seslendirme kontrolü', 'Narration check')}`, '',
     msg(`${scenes.length} kayıt dinlendi (${lang}). Dinlenmesi gereken: ${listen.length}, yalnızca ipucu: ${hints.length}.`, `${scenes.length} recordings heard (${lang}). To listen to: ${listen.length}, hints only: ${hints.length}.`),
     ...(scenes.length < total ? [msg(`Henüz dinlenmeyen kayıt: ${total - scenes.length}. Aynı komut kaldığı yerden devam eder.`, `Not heard yet: ${total - scenes.length}. The same command goes on from there.`)] : []),
+    ...(absent.length ? [msg(`Ses dosyası olmayan sahneler: ${absent.join(', ')}.`, `Scenes without their sound file: ${absent.join(', ')}.`)] : []),
     '', `## ${msg('Dinle', 'Listen to these')}`, '', ...(listen.length ? lines(listen) : [msg('Yok.', 'None.')]),
     '', `## ${msg('İpuçları', 'Hints')}`, '', msg('Çoğu zaman tanıma programının yanlış duyduğu bir isim ya da sayıdır.', 'Most often a name or a figure the recogniser misheard.'), '', ...(hints.length ? lines(hints) : [msg('Yok.', 'None.')]),
     '', msg('Ton, vurgu ve duygu ölçülmez; onlar için dinlemek gerekir. Bir kayıt ancak kullanıcı onaylarsa yeniden yapılır (kredi harcar).', 'Tone, stress and feeling are not measured; they need an ear. A recording is made again only when the user agrees (it costs credits).'), ''].join('\n');
@@ -214,7 +219,7 @@ export async function listen(videoDir, lang, only = null) {
       return [{ id: scene.id, audio: scene.audio, stamp: scene.stamp, heard, cutEnd, pause: gap, findings }];
     });
     writeFileSync(file, JSON.stringify({ lang, model: modelOf(lang).file, scenes }, null, 1));
-    const text = report(scenes, lang, all.length);
+    const text = report(scenes, lang, all.length, withoutFile(videoDir));
     writeFileSync(path.join(dir, 'voice.md'), text);
     return { scenes, text };
   };

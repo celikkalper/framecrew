@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { describeGuide, extraStyles, parseIndex, starterPage } from '../../../scripts/explainer.mjs';
+import { describeGuide, extraStyles, models, parseIndex, starterPage } from '../../../scripts/explainer.mjs';
 import { choices } from '../src/officeConfig.js';
 
 const sample = `# Style Index
@@ -37,5 +38,15 @@ test('every guide style is complete, unique and gives a starter page with its ow
     assert.ok(style.title && style.category && style.bestFor && style.signature && style.base && style.rules.length && style.avoid.length, style.id);
     for (const role of ['bg', 'ink', 'accent', 'accent2', 'highlight']) assert.match(style.palette[role], /^#[0-9a-f]{6}$/i, `${style.id} ${role}`);
     assert.ok(starterPage(style).includes(style.palette.accent) && describeGuide(style).includes(style.signature));
+  }
+});
+
+test('the ready models are listed, and none of them uses chance or the clock', () => {
+  const list = models();
+  assert.ok(['cat', 'nature', 'person'].every((id) => list.some((model) => model.id === id && model.about)));
+  for (const { id } of list) {
+    const code = readFileSync(new URL(`../../../setup/three/models/${id}.js`, import.meta.url), 'utf8').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '');
+    assert.doesNotMatch(code, /Math\.random|Date\.now|performance\.now/, id);
+    assert.match(code, new RegExp(`export function create${id[0].toUpperCase()}${id.slice(1)}\\(`), id);
   }
 });

@@ -11,7 +11,7 @@
 //   npm run explainer -- build <project> <out.mp4> [--aspect 16:9|9:16] [--fps 30]   render a project silently
 //   npm run explainer -- start <style> <project>  an index.html to begin a guide style with (its colours, fonts and rules)
 //   npm run explainer -- start three <project>    an index.html for a Three.js scene of your own (guide: setup/guides/threejs.md)
-//   npm run explainer -- model [<name> <project>]  ready Three.js models (person, car, plane, robot, cat): list them, or copy one into a project
+//   npm run explainer -- model [<name> <project>]  ready Three.js models (person, car, plane, robot, cat, and nature: sky, sea, weather): list them, or copy one into a project
 //   npm run explainer -- still <project> <out.png> [--at 2] [--aspect 16:9|9:16]   one frame of a project, to look at
 //   npm run explainer -- skill                    where the engine's own instructions (SKILL.md) are
 // A "project" is a folder with an index.html written for one video (see SKILL.md, step 3). Voice and music stay with the office's own agents.
@@ -308,8 +308,13 @@ function main(argv) {
       const [project, out] = args;
       if (!project || !out || !existsSync(absolute(project))) fail(msg('Biçim: build <proje> <çıktı.mp4>', 'Use: build <project> <out.mp4>'));
       mkdirSync(path.dirname(absolute(out)), { recursive: true });
-      // No --with-voice: the narration is made by the voice artist, the clip stays silent b-roll.
-      run(path.join('core', 'build-film.mjs'), [absolute(project), '--aspect', aspectOf(rest), '--fps', option(rest, '--fps', '30'), '--out', absolute(out)]);
+      // Layout check, then only the pictures. The engine's own film command would add its music and a computer voice, and needs Python for
+      // that; the sound of a video is made by the sound designer and the voice artist.
+      for (const aspect of aspectOf(rest) === 'both' ? ['16:9', '9:16'] : [aspectOf(rest)]) {
+        const clip = aspectOf(rest) === 'both' ? absolute(out).replace(/\.mp4$/i, `-${aspect.replace(':', 'x')}.mp4`) : absolute(out);
+        run(path.join('core', 'render', 'readcheck.mjs'), [absolute(project), '--aspect', aspect]);
+        run(path.join('core', 'render', 'render-video.mjs'), [absolute(project), '--aspect', aspect, '--fps', option(rest, '--fps', '30'), '--out', clip]);
+      }
       if (aspectOf(rest) !== 'both') noteReading(absolute(project), aspectOf(rest), absolute(out)).then(() => process.exit(0), (error) => { console.log(msg(`Okuma süresi ölçülemedi: ${error.message}`, `Reading time could not be measured: ${error.message}`)); process.exit(0); });
       return;
     }

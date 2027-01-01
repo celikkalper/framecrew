@@ -14,7 +14,7 @@ For the visual director (and any agent that draws). A Three.js scene is a small 
 ## Steps
 
 1. `npm run explainer -- start three "<video folder>/explainer/<name>"` writes `index.html` with light, shadow, floor, camera and materials.
-2. People, a car, a plane, a robot or a cat are ready made: see "Ready models". Don't build those again.
+2. People, a car, a plane, a robot or a cat are ready made: see "Ready models". Don't build those again. Outdoors (sea, sky, weather, hills): see "Nature".
 3. Write in one line what is seen, what changes, and where the camera ends. One subject, one change, one camera move per clip.
 4. Build it, then look: `npm run explainer -- still <project> <out.png> --at <second>` at the start, middle and end. Open the pictures. Fix, look again.
 5. `npm run explainer -- check <project> --aspect 16:9` until `passed: true`, then `npm run explainer -- build <project> "<video folder>/assets/NN.mp4" --aspect 16:9` (9:16 for Shorts). Put it into `scenes.json` as that scene's `visual`.
@@ -41,6 +41,37 @@ person.group.position.z = lerp(-2, 2, t / DURATION); // about 0.8 m a second, so
 | `cat` | 0.45 m | loaf, hop |
 
 They are in real metres, look towards +Z and are toy-like: good for scale, crowds, everyday scenes and explaining, wrong for a serious or realistic scene. Always give them the video's own colours, and don't let the same model lead two videos in a row. Several people: make one with other colours each and start their `pose` at different times (`t + 0.7`).
+
+## Nature: sky, sea, land, weather
+
+`npm run explainer -- model nature <project>` copies `nature.js` and prints every setting. For a scene outdoors it takes the place of `createPhysicalWorld`: delete the starter's `world` and its `renderToStage`.
+
+```js
+import { createNature } from "./nature.js";
+const nature = createNature({ time: "storm", waves: 2, lightning: [2.4] });
+nature.scene.add(ship); // built from THREE parts as usual, castShadow on
+st.start((t) => {
+  nature.film(st, t, (time) => { // called several times for one frame: use `time`, not `t`
+    nature.float(ship, 0, -6, time, { size: 20, turn: 0.4, sink: 0.5 });
+    nature.look([lerp(4, 7, time / DURATION), 2.4, 14], [0, 3, -6], { fov: 40 });
+  });
+  // writing goes on top here; nature.project(st, x, y, z) gives the place of a thing in the picture
+});
+```
+
+| Wanted | Setting |
+| --- | --- |
+| moment and weather | `time`: day, sunset, night, storm, overcast, snow |
+| lake, sea, heavy sea | `waves`: 0.05, 0.5, 2.5 (metres) |
+| land instead of water, mountains behind | `sea: false`, `hills: 300`, `ground: "#7c8a5a"` |
+| mist | `fog`: 0.2 light, 0.6 thick |
+| rain, snow, lightning | `rain: 0.7`, `snow: 0.7`, `lightning: [seconds]` |
+| only the subject sharp | `look(eye, target, { blur: 0.03 })`; more for small things close by |
+
+- The sun stands at the far end of the picture. `sun: [degrees to the right, degrees high]` moves it: 90 lights from the side, 180 from behind the camera. Against the light a dark subject becomes a silhouette; turn the sun to 60 or more when it has to be seen well.
+- Things in the water get no mirror image and throw no shadow on it; on land they do. Keep the camera at least a wave's height above the water.
+- Movement is blurred by itself. Lightning is a bright flash: at most three in one second, never a flicker.
+- It looks filmed, but it is a drawing: never pass it off as footage of a real event or place. A mood or a landscape without a subject is still better as a picture from the image provider.
 
 ## Rules that keep it working
 
@@ -73,4 +104,5 @@ For speed, energy, charts, numbers and writing read `setup/guides/motion.md`.
 | floating things | no shadow: `castShadow`, or the thing is outside `shadowSpan` |
 | plastic look | roughness the same everywhere, or no bevel |
 | differs from frame to frame | something is not worked out from `t` |
+| everything trembles with `nature` | a position comes from `t` instead of the `time` given to the function |
 | very slow | too many meshes or 4K textures: use instances, 1024 px textures |

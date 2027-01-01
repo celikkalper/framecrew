@@ -49,6 +49,6 @@ test('the render check uses the length of the scene: writing after the cut is ne
 });
 
 test('every ready model says what it is', () => {
-  assert.deepEqual(models().map(({ id }) => id), ['car', 'cat', 'person', 'plane', 'robot']);
-  for (const { about } of models()) assert.match(about, /^\S.+\d.* (m|tall|long)/);
+  assert.deepEqual(models().map(({ id }) => id), ['car', 'cat', 'nature', 'person', 'plane', 'robot']);
+  for (const { about } of models().filter(({ id }) => id !== 'nature')) assert.match(about, /^\S.+\d.* (m|tall|long)/);
 });

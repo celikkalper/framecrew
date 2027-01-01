@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { compareSpeech, endsAbruptly, longestPause, piecesOf } from '../../render/hearing.mjs';
-import { languageOf, recordings, report, status } from '../../../scripts/listen.mjs';
+import { languageOf, recordings, report, status, withoutFile } from '../../../scripts/listen.mjs';
 
 const script = 'In 1986 and 1987, after several unusually wet winters, the lake reached a modern high. It was gone by November.';
 const ids = (heard, options) => compareSpeech(script, heard, options).map(({ level, id }) => `${level} ${id}`);
@@ -50,9 +50,10 @@ test('scenes with a recording and a text are heard; the report says what is not 
   writeFileSync(path.join(dir, 'audio', '01.mp3'), '');
   writeFileSync(path.join(dir, 'scenes.json'), JSON.stringify({ scenes: [{ audio: 'audio/01.mp3', text: 'One.' }, { audio: 'audio/02.mp3', text: 'Two.' }, { text: 'Three.' }, { audio: 'audio/01.mp3', text: '' }] }));
   assert.deepEqual(recordings(dir).map(({ id }) => id), [1]);
-  const text = report([{ id: 1, audio: 'audio/01.mp3', findings: compareSpeech(script, 'you') }], 'en', 3);
+  const text = report([{ id: 1, audio: 'audio/01.mp3', findings: compareSpeech(script, 'you') }], 'en', 3, withoutFile(dir));
   assert.match(text, /audio\/01\.mp3/);
-  assert.match(text, /2/);
+  assert.deepEqual(withoutFile(dir), [2]);
+  assert.match(text, /: 2\./);
   assert.equal(languageOf('pt-BR'), 'pt');
   assert.equal(languageOf('../x'), null);
 });
