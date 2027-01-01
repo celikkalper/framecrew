@@ -185,7 +185,7 @@ test('the user can say how a video stands; one that goes out by itself is public
   for (const id of [past, next, 'a/crow']) assert.equal(markVideo(root, id, { status: null }), true);
   assert.deepEqual([status(past), status(next), status('a/crow')], [['idea', null, true], ['idea', null, true], ['ready', null, false]]);
   assert.equal(existsSync(path.join(root, 'a/videos/crow/marked.json')), false);
-  assert.deepEqual([markVideo(root, 'a/seen', { status: 'published' }), markVideo(root, 'a/../../x', { status: 'published' }), markVideo(root, past, { status: 'gone' })], [false, false, false]);
+  assert.deepEqual([markVideo(root, 'a/seen', { status: 'published' }), markVideo(root, 'a/../../x', { status: 'published' }), markVideo(root, past, { status: 'gone' })], [true, false, false]);
 });
 
 test('a refresh also lists the channel\'s newest uploads, with and without videos of the office', async () => {
@@ -253,6 +253,59 @@ test('an empty answer from YouTube is not taken for deleted videos', async () =>
   assert.equal(readFileSync(path.join(root, 'a/videos/v/youtube-status.json'), 'utf8'), before);
   const healed = read(office({ 'a/videos/v/upload.json': uploaded, 'a/videos/v/youtube-status.json': { videoId: uploaded.videoId, missing: true }, 'a/youtube-videos.json': listed([{ videoId: uploaded.videoId, privacy: 'public', publishedAt: '2026-12-21T09:00:00Z', title: 'V', short: false }]) }));
   assert.deepEqual(healed.items.map((item) => item.status), ['published']);
+});
+
+test('without a sign-in the public pages of YouTube tell which videos are out', async () => {
+  const id = 'UC1234567890';
+  const root = office({
+    'a/youtube.json': { channelId: id },
+    'a/youtube-videos.json': { checkedAt: '2026-12-23T00:00:00.000Z', videos: [{ videoId: 'hand1111111', privacy: 'private', publishAt: '2026-12-24T10:00:00Z', title: 'By hand', short: false }, { videoId: 'later111111', privacy: 'private', publishAt: '2026-12-30T10:00:00Z', title: 'Later', short: true }] },
+    ...Object.fromEntries(['feed1111111', 'late1111111', 'next1111111', 'hide1111111'].flatMap((videoId) => [[`a/videos/${videoId}/upload.json`, { videoId, url: `https://youtu.be/${videoId}` }], [`a/videos/${videoId}/youtube-status.json`, { videoId, privacy: 'private', publishAt: videoId === 'next1111111' ? '2026-12-26T14:00:00Z' : '2026-12-24T13:00:00Z', checkedAt: '2026-12-23T00:00:00.000Z' }]])),
+  });
+  const entry = (videoId, title, link) => `<entry><yt:videoId>${videoId}</yt:videoId><title>${title}</title><link rel="alternate" href="https://www.youtube.com/${link}"/><published>2026-12-24T13:00:02+00:00</published><media:group><media:community><media:statistics views="2"/></media:community></media:group></entry>`;
+  const asked = [];
+  const fetchImpl = async (url) => {
+    asked.push(url);
+    if (url.includes('/feeds/')) return new Response(`<feed><title>A</title>${entry('feed1111111', 'Tea &amp; snow', 'watch?v=feed1111111')}${entry('new11111111', 'New', 'shorts/new11111111')}</feed>`);
+    return new Response('', { status: /late1111111|hand1111111/.test(url) ? 200 : 401 });
+  };
+  const options = { root, now: () => new Date(now), connections: () => [], fetchImpl };
+  assert.deepEqual(await refreshChannel('a', options), { channel: 'a', checked: 4 });
+  assert.equal(asked.some((url) => /next1111111|later111111/.test(url)), false);
+  const calendar = readCalendar(root, { now, signedIn: new Set() });
+  const states = Object.fromEntries(calendar.items.map((item) => [item.url.slice(-11), item.status]));
+  assert.deepEqual(states, { feed1111111: 'published', late1111111: 'published', hand1111111: 'published', new11111111: 'published', next1111111: 'scheduled', hide1111111: 'unconfirmed', later111111: 'scheduled' });
+  assert.equal(calendar.items.find((item) => item.url.endsWith('later111111')).checkedAt, '2026-12-23T00:00:00.000Z');
+  assert.equal(calendar.items.find((item) => item.url.endsWith('new11111111')).short, true);
+  const before = readFileSync(path.join(root, 'a/youtube-videos.json'), 'utf8');
+  assert.deepEqual(await refreshChannel('a', { ...options, fetchImpl: async () => { throw new Error('offline'); } }), { channel: 'a', error: 'notConnected' });
+  assert.equal(readFileSync(path.join(root, 'a/youtube-videos.json'), 'utf8'), before);
+});
+
+test('a connection that ran out still shows what is public, and says why', async () => {
+  const root = office({ 'a/youtube.json': { channelId: 'UC1234567890' }, 'a/videos/v/upload.json': uploaded, 'a/videos/v/youtube-status.json': { videoId: uploaded.videoId, privacy: 'private', publishAt: '2026-12-24T13:00:00Z' } });
+  const answer = await refreshChannel('a', { root, now: () => new Date(now), connections: () => [{ slug: 'a', channelId: 'UC1234567890' }], tokenFor: async () => { throw new Error('ran out'); }, fetchImpl: async (url) => new Response('', { status: url.includes('/oembed') ? 200 : 404 }) });
+  assert.deepEqual(answer, { channel: 'a', error: 'ran out', checked: 1 });
+  assert.deepEqual(read(root).items.map((item) => item.status), ['published']);
+});
+
+test('the user can mark any video that YouTube has not called public; a newer answer replaces the mark', () => {
+  const status = (checkedAt, extra = {}) => ({ videoId: uploaded.videoId, privacy: 'private', publishAt: '2026-12-24T13:00:00.000Z', checkedAt, ...extra });
+  const root = office({
+    'a/videos/v/upload.json': uploaded, 'a/videos/v/youtube-status.json': status('2026-12-23T00:00:00Z'),
+    'a/youtube-videos.json': { checkedAt: '2026-12-23T00:00:00Z', videos: [{ videoId: 'hand1111111', privacy: 'private', publishAt: '2026-12-24T12:00:00Z', title: 'By hand', short: false }] },
+  });
+  const states = () => ['a/v', 'a/youtube/hand1111111'].map((id) => { const item = byId(read(root), id); return [item.status, item.marked]; });
+  assert.deepEqual(states(), [['unconfirmed', null], ['unconfirmed', null]]);
+  for (const id of ['a/v', 'a/youtube/hand1111111']) assert.equal(markVideo(root, id, { status: 'published' }, new Date(now)), true);
+  assert.deepEqual(states(), [['published', 'published'], ['published', 'published']]);
+  for (const id of ['a/v', 'a/youtube/hand1111111']) assert.equal(markVideo(root, id, { status: null }), true);
+  assert.deepEqual(states(), [['unconfirmed', null], ['unconfirmed', null]]);
+  markVideo(root, 'a/v', { status: 'published' }, new Date(now));
+  write(path.join(root, 'a/videos/v/youtube-status.json'), status('2026-12-24T15:00:00Z', { publishAt: '2026-12-26T13:00:00.000Z' }));
+  assert.deepEqual(states()[0], ['scheduled', null]);
+  write(path.join(root, 'a/videos/v/youtube-status.json'), status('2026-12-24T15:00:00Z', { privacy: 'public' }));
+  assert.equal(markVideo(root, 'a/v', { status: 'published' }), false);
 });
 
 test('a channel that was connected on another computer asks to be connected again', () => {

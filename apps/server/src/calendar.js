@@ -6,7 +6,7 @@
 //   <video>/youtube-status.json         what YouTube said at the last refresh (youtubeStatus.js)
 //   <post>/autopost.json                 the open office posts it to Instagram at its time (npm run instagram -- queue)
 //   <video>/posted.json                 an Instagram or TikTok video that was posted (npm run videos -- posted)
-//   <video>/marked.json                 what the user said about a video the office did not upload: { "status": "scheduled"|"published", "url"?, "markedAt" };
+//   <video>/marked.json                 what the user said about a video, until YouTube gives a newer answer: { "status": "scheduled"|"published", "url"?, "markedAt" };
 //                                       an idea without a folder has the same as "mark" in planned.json
 //   <post>/post.json, output/01.jpg     an Instagram or TikTok post drawn by the office (npm run post); `format` says carousel, image, story or reel
 //   <channel>/youtube-videos.json       the channel's newest uploads, also those made outside the office (youtubeStatus.js); one that has
@@ -37,6 +37,9 @@ function readSchedule(dir) {
 const markable = ['scheduled', 'published'];
 const readMark = (value) => (markable.includes(value?.status) ? { status: value.status, url: /^https:\/\//.test(value.url ?? '') ? value.url : null, markedAt: iso(value.markedAt) } : null);
 
+/** YouTube's word that a video is out is final, and so is any answer newer than the mark; an older one may be out of date. */
+const markCounts = (mark, seen) => Boolean(mark) && (!seen || ((seen.missing || seen.privacy === 'private') && Boolean(mark.markedAt) && new Date(mark.markedAt) > new Date(seen.checkedAt ?? 0)));
+
 /** What the user said stands: a video "that goes public by itself" is public once its time has come. */
 function markedState(mark, wanted, now) {
   const over = wanted && new Date(wanted).getTime() <= now;
@@ -64,7 +67,7 @@ function named(notes, list) {
 function uploadFinder(dir) {
   const uploads = readJson(path.join(dir, 'youtube-videos.json'));
   const checkedAt = uploads?.checkedAt ?? null;
-  const all = new Map((Array.isArray(uploads?.videos) ? uploads.videos : []).filter((video) => typeof video?.videoId === 'string' && typeof video.title === 'string').map((video) => [video.videoId, { ...video, checkedAt }]));
+  const all = new Map((Array.isArray(uploads?.videos) ? uploads.videos : []).filter((video) => typeof video?.videoId === 'string' && typeof video.title === 'string').map((video) => [video.videoId, { checkedAt, ...video }]));
   const free = new Map(all);
   return {
     take: (id) => free.delete(id),
@@ -109,7 +112,7 @@ export function videoState({ publish, upload, youtube, posted, mark, rendered, s
   if (posted) return { status: 'published', at: iso(posted.postedAt) ?? wanted };
   if (upload) {
     const seen = youtube && youtube.videoId === upload.videoId ? youtube : null;
-    if (!seen && mark) return markedState(mark, wanted, now);
+    if (markCounts(mark, seen)) return markedState(mark, iso(seen?.publishAt) ?? wanted, now);
     if (seen?.missing) return { status: 'missing', at: wanted };
     if (seen && seen.privacy !== 'private') return { status: seen.privacy === 'unlisted' ? 'unlisted' : 'published', at: iso(seen.publishedAt) ?? wanted };
     // Changed in Studio after the last look? Only a new refresh can tell; until its time comes, the last answer stands.
@@ -149,7 +152,7 @@ function readVideo(slug, { dir, name, kind, elsewhere, guessed }, now, uploads) 
   return {
     id: `${slug}/${name}`, channel: slug, video: name, title: title.slice(0, 160),
     ...state, ...(guessed ? { guessed: true } : {}), ...(auto && !mark ? { auto: true, ...(auto.problem ? { reason: String(auto.problem).slice(0, 60) } : {}) } : {}),
-    kind, ...(format ? { format } : {}), short: kind !== 'long', seen, marked: !seen && !posted && mark ? mark.status : null,
+    kind, ...(format ? { format } : {}), short: kind !== 'long', seen, marked: !posted && markCounts(mark, seen ? youtube : null) ? mark.status : null,
     url: upload?.url ?? posted?.url ?? mark?.url ?? null, studio: upload?.studio ?? null,
     cover: cover ? `${slug}/${videoPath(name)}/${cover}` : null,
     views: Number.isFinite(youtube?.views) ? youtube.views : null, checkedAt: youtube?.checkedAt ?? null,
@@ -195,14 +198,15 @@ function readChannel(root, slug, { now, days, zone, signedIn }) {
       continue;
     }
     const found = uploads.find({ title: plan.title, kind: plan.kind, url: plan.mark?.url });
-    const state = found ? videoState({ upload: found, youtube: found, publish: { publishAt: at } }, now) : plan.mark ? markedState(plan.mark, at, now) : { status: 'idea', at, tentative: true };
-    items.push({ id: `${slug}/plan/${plan.date}/${plan.title}`, channel: slug, video: null, title: plan.title, ...state, kind: plan.kind, short: plan.kind !== 'long', seen: Boolean(found), marked: !found && plan.mark ? plan.mark.status : null, url: plan.mark?.url ?? null, studio: null, ...(found ? linksOf(found.videoId) : {}), cover: null, views: Number.isFinite(found?.views) ? found.views : null, checkedAt: found?.checkedAt ?? null });
+    const state = found ? videoState({ upload: found, youtube: found, mark: plan.mark, publish: { publishAt: at } }, now) : plan.mark ? markedState(plan.mark, at, now) : { status: 'idea', at, tentative: true };
+    items.push({ id: `${slug}/plan/${plan.date}/${plan.title}`, channel: slug, video: null, title: plan.title, ...state, kind: plan.kind, short: plan.kind !== 'long', seen: Boolean(found), marked: markCounts(plan.mark, found) ? plan.mark.status : null, url: plan.mark?.url ?? null, studio: null, ...(found ? linksOf(found.videoId) : {}), cover: null, views: Number.isFinite(found?.views) ? found.views : null, checkedAt: found?.checkedAt ?? null });
   }
   for (const video of uploads.left()) {
-    const state = videoState({ upload: video, youtube: video }, now);
+    const mark = readMark(video.mark);
+    const state = videoState({ upload: video, youtube: video, mark }, now);
     // A private one without a date says nothing about a day.
     if (!state.at) continue;
-    items.push({ id: `${slug}/youtube/${video.videoId}`, channel: slug, video: null, title: video.title.slice(0, 160), ...state, kind: video.short ? 'shorts' : 'long', short: Boolean(video.short), seen: true, marked: null, ...linksOf(video.videoId), cover: null, views: Number.isFinite(video.views) ? video.views : null, checkedAt: video.checkedAt });
+    items.push({ id: `${slug}/youtube/${video.videoId}`, channel: slug, video: null, title: video.title.slice(0, 160), ...state, kind: video.short ? 'shorts' : 'long', short: Boolean(video.short), seen: true, marked: markCounts(mark, video) ? mark.status : null, ...linksOf(video.videoId), cover: null, views: Number.isFinite(video.views) ? video.views : null, checkedAt: video.checkedAt });
   }
   const long = items.filter((item) => item.at && !item.short);
   const slots = !schedule ? [] : nextSlots(schedule, { from: new Date(now), count: days, taken: long.map((item) => item.at) }).slots
@@ -250,15 +254,23 @@ export function readCalendar(root = channelsDir, { now = Date.now(), days = 60, 
 }
 
 /**
- * The user says how a video stands that the office did not upload: "scheduled" (it goes public by itself at its time), "published", or null to take it back.
- * Returns false when there is no such video or YouTube itself has answered for it.
+ * The user says how a video stands: "scheduled" (it goes public by itself at its time), "published", or null to take it back.
+ * Returns false when there is no such video or YouTube itself has said that it is out.
  */
 export function markVideo(root, id, { status = null, url = null } = {}, now = new Date()) {
   if (status !== null && !markable.includes(status)) return false;
   const item = readCalendar(root).items.find((entry) => entry.id === id);
-  if (!item || item.seen) return false;
+  if (!item || (item.seen && !item.marked && ['published', 'unlisted'].includes(item.status))) return false;
   const mark = status ? { status, ...(/^https:\/\/\S+$/.test(url ?? '') ? { url } : {}), markedAt: now.toISOString() } : null;
   const dir = path.join(root, item.channel);
+  if (id.startsWith(`${item.channel}/youtube/`)) {
+    // No folder and no plan: the mark stays with its line in YouTube's list until YouTube answers again.
+    const listFile = path.join(dir, 'youtube-videos.json');
+    const list = readJson(listFile);
+    for (const video of list.videos) if (`${item.channel}/youtube/${video?.videoId}` === id) { delete video.mark; if (mark) video.mark = mark; }
+    writeFileSync(listFile, `${JSON.stringify(list, null, 2)}\n`);
+    return true;
+  }
   const planFile = path.join(dir, 'planned.json');
   const plan = readJson(planFile);
   // An idea has no folder; a video that took an idea over may still have the mark there.

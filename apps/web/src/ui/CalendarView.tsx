@@ -260,7 +260,7 @@ export function CalendarView({ version, jobs, source = officeSource, onOpen }: {
                 </ul>
                 {kind === 'reconnect' && <Hint className="mt-1">{s.reconnectHelp}</Hint>}
                 {kind === 'noRhythm' && <Hint className="mt-1">{s.rhythmHelp}</Hint>}
-                {kind === 'unconfirmed' && notices.some((notice) => notice.connected) && <Hint className="mt-1">{s.confirmHelp}</Hint>}
+                {kind === 'unconfirmed' && <Hint className="mt-1">{s.confirmHelp}</Hint>}
               </li>
             ))}
           </ul>
@@ -285,7 +285,7 @@ export function CalendarView({ version, jobs, source = officeSource, onOpen }: {
   );
 }
 
-/** For a video the office did not upload and YouTube has not answered for: the user says how it stands. */
+/** The user says how a video stands, as long as YouTube itself has not said that it is out. */
 function Mark({ item, connected, onMark }: { item: CalendarItem; connected: boolean; onMark: (status: VideoMark | null, url: string) => Promise<void> }) {
   const s = t().calendar.mark;
   const [url, setUrl] = useState(item.url ?? '');
@@ -295,9 +295,9 @@ function Mark({ item, connected, onMark }: { item: CalendarItem; connected: bool
   if (!item.marked && item.status === 'published') return null;
   return (
     <div className="mt-1.5 grid gap-2 rounded-lg border p-2.5 text-[13px] leading-snug">
-      {item.marked ? <p>{s.by}</p> : <><strong className="font-bold">{byHand ? s.byHand : s.title}</strong>{!byHand && <p className="text-muted-foreground">{connected ? s.connected : s.notConnected}</p>}<Input type="url" inputMode="url" aria-label={byHand ? s.postLink : s.link} placeholder={byHand ? s.postLink : s.link} value={url} onChange={(event) => setUrl(event.target.value)} /></>}
+      {item.marked ? <p>{s.by}</p> : <><strong className="font-bold">{byHand ? s.byHand : item.seen ? s.seenTitle : s.title}</strong>{!byHand && <p className="text-muted-foreground">{item.seen ? s.seen : connected ? s.connected : s.notConnected}</p>}{!item.seen && <Input type="url" inputMode="url" aria-label={byHand ? s.postLink : s.link} placeholder={byHand ? s.postLink : s.link} value={url} onChange={(event) => setUrl(event.target.value)} />}</>}
       <div className="flex flex-wrap gap-2">
-        {!byHand && item.at && !item.marked && new Date(item.at) > new Date() && <Button disabled={state === 'busy'} onClick={() => mark('scheduled')}><Clock aria-hidden="true" />{s.scheduled}</Button>}
+        {!byHand && !item.seen && item.at && !item.marked && new Date(item.at) > new Date() && <Button disabled={state === 'busy'} onClick={() => mark('scheduled')}><Clock aria-hidden="true" />{s.scheduled}</Button>}
         {item.marked !== 'published' && item.status !== 'published' && <Button disabled={state === 'busy'} onClick={() => mark('published')}><Check aria-hidden="true" />{s.published}</Button>}
         {item.marked && <Button disabled={state === 'busy'} onClick={() => mark(null)}>{s.undo}</Button>}
       </div>
@@ -319,7 +319,7 @@ function Detail({ item, style, connected, onMark, name, job, onOpen, onClose }: 
         {item.tentative && <Hint className="mt-0">{s.tentative}</Hint>}
         {item.auto && item.status === 'scheduled' && <Hint className="mt-0">{s.autoPost}</Hint>}
         {item.status === 'notPosted' && <p className="text-danger">{whyNot(item.reason)}</p>}
-        {!item.seen && !(item.auto && item.status === 'scheduled') && <Mark item={item} connected={connected} onMark={onMark} />}
+        {(!item.seen || item.marked || !['published', 'unlisted'].includes(item.status)) && !(item.auto && item.status === 'scheduled') && <Mark item={item} connected={connected} onMark={onMark} />}
         <Actions>
           {item.url && <a className={buttonVariants()} href={item.url} target="_blank" rel="noreferrer">{['instagram', 'tiktok'].includes(kindOf(item)) ? s.openPost : s.openYouTube}</a>}
           {item.studio && <a className={buttonVariants()} href={item.studio} target="_blank" rel="noreferrer">{s.openStudio}</a>}

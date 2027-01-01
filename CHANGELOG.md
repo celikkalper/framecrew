@@ -2,6 +2,11 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- **Public videos are seen without a sign-in:** on a computer where a channel is not connected to YouTube, the calendar went on showing a video as "not checked" after it had gone public. The office now looks at the channel's public YouTube page; private and scheduled videos still need the connection. The same happens when a connection has run out.
+- **Every video can be marked as public by hand,** also one the office uploaded, with or without a YouTube connection. A newer answer from YouTube replaces the mark.
+
 ## 1.48.0
 
 - **The card of a draft asks for the render speed after the size:** calm (at most half of the processor, the computer stays usable), fast (almost the whole processor) or fast with the graphics card. What comes closest to the office's own render settings is chosen beforehand. The agents ask the same when you decide in the chat.
