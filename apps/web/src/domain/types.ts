@@ -50,6 +50,9 @@ export interface Approval {
   title: string;
   body: string;
   options?: ApprovalOption[];
+  /** Only for the draft of a video: how fast the final render runs, and the one chosen beforehand. */
+  speeds?: ApprovalOption[];
+  speed?: string;
   /** Media paths relative to the channels folder: finished video, thumbnails. */
   media?: string[];
   /** Passes by the user's setting; no card is shown. */
@@ -59,6 +62,7 @@ export interface Approval {
 export interface ApprovalDecision {
   approved: boolean;
   optionId?: string;
+  speed?: string;
   note?: string;
   auto?: boolean;
 }

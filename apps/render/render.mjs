@@ -1,7 +1,8 @@
-// Usage: npm run render -- <video folder> [--draft] [--gpu] [--fast] [--no-cache]
+// Usage: npm run render -- <video folder> [--draft] [--speed=calm|fast|gpu] [--gpu] [--fast] [--no-cache]
 //   --draft     720p, faster encoding, written as output/video-draft.mp4: the user watches it and approves it on its card
 //   (without)   the final render. Only after that approval, in the size chosen on the card: 1080p, 2K or 4K (apps/server/src/renderApproval.js)
 //   --approved=1080p|2k|4k  the user approved the draft in the chat while the office was closed; refused while it is open
+//   --speed=calm|fast|gpu  how much of the computer the render takes; the user's choice on the card comes first
 //   --gpu       the graphics card draws the frames and encodes the video (faster where it works; try it once; or "render": { "gpu": true } in office.config.json)
 //   --fast      normal priority (the computer is slower to use meanwhile, the render a little faster)
 //   --allow-visuals  final render although the check of the visuals failed (only when the user wants it so)
@@ -21,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 import { msg } from '../../scripts/lang.mjs';
 import { nameFinalVideo } from '../server/src/finalVideo.js';
 import { readPorts } from '../server/src/ports.js';
-import { approvedQuality, DRAFT_SCALE, forgetDraftApproval, QUALITIES, removeDraft } from '../server/src/renderApproval.js';
+import { approvedQuality, approvedSpeed, DRAFT_SCALE, forgetDraftApproval, GPU_FAILED, QUALITIES, removeDraft, renderLoad, SPEEDS } from '../server/src/renderApproval.js';
 import { captionLines, writeSrt } from './captions.mjs';
 import { buildInputProps } from './inputProps.mjs';
 import { readCuts } from './transitions.mjs';
@@ -164,13 +165,18 @@ console.log(`${scenes.length} scenes, ${(spokenFrames / fps).toFixed(1)} seconds
 const officeConfig = (() => { try { return JSON.parse(readFileSync(path.join(here, '..', '..', 'workspace', 'office.config.json'), 'utf8')); } catch { return {}; } })();
 const renderConfig = officeConfig.render ?? {};
 const cores = os.cpus().length;
-const concurrency = Math.min(cores, Math.max(1, Number(process.env.REMOTION_CONCURRENCY) || Number(renderConfig.cores) || Math.ceil(cores / 2)));
-const useGpu = args.includes('--gpu') || renderConfig.gpu === true;
-if (renderConfig.priority !== 'normal' && !args.includes('--fast')) {
+// The final render takes the speed the user chose on the card of the draft instead.
+const asked = args.find((arg) => arg.startsWith('--speed='))?.slice('--speed='.length).toLowerCase();
+const speed = draft ? null : approvedSpeed(videoDir) ?? (SPEEDS.includes(asked) ? asked : null);
+const load = renderLoad(speed, renderConfig, cores);
+const concurrency = Math.min(cores, Number(process.env.REMOTION_CONCURRENCY) || load.tabs);
+const useGpu = args.includes('--gpu') || load.gpu;
+const lowPriority = load.low && !args.includes('--fast');
+if (lowPriority) {
   // Chrome and ffmpeg are started by this process and get the same priority (Windows, macOS and Linux).
   try { os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* not allowed here: keep normal */ }
 }
-console.log(`${concurrency}/${cores} cores${useGpu ? ', graphics card on' : ''}${renderConfig.priority === 'normal' || args.includes('--fast') ? '' : ', low priority'}`);
+console.log(`${speed ? `Speed: ${speed}. ` : ''}${concurrency}/${cores} cores${useGpu ? ', graphics card on' : ''}${lowPriority ? ', low priority' : ''}`);
 const startedAt = Date.now();
 if (!cached) {
   console.log('Building the edit template (once until the code changes)...');
@@ -207,7 +213,7 @@ let last = -1;
 let lastReported = -1;
 let renderStartedAt = Date.now();
 let smoothedRate = 0; // seconds per percent, averaged so the estimate does not jump
-const gpuFailedFile = path.join(cacheRoot, 'gpu-failed');
+const GPU_BITRATE = { '1080p': '16M', '2k': '28M', '4k': '60M' };
 const run = (gpu) => renderMedia({
   composition, serveUrl, codec: 'h264', outputLocation, inputProps,
   // The edit is always drawn 1080 high and enlarged as a whole, so nothing moves between the draft and the final video.
@@ -215,6 +221,8 @@ const run = (gpu) => renderMedia({
   // With the graphics card on, it encodes the video and Chrome draws the frames on it too (ANGLE).
   hardwareAcceleration: gpu ? 'if-possible' : 'disable',
   ...(gpu ? { chromiumOptions: { gl: 'angle' } } : {}),
+  // The card's encoder has no quality setting of its own here, and its default of about 2 Mbit/s is far too little.
+  ...(gpu ? { videoBitrate: draft ? '6M' : GPU_BITRATE[quality] } : {}),
   // x264Preset only applies to the processor's encoder.
   ...(draft ? { jpegQuality: 70, ...(gpu ? {} : { x264Preset: 'veryfast' }) } : {}),
   onProgress: ({ progress }) => {
@@ -233,7 +241,7 @@ const run = (gpu) => renderMedia({
 });
 renderStartedAt = Date.now();
 report({ phase: 'frames', percent: 0 });
-if (useGpu && existsSync(gpuFailedFile) && !args.includes('--gpu')) {
+if (useGpu && existsSync(GPU_FAILED) && !args.includes('--gpu')) {
   console.log('The graphics card failed on this computer before; rendering with the processor. (Delete apps/render/.cache/gpu-failed to try again.)');
   await run(false);
 } else if (useGpu) {
@@ -242,7 +250,7 @@ if (useGpu && existsSync(gpuFailedFile) && !args.includes('--gpu')) {
   } catch (error) {
     // Some cards or drivers fail only partway through: render again with the processor instead of giving up.
     console.log(`The graphics card could not render (${String(error.message).split('\n')[0].slice(0, 160)}). Rendering again with the processor...`);
-    writeFileSync(gpuFailedFile, new Date().toISOString());
+    writeFileSync(GPU_FAILED, new Date().toISOString());
     last = -1;
     lastReported = -1;
     renderStartedAt = Date.now();

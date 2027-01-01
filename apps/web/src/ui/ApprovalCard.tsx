@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
-import type { Approval, ApprovalDecision } from '../domain/types';
+import type { Approval, ApprovalDecision, ApprovalOption } from '../domain/types';
 import { t } from '../i18n/strings';
 import { mediaUrl } from '../live/liveConnection';
 import { Actions, approvalOptionClass, Panel, scrollBox, Title } from './kit';
@@ -34,6 +34,7 @@ export const WaitingBadge = () => <span className="inline-flex flex-none items-c
 
 export function ApprovalCard({ approval, jobTitle, silent, onDecide }: ApprovalCardProps) {
   const [optionId, setOptionId] = useState(approval.options?.[0]?.id);
+  const [speed, setSpeed] = useState(approval.speed ?? approval.speeds?.[0]?.id);
   const [returning, setReturning] = useState(false);
   const [note, setNote] = useState('');
   const s = t();
@@ -50,15 +51,9 @@ export function ApprovalCard({ approval, jobTitle, silent, onDecide }: ApprovalC
         : <p className="mt-1.5 text-[13px] wrap-anywhere whitespace-pre-wrap text-muted-foreground">{formatted(approval.body)}</p>}
 
       {approval.options && (
-        <RadioGroup className="mt-3 gap-2" aria-label={approval.kind === 'video' ? s.renderSize : s.ideas} value={optionId} onValueChange={setOptionId}>
-          {approval.options.map((option) => (
-            <label key={option.id} className={approvalOptionClass}>
-              <RadioGroupItem value={option.id} />
-              <span><strong>{option.title}</strong>{option.reason}</span>
-            </label>
-          ))}
-        </RadioGroup>
+        <Choices label={approval.kind === 'video' ? s.renderSize : s.ideas} shown={Boolean(approval.speeds)} options={approval.options} value={optionId} onChange={setOptionId} />
       )}
+      {approval.speeds && <Choices label={s.renderSpeed} shown options={approval.speeds} value={speed} onChange={setSpeed} />}
 
       {approval.media?.length
         ? <MediaList files={approval.media} />
@@ -75,11 +70,28 @@ export function ApprovalCard({ approval, jobTitle, silent, onDecide }: ApprovalC
         </form>
       ) : (
         <Actions className={decision}>
-          <Button variant="default" onClick={() => onDecide({ approved: true, optionId })}>{approval.kind === 'video' && approval.options?.length ? s.approveDraft : approval.kind === 'upload' && approval.options?.length ? s.approveChoice : (s.approveText[approval.kind] ?? s.approve)}</Button>
+          <Button variant="default" onClick={() => onDecide({ approved: true, optionId, ...(speed ? { speed } : {}) })}>{approval.kind === 'video' && approval.options?.length ? s.approveDraft : approval.kind === 'upload' && approval.options?.length ? s.approveChoice : (s.approveText[approval.kind] ?? s.approve)}</Button>
           {approval.kind !== 'upload' && <Button onClick={() => setReturning(true)}>{s.sendBack}</Button>}
         </Actions>
       )}
     </Panel>
+  );
+}
+
+/** One question of the card. With two of them the label is shown, so that it is clear what is asked. */
+function Choices({ label, shown, options, value, onChange }: { label: string; shown: boolean; options: ApprovalOption[]; value?: string; onChange: (id: string) => void }) {
+  return (
+    <div className="mt-3">
+      {shown && <h3 className="mb-1.5 text-sm font-semibold">{label}</h3>}
+      <RadioGroup className="gap-2" aria-label={label} value={value} onValueChange={onChange}>
+        {options.map((option) => (
+          <label key={option.id} className={approvalOptionClass}>
+            <RadioGroupItem value={option.id} />
+            <span><strong>{option.title}</strong>{option.reason}</span>
+          </label>
+        ))}
+      </RadioGroup>
+    </div>
   );
 }
 

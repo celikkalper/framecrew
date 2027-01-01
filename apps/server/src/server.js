@@ -1,3 +1,4 @@
+import os from 'node:os';
 import path from 'node:path';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -17,7 +18,7 @@ import { deleteChannel, listRemoved, removeChannel, restoreChannel } from './rem
 import { applyModelToAgentFile, platformIds as platforms, toPlatform } from './platforms.js';
 import { listMedia } from './mediaList.js';
 import { releaseMedia, serveMedia, toMediaPath } from './media.js';
-import { draftShown, noteDraftDecision, QUALITIES, qualityOptions } from './renderApproval.js';
+import { draftShown, noteDraftDecision, QUALITIES, qualityOptions, speedOptions, SPEEDS, usualSpeed } from './renderApproval.js';
 import { createPromptLibrary } from './prompts.js';
 import { readRules, saveRules } from './rules.js';
 import { keyState, openKeyPage } from '../../ai33/src/keyPage.js';
@@ -365,10 +366,14 @@ export function createOfficeServer(source, { configFile = defaultConfigFile, age
           if (draft) media.unshift(draft);
         }
         const auto = autoApproves(configFile) && mayPassAlone({ kind, stageId });
+        const forDraft = Boolean(draftShown({ kind, media }, channelsRoot));
+        const config = readConfig(configFile);
+        const speeds = forDraft ? speedOptions(config.language) : undefined;
         const approval = store.requestApproval({
           stageId, kind, auto, title: text(body.title, 160) || 'Your approval is needed', body: text(body.body, 200_000), media,
-          // The draft of a video: whoever approves it also picks the size of the final render.
-          options: draftShown({ kind, media }, channelsRoot) ? qualityOptions(readConfig(configFile).language) : options,
+          // The draft of a video: whoever approves it also picks the size and the speed of the final render.
+          options: forDraft ? qualityOptions(config.language) : options,
+          ...(speeds ? { speeds, speed: usualSpeed(config.render, os.cpus().length, speeds) } : {}),
         });
         if (auto) store.decide(approval.id, { approved: true, optionId: approval.options?.[0]?.id }, { auto: true });
         return send(response, 200, { id: approval.id, media, missingMedia: requested.length - media.length }, origin);
@@ -404,6 +409,8 @@ export function createOfficeServer(source, { configFile = defaultConfigFile, age
         const videoDir = asked && draftShown(asked.approval, channelsRoot);
         const decision = await readJson(request);
         if (videoDir && decision?.approved && !Object.hasOwn(QUALITIES, decision.optionId ?? '')) return send(response, 400, { error: 'optionId is missing: ask the user for the size of the final render (1080p, 2k or 4k)' }, origin);
+        // A chat from before this question does not send the field at all; then the office's settings count.
+        if (videoDir && decision?.approved && decision.speed !== undefined && !SPEEDS.includes(decision.speed)) return send(response, 400, { error: 'speed is missing: after the size, ask the user for the speed of the final render (calm, fast or gpu)' }, origin);
         const decided = store.decide(decideMatch[1], decision, { inChat: Boolean(request.headers['x-office-client']) });
         if (decided && videoDir) noteDraftDecision(videoDir, decision, asked.at);
         return send(response, decided ? 200 : 409, decided ? { ok: true } : { error: 'This approval was already decided or does not exist' }, origin);

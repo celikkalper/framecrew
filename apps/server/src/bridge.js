@@ -89,11 +89,13 @@ function describeDecision(result) {
     return `WAITING: the user has not decided yet (approval id: ${result.approval.id}). Do no work; ask again with office_wait_approval, as often as needed. `
       + 'If you have to end your turn before the decision, first tell the user: decide on the office screen, then write "continue" here. When they do, call office_wait_approval before anything else.';
   }
-  const { approved, optionId, note, auto } = result.decision;
+  const { approved, optionId, speed, note, auto } = result.decision;
   const option = result.approval.options?.find((item) => item.id === optionId);
+  const pace = result.approval.speeds?.find((item) => item.id === speed);
   return [
     auto ? 'DECISION: APPROVED by the user\'s setting "approve idea and script automatically". Go on without asking.' : approved ? 'DECISION: APPROVED.' : 'DECISION: SENT BACK.',
     option ? `Chosen option: ${option.title} (${option.id})` : null,
+    pace ? `Render speed: ${pace.title} (${pace.id}); the render command reads it by itself.` : null,
     note ? `User's note: ${note}` : approved ? null : 'No note was written; ask the user in the chat what should change.',
   ].filter(Boolean).join('\n');
 }
@@ -230,15 +232,16 @@ server.registerTool('office_resolve_approval', {
     approvalId: z.string().optional(),
     approved: z.boolean().describe('true = approved, false = sent back'),
     optionId: z.string().optional().describe('The option the user chose, if the approval had options'),
+    speed: z.enum(['calm', 'fast', 'gpu']).optional().describe('Only when a video draft is approved: the speed of the final render, asked after its size'),
     note: z.string().optional().describe("The user's note, if any"),
   },
-}, ({ jobId, approvalId, approved, optionId, note }) => guarded(async () => {
+}, ({ jobId, approvalId, approved, optionId, speed, note }) => guarded(async () => {
   const ids = approvalId ? [approvalId] : (await call(`/approvals/pending${query({ jobId })}`, null, 'GET')).approvals.map((item) => item.id);
   if (!ids.length) return 'No approval was waiting on the office screen.';
   const closed = [];
   let why = '';
   for (const id of ids) {
-    const done = await call(`/approvals/${id}/decision`, { approved, ...(optionId ? { optionId } : {}), ...(note ? { note } : {}) }).catch((error) => { if (/optionId/.test(error.message)) why = error.message; return null; });
+    const done = await call(`/approvals/${id}/decision`, { approved, ...(optionId ? { optionId } : {}), speed: speed ?? '', ...(note ? { note } : {}) }).catch((error) => { if (/optionId|speed/.test(error.message)) why = error.message; return null; });
     if (done?.ok) closed.push(id);
   }
   return closed.length ? `Closed ${closed.length} approval card(s) on the office screen.` : why || 'The approval was already decided or no longer exists.';

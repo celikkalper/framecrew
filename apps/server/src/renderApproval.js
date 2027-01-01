@@ -2,6 +2,7 @@
 // draft (output/draft-approval.json): the render reads it, and a new draft removes it.
 import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 /** How much larger than the 1920 x 1080 the edit is drawn in. Everything renders at 30 frames a second. */
 export const QUALITIES = { '1080p': 1, '2k': 4 / 3, '4k': 2 };
@@ -20,6 +21,36 @@ export function qualityOptions(language) {
   ];
 }
 
+/** How much of the computer the final render takes. Asked on the same card, after the size. */
+export const SPEEDS = ['calm', 'fast', 'gpu'];
+/** Written by render.mjs when the graphics card failed on this computer. */
+export const GPU_FAILED = fileURLToPath(new URL('../../render/.cache/gpu-failed', import.meta.url));
+
+export function speedOptions(language, { gpuFailed = existsSync(GPU_FAILED) } = {}) {
+  const tr = language !== 'en';
+  return [
+    { id: 'calm', title: tr ? 'Sakin' : 'Calm', reason: tr ? 'İşlemcinin en çok yarısı. En uzun süren; bu sırada bilgisayarını rahatça kullanırsın.' : 'At most half of the processor. Takes the longest; you can keep using the computer.' },
+    { id: 'fast', title: tr ? 'Hızlı' : 'Fast', reason: tr ? 'İşlemcinin neredeyse tamamı. Daha kısa sürer; bu sırada bilgisayar yavaşlar.' : 'Almost the whole processor. Done sooner; the computer is slow meanwhile.' },
+    ...(gpuFailed ? [] : [{ id: 'gpu', title: tr ? 'Hızlı, ekran kartıyla' : 'Fast, with the graphics card', reason: tr ? 'Ekran kartı da çalışır. Kart yapamazsa render işlemciyle baştan başlar.' : 'The graphics card works too. If the card fails, the render starts again with the processor.' }]),
+  ];
+}
+
+/** What the office's own settings ("render" in office.config.json) come closest to: chosen on the card until the user picks another. */
+export function usualSpeed(render, cores, options = speedOptions()) {
+  const speed = render?.gpu === true ? 'gpu' : render?.priority === 'normal' || Number(render?.cores) > Math.ceil(cores / 2) ? 'fast' : 'calm';
+  return options.some(({ id }) => id === speed) ? speed : 'fast';
+}
+
+/** The settings for a render; without a chosen speed (a draft, an older approval) those of the office count. */
+export function renderLoad(speed, render, cores) {
+  const half = Math.ceil(cores / 2);
+  const own = Number(render?.cores) || 0;
+  const load = speed === 'calm' ? { tabs: Math.min(own || half, half), low: true, gpu: false }
+    : speed === 'fast' || speed === 'gpu' ? { tabs: Math.max(own, half, cores - 2), low: false, gpu: speed === 'gpu' }
+      : { tabs: own || half, low: render?.priority !== 'normal', gpu: render?.gpu === true };
+  return { ...load, tabs: Math.min(cores, Math.max(1, load.tabs)) };
+}
+
 /** The video folder whose draft a card shows, or null. `media` are paths under the channels folder. */
 export function draftShown({ kind, media }, channelsRoot) {
   const file = kind === 'video' ? media?.find((item) => item.endsWith('/output/video-draft.mp4')) : null;
@@ -27,11 +58,11 @@ export function draftShown({ kind, media }, channelsRoot) {
 }
 
 /** Keeps the decision. A draft made after the card was asked is another one: nobody has approved that. */
-export function noteDraftDecision(videoDir, { approved, optionId }, askedAt) {
+export function noteDraftDecision(videoDir, { approved, optionId, speed }, askedAt) {
   forgetDraftApproval(videoDir);
   if (!approved || !Object.hasOwn(QUALITIES, optionId ?? '')) return;
   if (!existsSync(draftFile(videoDir)) || statSync(draftFile(videoDir)).mtimeMs > askedAt) return;
-  writeFileSync(recordFile(videoDir), `${JSON.stringify({ quality: optionId, approvedAt: new Date().toISOString() }, null, 2)}\n`);
+  writeFileSync(recordFile(videoDir), `${JSON.stringify({ quality: optionId, ...(SPEEDS.includes(speed) ? { speed } : {}), approvedAt: new Date().toISOString() }, null, 2)}\n`);
 }
 
 export function forgetDraftApproval(videoDir) { rmSync(recordFile(videoDir), { force: true }); }
@@ -41,6 +72,14 @@ export function approvedQuality(videoDir) {
   try {
     const { quality } = JSON.parse(readFileSync(recordFile(videoDir), 'utf8'));
     return Object.hasOwn(QUALITIES, quality) ? quality : null;
+  } catch { return null; }
+}
+
+/** The speed chosen together with the size, or null. */
+export function approvedSpeed(videoDir) {
+  try {
+    const { speed } = JSON.parse(readFileSync(recordFile(videoDir), 'utf8'));
+    return SPEEDS.includes(speed) ? speed : null;
   } catch { return null; }
 }
 
