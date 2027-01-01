@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { chromium } from "playwright-core";
 import { chromeExecutable } from "../dist/chrome.js";
-import { pickAgentImageModel } from "../dist/flow.js";
+import { pickAgentImageModel, referenceLegend } from "../dist/flow.js";
 
 let chrome;
 try { chrome = chromeExecutable(); } catch { /* skipped */ }
@@ -33,4 +33,15 @@ test("Agent mode takes the model asked for, and says so when it cannot", { skip:
   } finally {
     await browser.close();
   }
+});
+
+test("a picture to correct is repeated whole, a character only in its likeness", () => {
+  const both = referenceLegend([{ image: "a.png", name: "Ines" }, { image: "b.png", name: "scene 7", kind: "picture" }], ["fm-1", "fm-2"]);
+  assert.match(both, /fm-1 is Ines; fm-2 is scene 7 \(a finished picture to correct\)/);
+  assert.match(both, /Whenever a scene shows Ines, keep it exactly/);
+  assert.match(both, /scene 7 is a finished picture to correct: .*change only what the scene names\.$/);
+  const alone = referenceLegend([{ image: "b.png", name: "scene 7", kind: "picture" }]);
+  assert.doesNotMatch(alone, /never copy the reference's pose or background/);
+  assert.match(referenceLegend([{ image: "c.png", name: "the station", kind: "place" }]), /the station is a place: .*the scene describes\.$/);
+  assert.equal(referenceLegend([]), "");
 });

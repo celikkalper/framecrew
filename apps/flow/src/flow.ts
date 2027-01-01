@@ -2244,6 +2244,33 @@ function step(job: Job, text: string | undefined): void {
   console.error(`[flow-mcp ${job.id}] ${((Date.now() - t0s.get(job)!) / 1000).toFixed(1)}s ${text}`);
 }
 
+/** What Agent mode is told about the attached pictures: how much of each one a scene takes over. */
+export function referenceLegend(refs: NonNullable<Job["params"]["agent_refs"]>, assets: string[] = []): string {
+  if (!refs.length) return "";
+  // A place reference is the opposite of a character one: its background IS what must carry over (2026-12-16, a film
+  // whose shelter, valley and fire ring had to stay the same across 45 stills).
+  const places = refs.filter((r) => r.kind === "place");
+  // A picture to correct is taken over whole; the likeness rule ("never copy the background") would undo the correction.
+  const pictures = refs.filter((r) => r.kind === "picture");
+  const likeness = refs.filter((r) => r.kind !== "place" && r.kind !== "picture");
+  const note = { place: " (a place)", object: " (an object)", picture: " (a finished picture to correct)", character: "" };
+  return (
+    ` The ${refs.length} attached image(s) are references: ${refs
+      .map((r, k) => `${assets[k] ?? `image ${k + 1}`} is ${r.name}${note[r.kind ?? "character"]}`)
+      .join("; ")}. ` +
+    (likeness.length
+      ? `Whenever a scene shows ${likeness.map((r) => r.name).join(", ")}, keep it exactly as it looks in its reference (face, hair, clothing, shape, colours), ` +
+        `but stage each scene as its own description says; for these, never copy the reference's pose or background. `
+      : "") +
+    (places.length
+      ? `${places.map((r) => r.name).join(", ")} ${places.length > 1 ? "are places" : "is a place"}: in every scene set there, keep the same layout, landforms, rocks, props and light as the reference, seen from the angle and distance the scene describes. `
+      : "") +
+    (pictures.length
+      ? `${pictures.map((r) => r.name).join(", ")} ${pictures.length > 1 ? "are finished pictures" : "is a finished picture"} to correct: a scene that uses one is an edit of that picture, not a new one. Repeat its composition, angle, background, people, objects, light and colours exactly, and change only what the scene names.`
+      : "")
+  ).trimEnd();
+}
+
 // One collection per batch, named after its folder and job, so a rerun never mixes with an older set.
 const collectionFor = (job: Job) => `${basename(job.params.output_dir)}-${job.id}`;
 
@@ -2290,22 +2317,7 @@ async function agentRound(
       return `Scene ${numberOf(i)}${tag}: ${scenes[i].replace(/\s*\n+\s*/g, " ").trim()}`;
     })
     .join(" ");
-  // A place reference is the opposite of a character one: its background IS what must carry over (2026-12-16, a film
-  // whose shelter, valley and fire ring had to stay the same across 45 stills).
-  const places = refs.filter((r) => r.kind === "place");
-  const likeness = refs.filter((r) => r.kind !== "place");
-  const legend = refs.length
-    ? ` The ${refs.length} attached image(s) are references: ${refs
-        .map((r, k) => `${assets[k] ?? `image ${k + 1}`} is ${r.name}${r.kind === "place" ? " (a place)" : r.kind === "object" ? " (an object)" : ""}`)
-        .join("; ")}. ` +
-      (likeness.length
-        ? `Whenever a scene shows ${likeness.map((r) => r.name).join(", ")}, keep it exactly as it looks in its reference (face, hair, clothing, shape, colours), ` +
-          `but stage each scene as its own description says; for these, never copy the reference's pose or background. `
-        : "") +
-      (places.length
-        ? `${places.map((r) => r.name).join(", ")} ${places.length > 1 ? "are places" : "is a place"}: in every scene set there, keep the same layout, landforms, rocks, props and light as the reference, seen from the angle and distance the scene describes.`
-        : "")
-    : "";
+  const legend = referenceLegend(refs, assets);
   const lead = retry
     ? `${indexes.length} image(s) from the last batch failed to generate. Generate them again now, one image per scene`
     : `Generate exactly ${indexes.length} separate images, one image per scene, in scene order`;

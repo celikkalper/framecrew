@@ -306,9 +306,9 @@ export const shapes = {
           image: z.string().min(1).describe("Absolute image path, or 'asset:<title>' for an image or character already in the Flow project."),
           name: z.string().min(1).max(40).describe("Short name the scenes use for it, e.g. 'Ines' or 'the station'."),
           kind: z
-            .enum(["character", "place", "object"])
+            .enum(["character", "place", "object", "picture"])
             .optional()
-            .describe("'place' makes it the setting: its layout, landforms, props and light are kept, seen from each scene's own angle. 'character' (default) and 'object' keep only the likeness, never the reference's pose or background."),
+            .describe("'place' makes it the setting: its layout, landforms, props and light are kept, seen from each scene's own angle. 'character' (default) and 'object' keep only the likeness, never the reference's pose or background. 'picture' is a finished picture to correct: its scene repeats it whole and changes only what the scene's text names."),
         }),
       )
       .max(10)

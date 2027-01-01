@@ -49,7 +49,7 @@ Lay every result beside the reference pictures. For a clip look at the first, a 
 - Clothes and marks as in `look.md`?
 - The same face at the end of the clip as at its start?
 
-If one is wrong, make the shot again with that feature named earlier and more exactly, within the two tries and the approved credits. After that take a shot in which the feature cannot be seen (from behind, hands, the place without the person). It is never "close enough".
+If only one feature is wrong, correct it in the picture (`shots.md`, section 4). Otherwise make the shot again with that feature named earlier and more exactly, within the two tries and the approved credits. After that take a shot in which the feature cannot be seen (from behind, hands, the place without the person). It is never "close enough".
 
 ## 5. Objects and places
 

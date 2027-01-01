@@ -2,6 +2,14 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- **Four new rules for pictures:**
+  - One wrong detail is corrected ("change only this, everything else stays") instead of making the whole picture again. FrameCrewFlow can now take a finished picture as the one to correct.
+  - A scene with several things is described in layers: background, foreground, then the main thing.
+  - Every prompt says what the picture is for.
+  - Made pictures never pass for real documents: no genuine-looking old newspapers, letters or archive photographs. The quality checker looks for them, and the rule holds for covers and posts too.
+
 ## 1.52.0
 
 - **Delete ideas whose day has passed:** an idea in the calendar that nothing was made for can be deleted once its day is over. Open it, press "Delete idea" and confirm. Its line in `plan.md` and a folder that was begun for it stay, and the planner does not bring it back by itself.

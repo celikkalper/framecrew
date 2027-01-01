@@ -22,6 +22,10 @@ Words such as "masterpiece", "8k" or "award-winning" say nothing either; leave t
 3. **Depth:** something in front, the subject, something behind it. This gives a still room for the render's slow movement.
 4. **One subject:** say what the eye should find first. The rest is quieter or darker.
 
+**A scene with several things in it** is written in layers, in this order: the background, then what stands in front of it, last the main thing with its action. One sentence for each, and where it is ("behind her, on the left"). A simple picture with one thing does not need it. With a character that comes back, its identity sentence still stands before everything else (`characters.md`).
+
+**What the picture is for** closes the prompt, in a few words taken from the channel's subject and format: "Still for a calm history documentary", "Step picture for a cooking video, the hands must be easy to follow". It tells the model how serious, how clear and how detailed the picture has to be. Keep it general: no channel name, and "no writing in the picture" beside it, otherwise a model likes to add a title.
+
 **Clips: one camera move or none.** Slowly closer, slowly sideways along with the subject, or fixed. Never two in one clip ("circles and zooms in"). Give the move a reason: closer when something is understood, sideways when somebody walks, back when the size of a place matters.
 
 | The sentence | A shot that fits |
@@ -54,5 +58,28 @@ The render is 1080 x 1920. Measured from the top:
 - New pictures cost credits and belong in the production approval of the Short.
 
 **From vertical to landscape** the other way round: the subject into the left or right third, and the place it is in on the other side.
+
+## 4. Correct a small mistake, don't start again
+
+One detail is wrong (a fifth button, the wrong hand, a lamp that should be off) and the rest is right: change that detail and keep the picture. A new prompt throws away what was good, and something else goes wrong instead.
+
+- Write **only the change, and then that nothing else changes**: "Change only the scarf: dark red instead of blue. Everything else stays exactly as it is: composition, angle, face, hands, background, light and colours." One change per try; two at most, when they belong together.
+- Give the picture along. **Flow:** `flow_agent_images` with the picture in `references` (`image`: its full path, `name`: for example `scene 7`, `kind`: `picture`) and this name in `scene_references` of its scene; its `scenes` text is the sentence above. Other providers: the picture as reference or edit picture, if they take one. Without that (Canva's `generate-image`, for example) make it again with the detail named earlier and more exactly.
+- In `scenes.json` the `prompt` stays a full description: put the right detail into it, not the sentence with "change only".
+- Lay the new picture beside the old one: is the mistake gone, and is everything else really the same? If something else moved, go back to the first picture, not to the corrected one.
+- It is a new picture for the provider: it counts as one of the two new tries and belongs to the approved credits.
+- Start again when the composition, the action or the whole picture is wrong, or when the first correction did not hold.
+
+**The same thing in another state** (the whole apple, then the cut one; the street before and after) is made the same way: the accepted picture goes along, and only the state changes. Seen from the same place the viewer understands the change at once. The change has to be plain at first sight, otherwise it counts as the same picture twice; for the other shots of the thing choose another angle.
+
+## 5. Pictures of the past are shown as pictures, not as proof
+
+A made picture must never pass for a real document. Viewers believe an old photograph, and a false one damages the channel.
+
+- Don't make a newspaper page, a letter, a file, a certificate, a seal, a poster or a "found" photograph that looks genuine: no invented headline, date, stamp, archive number or signature, no scratches, sepia and white border that only say "this is real".
+- Show the event so that one sees it is depicted: a painting, an engraving, a drawing, paper cut-outs, a model, or an acted scene in clean modern light. Say it in the prompt: "an illustration, clearly drawn, not a photograph".
+- The story needs a newspaper or a letter: show it from far away, folded, or from behind in somebody's hand, nothing on it to read. What it says belongs into an overlay, and only when `research.md` has the source.
+- A real document or photograph is better than any picture of it, when its source and its right of use are known. Write both into `publish.md`.
+- No invented "photograph" of a real event or a real person.
 
 *Parts follow the shot and reframing skills of [OpenTV](https://github.com/nexu-io/opentv) (Apache 2.0).*
