@@ -85,6 +85,8 @@ export function shareVideo(videoDir, platforms) {
     copyFileSync(video, path.join(dir, 'output', 'video.mp4'));
     const cover = [publish.thumbnail, 'covers/cover-1.png'].find((item) => typeof item === 'string' && !item.includes('..') && existsSync(path.join(videoDir, item)));
     if (cover) { mkdirSync(path.dirname(path.join(dir, cover)), { recursive: true }); copyFileSync(path.join(videoDir, cover), path.join(dir, cover)); }
+    // The same opening: its kind counts for the numbers of this platform too.
+    if (existsSync(path.join(videoDir, 'openings.json'))) copyFileSync(path.join(videoDir, 'openings.json'), path.join(dir, 'openings.json'));
     const text = publish.platforms?.[platform];
     const title = String(publish.title ?? path.basename(videoDir)).replace(/\s*#shorts?\b/gi, '').trim();
     const before = readJson(path.join(dir, 'publish.json'), {});

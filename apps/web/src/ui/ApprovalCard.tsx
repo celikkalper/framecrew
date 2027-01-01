@@ -51,7 +51,7 @@ export function ApprovalCard({ approval, jobTitle, silent, onDecide }: ApprovalC
         : <p className="mt-1.5 text-[13px] wrap-anywhere whitespace-pre-wrap text-muted-foreground">{formatted(approval.body)}</p>}
 
       {approval.options && (
-        <Choices label={approval.kind === 'video' ? s.renderSize : s.ideas} shown={Boolean(approval.speeds)} options={approval.options} value={optionId} onChange={setOptionId} />
+        <Choices label={approval.kind === 'video' ? s.renderSize : approval.openings ? s.openings : s.ideas} shown={Boolean(approval.speeds || approval.openings)} options={approval.options} value={optionId} onChange={setOptionId} />
       )}
       {approval.speeds && <Choices label={s.renderSpeed} shown options={approval.speeds} value={speed} onChange={setSpeed} />}
 
@@ -87,7 +87,7 @@ function Choices({ label, shown, options, value, onChange }: { label: string; sh
         {options.map((option) => (
           <label key={option.id} className={approvalOptionClass}>
             <RadioGroupItem value={option.id} />
-            <span><strong>{option.title}</strong>{option.reason}</span>
+            <span className="whitespace-pre-line"><strong>{option.title}</strong>{option.reason}</span>
           </label>
         ))}
       </RadioGroup>

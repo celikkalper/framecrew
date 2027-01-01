@@ -81,6 +81,12 @@ async function waitForDecision(id, { signal, _meta, sendNotification }) {
   }
 }
 
+/** What the office did with the chosen opening of a script, and what is left to do. */
+const openingNote = (opening) => ({
+  changed: 'The chosen opening already stands in script.md. Correct the hook type in treatment.md and in the line of this video in variety.md; the rest of the script stays.',
+  byHand: 'The old opening was not found in script.md word for word: have the scriptwriter put the chosen text (openings.json) in its place and correct the hook type in treatment.md and variety.md.',
+})[opening] ?? null;
+
 function describeDecision(result) {
   if (result.status === 'unknown') return 'This approval was not found. Ask again with office_request_approval.';
   if (result.status === 'closed') return 'The user took this job off the office screen. Stop, and ask in the chat whether to go on with it.';
@@ -89,12 +95,13 @@ function describeDecision(result) {
     return `WAITING: the user has not decided yet (approval id: ${result.approval.id}). Do no work; ask again with office_wait_approval, as often as needed. `
       + 'If you have to end your turn before the decision, first tell the user: decide on the office screen, then write "continue" here. When they do, call office_wait_approval before anything else.';
   }
-  const { approved, optionId, speed, note, auto } = result.decision;
+  const { approved, optionId, speed, note, auto, opening } = result.decision;
   const option = result.approval.options?.find((item) => item.id === optionId);
   const pace = result.approval.speeds?.find((item) => item.id === speed);
   return [
     auto ? 'DECISION: APPROVED by the user\'s setting "approve idea and script automatically". Go on without asking.' : approved ? 'DECISION: APPROVED.' : 'DECISION: SENT BACK.',
     option ? `Chosen option: ${option.title} (${option.id})` : null,
+    openingNote(opening),
     pace ? `Render speed: ${pace.title} (${pace.id}); the render command reads it by itself.` : null,
     note ? `User's note: ${note}` : approved ? null : 'No note was written; ask the user in the chat what should change.',
   ].filter(Boolean).join('\n');
@@ -213,7 +220,7 @@ server.registerTool('office_request_approval', {
     title: z.string().describe('The question, in the office language, e.g. "Is the script on track?"'),
     body: z.string().describe('Text the user reads: the full script, the report or an explanation'),
     options: z.array(z.object({ id: z.string(), title: z.string(), reason: z.string() })).max(8).optional()
-      .describe('For choices, e.g. three video ideas'),
+      .describe('For choices, e.g. three video ideas. With kind "script" the office takes the openings from openings.json in the video folder by itself: leave this out.'),
     media: z.array(z.string()).max(12).optional()
       .describe('Files to show on screen (under workspace/channels): finished video, thumbnails. Relative to the project root or absolute. With output/video-draft.mp4 the card offers the sizes of the final render by itself.'),
   },
@@ -240,11 +247,12 @@ server.registerTool('office_resolve_approval', {
   if (!ids.length) return 'No approval was waiting on the office screen.';
   const closed = [];
   let why = '';
+  let opening = null;
   for (const id of ids) {
     const done = await call(`/approvals/${id}/decision`, { approved, ...(optionId ? { optionId } : {}), speed: speed ?? '', ...(note ? { note } : {}) }).catch((error) => { if (/optionId|speed/.test(error.message)) why = error.message; return null; });
-    if (done?.ok) closed.push(id);
+    if (done?.ok) { closed.push(id); opening ??= openingNote(done.opening); }
   }
-  return closed.length ? `Closed ${closed.length} approval card(s) on the office screen.` : why || 'The approval was already decided or no longer exists.';
+  return closed.length ? `Closed ${closed.length} approval card(s) on the office screen.${opening ? ` ${opening}` : ''}` : why || 'The approval was already decided or no longer exists.';
 }));
 
 server.registerTool('office_wait_approval', {

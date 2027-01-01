@@ -2,6 +2,11 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- **Choose the opening:** every script comes with three openings of different kinds (question, bold claim, striking number...), each with a sentence on why it could work. You pick one on the script card and the office puts it into the script.
+- **Openings that hold viewers:** `npm run openings` and "Video results" compare the kinds of opening in a channel's own numbers: who was still watching at second 30 (YouTube) or second 5 (Shorts), the average watch time on Instagram, views on TikTok. It says "not enough data" until two kinds have three videos each that are a week old with 100 views, and the scriptwriter prefers a kind that leads.
+
 ## 1.50.0
 
 - **TikTok drafts:** after your approval the office sends a finished vertical video to your TikTok inbox as a draft, 10 minutes before its time or at once. You open it in the TikTok app, paste the caption and post it; the office never posts there. The caption comes to your phone and stands in the calendar with a copy button, and the calendar notes by itself when you have posted it. It needs the product "Content Posting API" and the scope `video.upload` in your TikTok app, and connecting once more ([docs/tiktok-setup.md](docs/tiktok-setup.md)). It has been tried against a stand-in only, not with a real TikTok account, and TikTok does not say whether it works in its Sandbox. Photo posts stay by hand.

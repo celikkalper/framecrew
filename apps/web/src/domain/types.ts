@@ -50,6 +50,8 @@ export interface Approval {
   title: string;
   body: string;
   options?: ApprovalOption[];
+  /** The options are the openings of the script. */
+  openings?: boolean;
   /** Only for the draft of a video: how fast the final render runs, and the one chosen beforehand. */
   speeds?: ApprovalOption[];
   speed?: string;

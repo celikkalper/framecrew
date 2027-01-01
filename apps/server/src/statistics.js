@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { ownFile, saveOwn } from './channelData.js';
 import { channelsDir, listChannels } from './channels.js';
+import { openedVideos, watchingAt } from './openings.js';
 import { accessToken, listConnections } from './youtube.js';
 
 const fileOf = (root, slug) => ownFile(root, slug, 'statistics.json', path.join('statistics', `${slug}.json`));
@@ -105,12 +106,26 @@ export async function collectChannel(slug, { root = channelsDir, fetchImpl = fet
     const newest = uploads ? await ask(`playlistItems?part=contentDetails&maxResults=50&playlistId=${encodeURIComponent(uploads)}`).catch(() => []) : [];
     const ids = [...new Set([...newest.map((item) => item.contentDetails?.videoId), ...Object.values(best).flat().map((item) => item.id)])].filter((id) => /^[\w-]{5,20}$/.test(id ?? ''));
     const videos = [];
-    for (let start = 0; start < ids.length; start += 50) videos.push(...(await ask(`videos?part=snippet,statistics,contentDetails,status&maxResults=50&id=${ids.slice(start, start + 50).join(',')}`)).filter((item) => item.status?.privacyStatus !== 'private').map(video));
+    const lengths = new Map();
+    for (let start = 0; start < ids.length; start += 50) videos.push(...(await ask(`videos?part=snippet,statistics,contentDetails,status&maxResults=50&id=${ids.slice(start, start + 50).join(',')}`)).filter((item) => item.status?.privacyStatus !== 'private').map((item) => { lengths.set(item.id, seconds(item.contentDetails?.duration)); return video(item); }));
+
+    // How many were still watching after the opening: only for videos whose kind of opening is known, and again once a week.
+    const starts = { ...before?.starts };
+    if (analytics === 'ok') for (const { id, kind } of openedVideos(path.join(root, slug))) {
+      const found = ['long', 'shorts'].includes(kind) && videos.find((item) => item.id === id);
+      if (!found || now() - Date.parse(found.publishedAt) < 7 * dayLength || now() - Date.parse(starts[id]?.at ?? 0) < 7 * dayLength) continue;
+      try {
+        const rows = await report({ startDate: found.publishedAt.slice(0, 10), endDate: now().toISOString().slice(0, 10), dimensions: 'elapsedVideoTimeRatio', metrics: 'audienceWatchRatio', filters: `video==${id}` });
+        const watching = watchingAt(rows.map((row) => [row.elapsedVideoTimeRatio, row.audienceWatchRatio]), lengths.get(id));
+        if (watching !== null) starts[id] = { watching, at: now().toISOString() };
+      } catch { break; /* the other numbers are not lost for it; asked again next time */ }
+    }
+
 
     saveOwn(file, {
       channelId: channel.id, checkedAt: now().toISOString(), analytics, revenue, totals,
       snapshots: byDate(before?.snapshots, [{ date: localDay(now()), subscribers: totals.subscribers, views: totals.views }]),
-      days: byDate(before?.days, days), best: analytics === 'ok' ? best : before?.best ?? {}, videos,
+      days: byDate(before?.days, days), best: analytics === 'ok' ? best : before?.best ?? {}, videos, ...(Object.keys(starts).length ? { starts } : {}),
     });
     return { channel: slug, analytics };
   } catch (error) {

@@ -98,8 +98,8 @@ export class OfficeStore {
     return false;
   }
 
-  requestApproval({ stageId, kind, title, body, options, speeds, speed, media, auto }) {
-    const approval = { id: randomUUID(), stageId: stageId ?? 'approval', kind: kind ?? 'plan', title, body: body ?? '', ...(options?.length ? { options } : {}), ...(speeds?.length ? { speeds, speed } : {}), ...(media?.length ? { media } : {}), ...(auto ? { auto: true } : {}) };
+  requestApproval({ stageId, kind, title, body, options, openings, speeds, speed, media, auto }) {
+    const approval = { id: randomUUID(), stageId: stageId ?? 'approval', kind: kind ?? 'plan', title, body: body ?? '', ...(options?.length ? { options } : {}), ...(openings ? { openings: true } : {}), ...(speeds?.length ? { speeds, speed } : {}), ...(media?.length ? { media } : {}), ...(auto ? { auto: true } : {}) };
     this.emit({ type: 'approval.requested', approval });
     this.asked.set(approval.id, this.now());
     return approval;
@@ -113,6 +113,7 @@ export class OfficeStore {
       approved: Boolean(decision?.approved),
       ...(typeof decision?.optionId === 'string' ? { optionId: decision.optionId } : {}),
       ...(typeof decision?.speed === 'string' && decision.speed ? { speed: decision.speed } : {}),
+      ...(['same', 'changed', 'byHand'].includes(decision?.opening) ? { opening: decision.opening } : {}),
       ...(typeof decision?.note === 'string' && decision.note.trim() ? { note: decision.note.trim().slice(0, 4000) } : {}),
       ...(auto ? { auto: true } : {}),
     };

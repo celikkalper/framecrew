@@ -18,6 +18,7 @@ import { deleteChannel, listRemoved, removeChannel, restoreChannel } from './rem
 import { applyModelToAgentFile, platformIds as platforms, toPlatform } from './platforms.js';
 import { listMedia } from './mediaList.js';
 import { releaseMedia, serveMedia, toMediaPath } from './media.js';
+import { chooseOpening, openingChoices } from './openings.js';
 import { draftShown, noteDraftDecision, QUALITIES, qualityOptions, speedOptions, SPEEDS, usualSpeed } from './renderApproval.js';
 import { createPromptLibrary } from './prompts.js';
 import { readRules, saveRules } from './rules.js';
@@ -368,14 +369,21 @@ export function createOfficeServer(source, { configFile = defaultConfigFile, age
         const auto = autoApproves(configFile) && mayPassAlone({ kind, stageId });
         const forDraft = Boolean(draftShown({ kind, media }, channelsRoot));
         const config = readConfig(configFile);
+        // The script card offers the openings the scriptwriter wrote beside the script.
+        const openings = kind === 'script' && stageId === 'scriptApproval' && hub.folder(job) ? openingChoices(path.resolve(projectRoot, hub.folder(job)), config.language) : null;
         const speeds = forDraft ? speedOptions(config.language) : undefined;
         const approval = store.requestApproval({
           stageId, kind, auto, title: text(body.title, 160) || 'Your approval is needed', body: text(body.body, 200_000), media,
           // The draft of a video: whoever approves it also picks the size and the speed of the final render.
-          options: forDraft ? qualityOptions(config.language) : options,
+          options: forDraft ? qualityOptions(config.language) : openings ?? options,
+          openings: Boolean(openings),
           ...(speeds ? { speeds, speed: usualSpeed(config.render, os.cpus().length, speeds) } : {}),
         });
-        if (auto) store.decide(approval.id, { approved: true, optionId: approval.options?.[0]?.id }, { auto: true });
+        if (auto) {
+          const optionId = approval.options?.[0]?.id;
+          const opening = openings ? chooseOpening(path.resolve(projectRoot, hub.folder(job)), optionId) : null;
+          store.decide(approval.id, { approved: true, optionId, ...(opening ? { opening } : {}) }, { auto: true });
+        }
         return send(response, 200, { id: approval.id, media, missingMedia: requested.length - media.length }, origin);
       }
       if (request.method === 'GET' && url.pathname === '/approvals/pending') {
@@ -404,16 +412,23 @@ export function createOfficeServer(source, { configFile = defaultConfigFile, age
       }
       const decideMatch = url.pathname.match(/^\/approvals\/([\w-]+)\/decision$/);
       if (request.method === 'POST' && decideMatch) {
-        const { store } = hub.withApproval(decideMatch[1]) ?? hub.lobby;
+        const job = hub.withApproval(decideMatch[1]) ?? hub.lobby;
+        const { store } = job;
         const asked = store.events.find((event) => event.type === 'approval.requested' && event.approval.id === decideMatch[1]);
         const videoDir = asked && draftShown(asked.approval, channelsRoot);
         const decision = await readJson(request);
         if (videoDir && decision?.approved && !Object.hasOwn(QUALITIES, decision.optionId ?? '')) return send(response, 400, { error: 'optionId is missing: ask the user for the size of the final render (1080p, 2k or 4k)' }, origin);
         // A chat from before this question does not send the field at all; then the office's settings count.
         if (videoDir && decision?.approved && decision.speed !== undefined && !SPEEDS.includes(decision.speed)) return send(response, 400, { error: 'speed is missing: after the size, ask the user for the speed of the final render (calm, fast or gpu)' }, origin);
+        // The chosen opening goes into the script here, so that it is there whichever tool the office runs in.
+        if (asked?.approval.openings && decision?.approved && store.approvalStatus(decideMatch[1]).status === 'waiting') {
+          const opening = hub.folder(job) ? chooseOpening(path.resolve(projectRoot, hub.folder(job)), decision.optionId) : null;
+          if (!opening) return send(response, 400, { error: `optionId is missing: ask the user which opening they want (${asked.approval.options.map(({ id, title }) => `${id}: ${title}`).join(', ')})` }, origin);
+          decision.opening = opening;
+        } else if (decision) delete decision.opening;
         const decided = store.decide(decideMatch[1], decision, { inChat: Boolean(request.headers['x-office-client']) });
         if (decided && videoDir) noteDraftDecision(videoDir, decision, asked.at);
-        return send(response, decided ? 200 : 409, decided ? { ok: true } : { error: 'This approval was already decided or does not exist' }, origin);
+        return send(response, decided ? 200 : 409, decided ? { ok: true, ...(decision?.opening ? { opening: decision.opening } : {}) } : { error: 'This approval was already decided or does not exist' }, origin);
       }
       return send(response, 404, { error: 'Not found' }, origin);
     } catch (error) {

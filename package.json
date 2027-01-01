@@ -35,6 +35,7 @@
     "take": "node scripts/take-download.mjs",
     "music": "node scripts/music.mjs",
     "youtube": "node scripts/youtube.mjs",
+    "openings": "node scripts/openings.mjs",
     "topics": "node scripts/topics.mjs",
     "banner": "node apps/render/banner.mjs",
     "post": "node apps/render/post.mjs",
