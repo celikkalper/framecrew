@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 1.53.0
 
 - **Four new rules for pictures:**
   - One wrong detail is corrected ("change only this, everything else stays") instead of making the whole picture again. FrameCrewFlow can now take a finished picture as the one to correct.
