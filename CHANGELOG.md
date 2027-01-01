@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 1.56.0
 
 - **Your own photograph on the cover:** put pictures of yourself into `photos/me/` or of a product into `photos/products/<name>/` in the channel folder, and the cover designer uses them for thumbnails and covers. Light and background are made to fit; face, product and label stay as they are, and the quality checker compares them. Without such a file there is still no real face or product on a cover. The approval card says when a photograph goes to the image provider.
 
