@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type KeyboardEvent, type ReactElement } from 'react';
-import { Archive, BellRing, ChevronDown, Ellipsis, MessageCircle, PanelTop, Plus, Search, X } from 'lucide-react';
+import { Archive, BellRing, ChevronDown, Ellipsis, MessageCircle, PanelTop, Plus, Search, Share2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -153,22 +153,29 @@ function ChannelPicker({ tabs, current, colours, onSelect, onClose, onRemove, on
   );
 }
 
-/** The places the open channel publishes to, and what can be added. */
+const sideClass = 'flex h-full items-center gap-1.5 rounded-sm px-3 text-[13px] font-semibold text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-[current]:bg-selected aria-[current]:text-foreground data-waiting:animate-waiting data-waiting:text-foreground data-waiting:ring-2 data-waiting:ring-primary';
+const sideGroup = 'flex h-11 flex-none items-center gap-1 rounded-md border border-edge bg-card p-1 lg:h-9';
+
+/** The two parts of the open channel, YouTube and social media, and there Instagram and TikTok. With only one place there is nothing to choose, so no tab. */
 function Places({ tab, selected, onSelect }: { tab: ChannelTab; selected: Social | null; onSelect: (social: Social) => void }) {
   const s = t();
-  const { channel } = tab;
+  const { channel, socials } = tab;
   if (!channel) return null;
   const missing = [...(channel.connected ? [] : [['youtube', s.addYouTube] as const]), ...(channel.instagram ? [] : [['instagram', s.addInstagram] as const]), ...(channel.tiktok ? [] : [['tiktok', s.addTikTok] as const])];
+  const posts = socials.filter((social) => social !== 'youtube');
+  const both = socials.includes('youtube') && posts.length > 0;
+  const waits = (among: Social[]) => tab.jobs.some((job) => job.office.approval && among.includes(socialOf(job)));
+  const choice = (name: string, among: Social[], logo: ReactElement | null) => {
+    const open = selected !== null && among.includes(selected);
+    const waiting = waits(among) && !open;
+    // The one that waits for the user opens first.
+    return <button key={name} type="button" className={sideClass} aria-label={waiting ? `${name}, ${s.waitingForYou}` : undefined} aria-current={open ? 'page' : undefined} data-waiting={waiting || undefined} onClick={() => { if (!open) onSelect(among.find((social) => waits([social])) ?? among[0]!); }}>{logo}{name}</button>;
+  };
+  const logoOf = (social: Social) => choice(logos[social].name, [social], <PlatformLogo id={social} />);
   return (
-    <div className="flex flex-none items-center gap-1" role="group" aria-label={s.places(channel.name)}>
-      {tab.socials.map((social) => {
-        const { name } = logos[social];
-        const waiting = tab.jobs.some((job) => job.office.approval && socialOf(job) === social);
-        return (
-          <Button key={social} size="icon-sm" variant="ghost" className="border-2 border-transparent bg-card aria-[current]:border-edge aria-[current]:bg-selected data-waiting:animate-waiting data-waiting:border-primary data-waiting:ring-2 data-waiting:ring-primary" aria-label={waiting && selected !== social ? `${name}, ${s.waitingForYou}` : name} title={name} aria-current={selected === social ? 'page' : undefined}
-            data-waiting={(waiting && selected !== social) || undefined} onClick={() => onSelect(social)}><PlatformLogo id={social} /></Button>
-        );
-      })}
+    <div className="flex flex-wrap items-center gap-1.5">
+      {both && <div role="group" aria-label={s.sides} className={sideGroup}>{logoOf('youtube')}{choice(s.socialMedia, posts, <Share2 className="size-4" aria-hidden="true" />)}</div>}
+      {posts.length > 1 && (!both || (selected !== null && selected !== 'youtube')) && <div role="group" aria-label={s.socialMedia} className={sideGroup}>{posts.map(logoOf)}</div>}
       {missing.length > 0 && (
         <Popover>
           <PopoverTrigger asChild><Button size="icon-sm" variant="ghost" className="bg-card" aria-label={s.addPlace} title={s.addPlace}><Plus aria-hidden="true" /></Button></PopoverTrigger>

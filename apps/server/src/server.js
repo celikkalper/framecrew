@@ -24,7 +24,7 @@ import { readRules, saveRules } from './rules.js';
 import { keyState, openKeyPage } from '../../ai33/src/keyPage.js';
 import { chooseVault, readVault } from '../../../scripts/notes.mjs';
 import { createVersionStore } from './versions.js';
-import { configFile as defaultConfigFile, autoApproves, configLanguage, readConfig, updateConfig } from './officeConfig.js';
+import { configFile as defaultConfigFile, autoApproves, configLanguage, configWork, readConfig, updateConfig } from './officeConfig.js';
 
 const maxBody = 5_000_000;
 
@@ -85,7 +85,7 @@ export function createOfficeServer(source, { configFile = defaultConfigFile, age
   let collecting = null;
   const statistics = () => readEverything({ root: channelsRoot });
   // The channels of this folder and the AI tool it is set up for, for the screen. Looked up again regularly and sent when changed.
-  const place = () => ({ type: 'office', platform: toPlatform(readConfig(configFile).platform), channels: listChannels(channelsRoot), ...news() });
+  const place = () => ({ type: 'office', platform: toPlatform(readConfig(configFile).platform), work: configWork(configFile), channels: listChannels(channelsRoot), ...news() });
   let sentPlace = '';
   const sendPlace = () => {
     const current = place();
@@ -116,8 +116,8 @@ export function createOfficeServer(source, { configFile = defaultConfigFile, age
       }
       if (request.method === 'GET' && url.pathname === '/config') return send(response, 200, { ...readConfig(configFile), autoApprove: autoApproves(configFile) }, origin);
       if (request.method === 'POST' && url.pathname === '/config') {
-        const { language, providers, platform, autoApprove } = await readJson(request);
-        const saved = updateConfig({ language, providers, platform, autoApprove }, configFile);
+        const { language, providers, platform, autoApprove, work } = await readJson(request);
+        const saved = updateConfig({ language, providers, platform, autoApprove, work }, configFile);
         sendPlace();
         return send(response, 200, saved, origin);
       }

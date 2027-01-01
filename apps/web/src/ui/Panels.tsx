@@ -1,19 +1,19 @@
 import { useEffect, useRef } from 'react';
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { agents, agentsOf, departments, getAgent } from '../domain/catalog';
+import { agents, agentsOf, getAgent } from '../domain/catalog';
 import type { OfficeState } from '../domain/officeState';
-import type { AgentId, DepartmentId } from '../domain/types';
+import type { AgentId, Department, DepartmentId } from '../domain/types';
 import { t } from '../i18n/strings';
 import { Empty, Status } from './kit';
 import { clock, describe } from './text';
 
-export function DepartmentList({ office, focus, onFocus, onSelect }: {
-  office: OfficeState; focus: DepartmentId | null; onFocus: (id: DepartmentId | null) => void; onSelect: (id: AgentId) => void;
+export function DepartmentList({ office, teams, focus, onFocus, onSelect }: {
+  office: OfficeState; teams: Department[]; focus: DepartmentId | null; onFocus: (id: DepartmentId | null) => void; onSelect: (id: AgentId) => void;
 }) {
   return (
     <ul>
-      {departments.map((department) => {
+      {teams.map((department) => {
         const team = agentsOf(department.id);
         const busy = team.filter((agent) => office.agents[agent.id].status === 'working').length;
         const open = focus === department.id;
@@ -47,11 +47,11 @@ function AgentRows({ office, departmentId, onSelect, selected, className }: { of
 }
 
 /** The same information for computers that can't run 3D: the teams, and below them how far the job is and what came out of it. */
-export function SimpleOffice({ office, selected, onSelect }: { office: OfficeState; selected: AgentId | null; onSelect: (id: AgentId) => void }) {
+export function SimpleOffice({ office, teams, selected, onSelect }: { office: OfficeState; teams: Department[]; selected: AgentId | null; onSelect: (id: AgentId) => void }) {
   return (
     <div className="flex flex-col gap-3 px-3 lg:h-full lg:overflow-y-auto lg:pr-0 lg:pl-4 lg:[scrollbar-width:thin]">
       <div className="grid sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(max(230px,30%),1fr))] gap-3">
-        {departments.map((department) => (
+        {teams.map((department) => (
           <section key={department.id} style={{ '--dept': department.color } as React.CSSProperties} className={jobCard}>
             <h2 className="mb-1.5 flex items-center gap-2 border-b pb-2 text-[15px] font-semibold"><i aria-hidden="true" className="size-2 flex-none rounded-full bg-dept" />{department.name}</h2>
             <AgentRows office={office} departmentId={department.id} onSelect={onSelect} selected={selected} className="-mx-2" />

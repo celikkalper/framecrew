@@ -2,6 +2,11 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.49.0
+
+- **YouTube and social media apart:** a channel that has both gets two clear tabs, "YouTube" and "Social media" (Instagram and TikTok inside it). Each shows only its own jobs, media, commands and teams, and blinks when something there waits for you. A channel with only one place has no tabs.
+- **Offices without YouTube:** a new office asks once what you will do: YouTube, social media or both. With social media alone the screen has nothing about YouTube: no commands, teams, calendar button or statistics, and it says "profile" instead of "channel". You can change the answer at any time; existing offices are not asked and keep their channels.
+
 ## 1.48.2
 
 - **Calendar and Statistics close with their own button:** a second click goes back to what was open before, with its side (YouTube, Instagram, TikTok) and job.

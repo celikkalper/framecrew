@@ -1,3 +1,4 @@
+import type { Work } from './sides';
 import type { MediaItem } from '../domain/media';
 import type { Statistics } from '../domain/statistics';
 import { t } from '../i18n/strings';
@@ -148,9 +149,13 @@ export async function refreshStatistics(): Promise<{ results: { channel: string;
   return response.json();
 }
 
-export async function saveLanguage(language: 'tr' | 'en') {
+export const saveLanguage = (language: 'tr' | 'en') => saveConfig({ language });
+/** What the user does in this office; every screen gets it back from the server. */
+export const saveWork = (work: Work) => saveConfig({ work });
+
+async function saveConfig(patch: { language?: 'tr' | 'en'; work?: Work }) {
   const response = await fetch(`${serverUrl}/config`, {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ language }),
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(patch),
   });
   if (!response.ok) throw new Error(`config ${response.status}`);
 }

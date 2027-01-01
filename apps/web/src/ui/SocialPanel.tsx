@@ -53,7 +53,7 @@ export function SocialPanel({ channel, social, version, source = load, style }: 
       {failed && <Notice error role="alert">{t().calendar.loadFailed}</Notice>}
       {groups.map(({ id, items: posts }) => <section key={id} className="mt-3.5"><h3 className="mb-1.5 text-[13px] font-semibold text-muted-foreground">{s.groups[id]}</h3><ul>{posts.map((item) => <Post key={item.id} item={item} />)}</ul></section>)}
       {items?.length === 0 && <Hint>{s.empty}</Hint>}
-      <Hint className="mt-3">{s[social].help}</Hint>
+      <Hint className="mt-3">{s[social].help(channel.youtube)}</Hint>
     </Panel>
   );
 }

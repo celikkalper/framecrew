@@ -8,6 +8,8 @@ export const configFile = path.join(projectRoot, 'workspace', 'office.config.jso
 export const choices = {
   language: ['tr', 'en'],
   platform: ['claude', 'gemini', 'antigravity', 'codex'],
+  /** What the user does here; the screen and the agents leave out the rest. */
+  work: ['youtube', 'social', 'both'],
   voice: ['ai33', 'elevenlabs', 'manual'],
   images: ['flow', 'canva', 'higgsfield', 'topview', 'manual'],
   video: ['none', 'flow', 'higgsfield', 'topview'],
@@ -30,6 +32,7 @@ export function updateConfig(patch, file = configFile) {
   const next = { ...current, providers: { ...(current.providers ?? {}) } };
   if (choices.language.includes(patch?.language)) next.language = patch.language;
   if (choices.platform.includes(patch?.platform)) next.platform = patch.platform;
+  if (choices.work.includes(patch?.work)) next.work = patch.work;
   for (const key of ['voice', 'images', 'video', 'music', 'sfx']) {
     const value = patch?.providers?.[key];
     if (choices[key].includes(value)) next.providers[key] = value;
@@ -49,4 +52,5 @@ export function updateConfig(patch, file = configFile) {
 
 /** The user lets the idea and the script of a video pass without a card. */
 export const autoApproves = (file = configFile) => readConfig(file).autoApprove === true;
+export const configWork = (file = configFile) => { const { work } = readConfig(file); return choices.work.includes(work) ? work : null; };
 export const configLanguage = (file = configFile) => (readConfig(file).language === 'tr' ? 'tr' : 'en');

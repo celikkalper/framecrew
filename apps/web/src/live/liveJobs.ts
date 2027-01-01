@@ -1,6 +1,7 @@
 import { applyEvent, createOfficeState, type OfficeState } from '../domain/officeState';
 import type { TimedEvent } from '../domain/types';
 import type { Platform } from './liveConnection';
+import type { Work } from './sides';
 
 export const lobbyId = 'lobby';
 /** The tab for work that belongs to no channel yet, e.g. finding a niche for a new one. */
@@ -25,27 +26,27 @@ export interface Channel { slug: string; name: string; logo: string | null; conn
   instagram: SocialProfile | null; tiktok: SocialProfile | null;
   /** Where it publishes, the ones named in its profile included. */ platforms: PlatformId[] }
 /** Everything the office server knows: this folder's channels and tool, and each job with its own desks, feed and approvals. */
-export interface LiveOffice { platform: Platform; channels: Channel[]; jobs: LiveJob[]; lobby: OfficeState; clients: LiveClient[]; news: News }
+export interface LiveOffice { platform: Platform; channels: Channel[]; jobs: LiveJob[]; lobby: OfficeState; clients: LiveClient[]; news: News; /** Null until the user has said it. */ work: Work | null }
 /** A newer version on GitHub, Obsidian notes that were changed on both sides, and notes with own rules that cannot be used. */
 export interface News { newVersion: string | null; notesToCompare: string[]; ruleProblems: { note: string; problem: 'long' | 'unknown' }[] }
 const newsOf = (message: Partial<News>): News => ({ newVersion: message.newVersion ?? null, notesToCompare: message.notesToCompare ?? [], ruleProblems: message.ruleProblems ?? [] });
 
 export type LiveMessage =
-  | { type: 'snapshot'; platform: Platform; channels: Channel[]; jobs: (JobInfo & { events: TimedEvent[] })[]; lobby: TimedEvent[]; clients: LiveClient[] } & Partial<News>
-  | { type: 'office'; platform: Platform; channels: Channel[] } & Partial<News>
+  | { type: 'snapshot'; platform: Platform; channels: Channel[]; jobs: (JobInfo & { events: TimedEvent[] })[]; lobby: TimedEvent[]; clients: LiveClient[]; work?: Work | null } & Partial<News>
+  | { type: 'office'; platform: Platform; channels: Channel[]; work?: Work | null } & Partial<News>
   | { type: 'event'; jobId: string; event: TimedEvent }
   | { type: 'job'; job: JobInfo }
   | { type: 'closed'; jobId: string }
   | { type: 'clients'; clients: LiveClient[] };
 
-export const createLiveOffice = (): LiveOffice => ({ platform: 'claude', channels: [], jobs: [], lobby: createOfficeState(), clients: [], news: newsOf({}) });
+export const createLiveOffice = (): LiveOffice => ({ platform: 'claude', channels: [], jobs: [], lobby: createOfficeState(), clients: [], news: newsOf({}), work: null });
 const replay = (events: TimedEvent[]) => events.reduce(applyEvent, createOfficeState());
 
 export function applyLive(state: LiveOffice, message: LiveMessage): LiveOffice {
   switch (message.type) {
     case 'snapshot':
-      return { platform: message.platform, channels: message.channels, jobs: message.jobs.map(({ events, ...info }) => ({ info, office: replay(events) })), lobby: replay(message.lobby), clients: message.clients, news: newsOf(message) };
-    case 'office': return { ...state, platform: message.platform, channels: message.channels, news: newsOf(message) };
+      return { platform: message.platform, channels: message.channels, jobs: message.jobs.map(({ events, ...info }) => ({ info, office: replay(events) })), lobby: replay(message.lobby), clients: message.clients, news: newsOf(message), work: message.work ?? null };
+    case 'office': return { ...state, platform: message.platform, channels: message.channels, news: newsOf(message), work: message.work ?? null };
     case 'event':
       if (message.jobId === lobbyId) return { ...state, lobby: applyEvent(state.lobby, message.event) };
       return { ...state, jobs: state.jobs.map((job) => (job.info.id === message.jobId ? { ...job, office: applyEvent(job.office, message.event) } : job)) };

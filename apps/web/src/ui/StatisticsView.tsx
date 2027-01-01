@@ -89,12 +89,12 @@ export function StatisticsView({ version, first = 'youtube', source = officeSour
   const colour = channelColours(data.channels);
   const accounts = data.channels.flatMap(({ slug, name, instagram }) => (instagram ? [{ slug, name, ...instagram }] : []));
   const tiktoks = data.channels.flatMap(({ slug, name, tiktok }) => (tiktok ? [{ slug, name, ...tiktok }] : []));
-  // Only with an account elsewhere is there something to choose.
-  const sides: Social[] = ['youtube', ...(accounts.length ? ['instagram' as const] : []), ...(tiktoks.length ? ['tiktok' as const] : [])];
-  const side = sides.includes(wantedSide) ? wantedSide : 'youtube';
-  const elsewhere = side === 'instagram' ? accounts : side === 'tiktok' ? tiktoks : null;
   // A profile that lives elsewhere alone has no place among the YouTube channels.
   const onYouTube = data.channels.filter((channel) => channel.connected || channel.youtube !== false);
+  // Only with an account elsewhere is there something to choose.
+  const sides: Social[] = [...(onYouTube.length || !(accounts.length + tiktoks.length) ? ['youtube' as const] : []), ...(accounts.length ? ['instagram' as const] : []), ...(tiktoks.length ? ['tiktok' as const] : [])];
+  const side = sides.includes(wantedSide) ? wantedSide : sides[0]!;
+  const elsewhere = side === 'instagram' ? accounts : side === 'tiktok' ? tiktoks : null;
   const choices: { slug: string; name: string }[] = elsewhere ?? onYouTube;
   const withNumbers = data.channels.filter((channel): channel is StatisticsChannel & { numbers: NonNullable<StatisticsChannel['numbers']> } => channel.numbers !== null);
   const picked = data.channels.find((channel) => channel.slug === chosen && choices.some(({ slug }) => slug === chosen)) ?? null;

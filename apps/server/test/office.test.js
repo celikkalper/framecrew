@@ -6,7 +6,7 @@ import { toAgentId } from '../src/agentNames.js';
 import { detectPlatform, readVerdict, translateHook } from '../src/hookTranslator.js';
 import { OfficeStore } from '../src/officeStore.js';
 import { createOfficeServer } from '../src/server.js';
-import { configLanguage, readConfig, updateConfig } from '../src/officeConfig.js';
+import { configLanguage, configWork, readConfig, updateConfig } from '../src/officeConfig.js';
 import { createPromptLibrary } from '../src/prompts.js';
 import { createVersionStore } from '../src/versions.js';
 import { applyChannelBranding, uploadVideo, videoResource } from '../src/youtube.js';
@@ -125,7 +125,10 @@ test('office settings keep only known values', () => {
   assert.deepEqual(readConfig(file), {});
   updateConfig({ language: 'tr', providers: { voice: 'elevenlabs', images: 'higgsfield', video: 'evil' }, extra: 1 }, file);
   assert.deepEqual(readConfig(file), { language: 'tr', providers: { voice: 'elevenlabs', images: 'higgsfield' } });
-  updateConfig({ language: 'de' }, file);
+  updateConfig({ language: 'de', work: 'cooking' }, file);
+  assert.equal(configWork(file), null);
+  updateConfig({ work: 'social' }, file);
+  assert.equal(configWork(file), 'social');
   assert.equal(configLanguage(file), 'tr');
 });
 

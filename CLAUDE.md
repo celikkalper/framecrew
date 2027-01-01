@@ -7,10 +7,11 @@ An agent office that sets up and runs a YouTube channel from scratch. It runs in
 Settings live in `workspace/office.config.json`:
 
 ```json
-{ "language": "tr", "providers": { "voice": "ai33", "images": "flow", "video": "none", "music": "youtube", "sfx": "youtube" },
+{ "language": "tr", "work": "both", "providers": { "voice": "ai33", "images": "flow", "video": "none", "music": "youtube", "sfx": "youtube" },
   "activePrompt": { "id": "...", "name": "...", "file": "workspace/prompts/....md" } }
 ```
 
+- `work` is what the user does in this office: `youtube`, `social` (Instagram and TikTok only) or `both`; they choose it on the office screen. With `social` leave YouTube out: don't offer a channel, a YouTube connection or a video for YouTube, and say "profile" ("profil") instead of "channel". With `youtube` don't offer Instagram or TikTok. What the user asks for always wins; without the key offer what fits.
 - Talk to the user in `language` (`tr` Turkish, `en` English). If the file is missing, use the language the user writes in.
 - Everything the user reads on the office screen is written in that language too: job titles, stage labels, approval titles and bodies, office notes, reports and briefs. Stage ids stay short English words.
 - The video's own language (script, voiceover, captions, titles) is set in the channel's `profile.md` and is separate from the office language.

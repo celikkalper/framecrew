@@ -4,7 +4,9 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { TabsContent } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { applyEvent, createOfficeState } from './domain/officeState';
-import { applyLive, calendarTab, createLiveOffice, lobbyId, onScreen, socialsOf, statisticsTab, type ChannelTab, type Choice, type LiveJob, type Social } from './live/liveJobs';
+import { applyLive, calendarTab, createLiveOffice, lobbyId, onScreen, socialOf, socialsOf, statisticsTab, type Channel, type ChannelTab, type Choice, type LiveJob, type Social } from './live/liveJobs';
+import { commandsFor, placesOf, teamsFor, withoutYouTube, type Work } from './live/sides';
+import { WorkChoice, WorkLine } from './ui/WorkChoice';
 import { CalendarView } from './ui/CalendarView';
 import { StatisticsView } from './ui/StatisticsView';
 import { channelColours } from './ui/channelColours';
@@ -33,20 +35,23 @@ import { wear } from './looks';
 import { useLook } from './useLook';
 import { WorkBar } from './ui/WorkBar';
 import { getLang, setLang, type Lang } from './i18n/lang';
-import { t, type Command } from './i18n/strings';
+import { sayProfile, t } from './i18n/strings';
 
-function LiveWelcome({ finished, side, prompts, onOpenPrompts }: { finished: boolean; /** The side that is open: its commands come first. */ side: Social; prompts: PromptState; onOpenPrompts: () => void }) {
+function LiveWelcome({ finished, channel, side, work, canChange, prompts, onOpenPrompts }: { finished: boolean; channel: Channel | null; /** The side that is open: only its commands are shown. */ side: Social; work: Work | null; /** With a YouTube channel in the office the answer no longer changes anything. */ canChange: boolean; prompts: PromptState; onOpenPrompts: () => void }) {
   const s = t();
-  const forSide = ([, , of]: Command) => of === side;
-  const commands = [...s.commands.filter(forSide).reverse(), ...s.commands.filter((item) => !forSide(item))];
+  const [changing, setChanging] = useState(false);
+  // A new, empty office asks first what it is for.
+  if (changing || (!channel && !work)) return <WorkChoice current={work} onDone={changing ? () => setChanging(false) : undefined} />;
+  const youtube = channel ? side === 'youtube' : placesOf(work).includes('youtube');
   return (
     <Panel>
       <Title>{finished ? s.jobDone : s.liveReady}</Title>
       <Hint>{s.liveHelp}</Hint>
-      <PromptSummary state={prompts} onOpen={onOpenPrompts} />
+      {work && canChange && <WorkLine work={work} onChange={() => setChanging(true)} />}
+      {youtube && <PromptSummary state={prompts} onOpen={onOpenPrompts} />}
       <Hint>{s.youCanType}</Hint>
       <ul className="mt-2.5 grid gap-2 @xl:grid-cols-2">
-        {commands.map(([command, meaning]) => <li key={command} className="grid content-start rounded-lg border bg-cell px-3 py-2"><code className="font-sans text-[13px] font-semibold">{command}</code><span className="text-[13px] text-muted-foreground">{meaning}</span></li>)}
+        {commandsFor(s.commands, { channel, social: side, work }).map(([command, meaning]) => <li key={command} className="grid content-start rounded-lg border bg-cell px-3 py-2"><code className="font-sans text-[13px] font-semibold">{command}</code><span className="text-[13px] text-muted-foreground">{meaning}</span></li>)}
       </ul>
     </Panel>
   );
@@ -123,6 +128,13 @@ export function App() {
   /** A demo channel without the sample job: an empty office and its list of videos. */
   const quiet = demo && (channelTab.key !== sampleJobChannel || posts !== null);
   const office = live ? liveOffice : quiet ? emptyOffice : sampleOffice;
+  /** An office for Instagram or TikTok alone: its screen has no word about YouTube. */
+  const noYouTube = live && withoutYouTube(liveAll.channels, liveAll.work);
+  sayProfile(noYouTube);
+  /** The places the screen is about now; the teams go by it, and the commands in the chat of FrameCrew Desktop. */
+  const places: Social[] = channelTab.channel ? [social] : liveJob ? [socialOf(liveJob)] : placesOf(live ? liveAll.work : null);
+  const shownTeams = teamsFor(places, office);
+  const placesText = live && overview ? (noYouTube ? 'instagram tiktok' : '') : live ? (channelTab.channel ? [social, ...(channelTab.channel.youtube ? ['videos'] : [])] : places).join(' ') : '';
 
   useEffect(() => {
     if (!canUseLive()) return;
@@ -147,6 +159,7 @@ export function App() {
   }, [lang, live, officeName, channelTitle, waitingCount]);
   // FrameCrew Desktop puts this name into the commands of its chat.
   useEffect(() => { document.documentElement.dataset.channel = (live && !overview && channelTitle) || ''; }, [live, overview, channelTitle]);
+  useEffect(() => { document.documentElement.dataset.places = placesText; }, [placesText]);
   useEffect(() => {
     const change = () => setChoice(fromAddress());
     window.addEventListener('hashchange', change);
@@ -225,7 +238,7 @@ export function App() {
   const found = useMedia(live, liveJob?.info.id ?? null, channelTab.channel?.slug ?? null, office.jobTitle !== null && !office.jobFinished);
   const media = liveJob ? found : found.filter((item) => (posts ? item.file.includes(`/${posts}/`) : !/\/(instagram|tiktok)\//.test(item.file)));
   const colour = channelColours(tabs.flatMap((item) => item.channel ?? []))[channelTab.key];
-  const teams = <DepartmentList office={office} focus={focus} onFocus={setFocus} onSelect={openAgent} />;
+  const teams = <DepartmentList office={office} teams={shownTeams} focus={focus} onFocus={setFocus} onSelect={openAgent} />;
 
   return (
     <div className={cn('group/app flex min-h-dvh flex-col gap-3 pb-[calc(76px+env(safe-area-inset-bottom))] lg:grid lg:h-dvh lg:min-h-0 lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-0 lg:pb-0', beside ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : 'lg:grid-cols-[minmax(0,1fr)_clamp(360px,29.5vw,560px)]')} data-waiting={office.approval !== null && !(showChannels && overview)}>
@@ -239,7 +252,7 @@ export function App() {
           {showChannels && <ViewButtons className="lg:ml-auto" selected={overview ? choice.channel : null} onSelect={toggleView} />}
           <div id="menu" className={cn(!showChannels && 'lg:ml-auto', 'w-full flex-wrap items-center gap-2 [&_[data-slot=button]]:border-edge [&_[data-slot=toggle-group]]:border-edge lg:[&_[data-slot=button]:not([aria-pressed=true])]:bg-card lg:flex lg:w-auto', menuOpen ? 'flex' : 'hidden')}>
             {/* Not `icon-sm`: FrameCrew Desktop gives its buttons in this row the classes of the first one. */}
-            <Button className="relative" style={{ aspectRatio: 1, padding: 0 }} title={s.masterPrompt} aria-label={prompts.activeId ? `${s.masterPrompt}, ${s.promptChosen}` : s.masterPrompt} aria-pressed={view === 'prompts'} onClick={() => (view === 'prompts' ? setView('office') : openPrompts())}>
+            <Button className="relative" style={{ aspectRatio: 1, padding: 0, display: noYouTube ? 'none' : undefined }} title={s.masterPrompt} aria-label={prompts.activeId ? `${s.masterPrompt}, ${s.promptChosen}` : s.masterPrompt} aria-pressed={view === 'prompts'} onClick={() => (view === 'prompts' ? setView('office') : openPrompts())}>
               <ScrollText aria-hidden="true" />
               {prompts.activeId && <span className="absolute -top-1 -right-1 size-2.5 rounded-full border-2 border-background bg-[#2fa583]" aria-hidden="true" />}
             </Button>
@@ -259,7 +272,7 @@ export function App() {
       {showChannels && statisticsOpen ? (
         <StatisticsView first={social} version={demo ? demoChannels : liveAll.channels} source={demo ? sampleStatisticsSource : undefined} />
       ) : showChannels && calendarOpen ? (
-        <CalendarView version={demo ? demoChannels : liveAll.channels} jobs={demo ? noJobs : liveAll.jobs} source={demo ? sampleSource : undefined} onOpen={(channel, job) => choose({ channel, job })} />
+        <CalendarView youtube={!noYouTube} version={demo ? demoChannels : liveAll.channels} jobs={demo ? noJobs : liveAll.jobs} source={demo ? sampleSource : undefined} onOpen={(channel, job) => choose({ channel, job })} />
       ) : (
       <>
       <div className="contents lg:flex lg:min-h-0 lg:flex-col lg:gap-3 lg:overflow-y-auto lg:pb-4 lg:[grid-area:2/1] lg:[scrollbar-width:none]">
@@ -281,7 +294,7 @@ export function App() {
 
       <main className={cn('relative order-2 overflow-hidden lg:order-1 lg:min-h-0 [&_canvas]:touch-pan-y! lg:[&_canvas]:touch-none!', !simple && 'mx-3 h-[clamp(210px,54vw,300px)] rounded-xl border sm:h-[clamp(300px,38vw,380px)] lg:mr-0 lg:ml-4 lg:h-[min(30vw,40dvh)] lg:flex-none', simple && 'lg:flex-1')}>
         {simple
-          ? <SimpleOffice office={office} selected={selected} onSelect={openAgent} />
+          ? <SimpleOffice office={office} teams={shownTeams} selected={selected} onSelect={openAgent} />
           : (
             <Suspense fallback={<p className="absolute inset-0 grid place-content-center text-muted-foreground">{s.opening}</p>}>
               <OfficeScene office={office} time={time} calm={calm} still={narrow} focus={focus} selected={selected} onFocus={setFocus} onSelect={openAgent} onOpenApproval={openApproval} />
@@ -335,7 +348,7 @@ export function App() {
         {/* Without a job it leaves room for the commands below it. */}
         {beside && !selected && media.length > 0 && <Panel><MediaPanel key={liveJob?.info.id ?? channelTab.key} items={media} few={office.jobTitle ? 6 : 3} /></Panel>}
         {(!office.jobTitle || office.jobFinished) && !selected && !quiet && (live
-          ? <LiveWelcome side={social} finished={office.jobFinished} prompts={prompts} onOpenPrompts={openPrompts} />
+          ? <LiveWelcome channel={channelTab.channel} side={social} work={liveAll.work ?? (noYouTube ? 'social' : null)} canChange={liveAll.channels.every((item) => !item.youtube)} finished={office.jobFinished} prompts={prompts} onOpenPrompts={openPrompts} />
           : <NewJob finished={office.jobFinished} prompts={prompts} onStart={start} onOpenPrompts={openPrompts} />)}
 
         {selected ? (

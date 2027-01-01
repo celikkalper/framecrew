@@ -87,7 +87,7 @@ function noticeText(notice: CalendarNotice): string {
 const officeSource = { load: loadCalendar, refresh: refreshCalendar, phone: phoneSource, mark: markVideo };
 
 /** Every channel's publish dates in one place. It only shows: dates are set by the agents, YouTube is only read. */
-export function CalendarView({ version, jobs, source = officeSource, onOpen }: { version: Channel[]; jobs: LiveJob[]; source?: typeof officeSource; onOpen: (channel: string, job: string | null) => void }) {
+export function CalendarView({ youtube = true, version, jobs, source = officeSource, onOpen }: { /** False in an office for Instagram or TikTok alone. */ youtube?: boolean; version: Channel[]; jobs: LiveJob[]; source?: typeof officeSource; onOpen: (channel: string, job: string | null) => void }) {
   const s = t().calendar;
   const [data, setData] = useState<CalendarData | null>(null);
   const [error, setError] = useState(false);
@@ -147,7 +147,7 @@ export function CalendarView({ version, jobs, source = officeSource, onOpen }: {
   const undated = data.items.filter((item) => !item.at && !hidden.has(item.channel) && !off.has(kindOf(item)));
   const { urgent, groups } = groupNotices(data.attention.filter((notice) => !hidden.has(notice.channel)));
   const itemOf = (notice: CalendarNotice) => data.items.find((item) => item.id === notice.id);
-  const present = kinds.filter((kind) => kind === 'long' || data.items.some((item) => kindOf(item) === kind));
+  const present = kinds.filter((kind) => (youtube && kind === 'long') || data.items.some((item) => kindOf(item) === kind));
   const toggleKind = (kind: VideoKind) => setOff((before) => { const next = new Set(before); if (!next.delete(kind)) next.add(kind); return next; });
   const toggle = (slug: string) => setHidden((before) => { const next = new Set(before); if (!next.delete(slug)) next.add(slug); return next; });
 
@@ -218,16 +218,16 @@ export function CalendarView({ version, jobs, source = officeSource, onOpen }: {
           </div>
         ))}
         <ul className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground *:flex *:items-center *:gap-1.5">
-          {(Object.keys(s.status) as CalendarStatus[]).filter((id) => always.includes(id) || data.items.some((item) => item.status === id)).sort((a, b) => legend.indexOf(a) - legend.indexOf(b)).map((id) => <li key={id}><StateIcon name={id} />{s.status[id]}</li>)}
+          {(Object.keys(s.status) as CalendarStatus[]).filter((id) => (always.includes(id) && (youtube || id !== 'uploaded')) || data.items.some((item) => item.status === id)).sort((a, b) => legend.indexOf(a) - legend.indexOf(b)).map((id) => <li key={id}><StateIcon name={id} />{s.status[id]}</li>)}
           <li><StateIcon name="free" />{s.freeDay}</li>
           <li>{s.zone(Intl.DateTimeFormat().resolvedOptions().timeZone)}</li>
         </ul>
       </Card>
 
       <div className="grid content-start gap-3 max-lg:contents">
-        <Card className={box}>
-          <Button className="w-full" disabled={asking} title={s.refreshHint} onClick={refresh}><RefreshCw className={cn(asking && 'animate-spin')} aria-hidden="true" />{asking ? s.refreshing : s.refresh}</Button>
-          <Hint className="[&>span]:block [&>span]:wrap-anywhere" role="status">{message.length ? message.map((line) => <span key={line}>{line}</span>) : lastCheck ? s.lastCheck(format(lastCheck, { dateStyle: 'medium', timeStyle: 'short' })) : s.neverChecked}</Hint>
+        <Card className={cn(box, !youtube && '*:first:mt-0 *:first:border-0 *:first:pt-0')}>
+          {youtube && <Button className="w-full" disabled={asking} title={s.refreshHint} onClick={refresh}><RefreshCw className={cn(asking && 'animate-spin')} aria-hidden="true" />{asking ? s.refreshing : s.refresh}</Button>}
+          {youtube && <Hint className="[&>span]:block [&>span]:wrap-anywhere" role="status">{message.length ? message.map((line) => <span key={line}>{line}</span>) : lastCheck ? s.lastCheck(format(lastCheck, { dateStyle: 'medium', timeStyle: 'short' })) : s.neverChecked}</Hint>}
           {error && <Notice error role="alert">{s.loadFailed}</Notice>}
           {data.phone && <PhonePanel status={data.phone} source={source.phone} onChange={() => { source.load().then(setData).catch(() => setError(true)); }} />}
         </Card>
