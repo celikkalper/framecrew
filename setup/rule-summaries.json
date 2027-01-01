@@ -56,8 +56,8 @@
   },
   "coverDesigner": {
     "name": ["Kapak ve marka tasarımcısı", "Thumbnail and brand designer"],
-    "tr": ["Başlık ve kapağı birlikte, tek bir çift olarak planlar.", "Üç farklı seçenek sunar; dikey videoda bir seçenek yeter.", "Kapak yazısı en fazla üç kelimedir.", "Logo ve banner'ı bütün cihazlarda okunacak ölçüde hazırlar.", "Senin onayın olmadan YouTube'a bir şey uygulanmaz."],
-    "en": ["Plans title and thumbnail together, as one pair.", "Gives three different options; one is enough for a vertical video.", "Thumbnail text has at most three words.", "Makes logo and banner readable on every device.", "Nothing is applied to YouTube without your approval."]
+    "tr": ["Başlık ve kapağı birlikte, tek bir çift olarak planlar.", "Üç farklı seçenek sunar; dikey videoda bir seçenek yeter.", "Kapak yazısı en fazla üç kelimedir.", "Kapakta gerçek yüz ya da ürün yalnızca senin eklediğin fotoğraftan gelir; yüz ve ürün değiştirilmez.", "Logo ve banner'ı bütün cihazlarda okunacak ölçüde hazırlar.", "Senin onayın olmadan YouTube'a bir şey uygulanmaz."],
+    "en": ["Plans title and thumbnail together, as one pair.", "Gives three different options; one is enough for a vertical video.", "Thumbnail text has at most three words.", "A real face or product on the cover comes only from photographs you added; neither is altered.", "Makes logo and banner readable on every device.", "Nothing is applied to YouTube without your approval."]
   },
   "socialResearcher": {
     "name": ["Sosyal medya araştırmacısı", "Social media researcher"],

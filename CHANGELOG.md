@@ -2,6 +2,10 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- **Your own photograph on the cover:** put pictures of yourself into `photos/me/` or of a product into `photos/products/<name>/` in the channel folder, and the cover designer uses them for thumbnails and covers. Light and background are made to fit; face, product and label stay as they are, and the quality checker compares them. Without such a file there is still no real face or product on a cover. The approval card says when a photograph goes to the image provider.
+
 ## 1.55.0
 
 - **Narration check:** the office listens to every recording on your computer and compares it with the script: words left out, a sentence said twice, a cut ending, a silent recording or the text of another scene. You only see the doubtful scenes, and nothing is recorded again without your approval. It is free and nothing is uploaded; it asks once before downloading the speech recogniser (583 MB, once, for all languages). Tone, stress and a stutter inside a sentence still need your ear. Windows only for now.
