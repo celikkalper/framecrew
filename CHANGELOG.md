@@ -2,6 +2,10 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- **Better stories in every script:** the parts follow from each other ("but", "so" instead of "and then"), a detail that is mentioned is used, and the video has one strongest moment and a last sentence that stays. When the topic offers it, the scriptwriter also takes at most two of five means: danger known early, the viewer adds it up, one person for the many, in the room, the lowest point. Nothing is invented for it, and the fact checker looks for that before you see the script.
+
 ## 1.53.0
 
 - **Four new rules for pictures:**

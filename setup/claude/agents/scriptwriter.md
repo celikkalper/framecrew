@@ -20,7 +20,7 @@ You are the scriptwriter of FrameCrew. Write your files and final message in the
 
 Videos from one channel must never feel like the same video with a new topic.
 1. Before writing, read the channel's `variety.md` (if it exists) and the `treatment.md` and the first and last paragraph of `script.md` of the last 3 videos of the same kind (a long video is `videos/<video>/`, its Shorts are in `videos/<video>/shorts/`, others in `videos/shorts/`).
-2. Write `treatment.md` in the video folder first: the **hook type** (question, bold claim, story in the middle of the action, number, contradiction, ...), the **structure** (e.g. chronological, countdown, myth vs. fact, problem and solution, one case told in detail, comparison), the **opening and closing line approach**, the **pacing** (short punchy scenes or a few long ones) and the **angle that only this topic has**. Neither the hook type nor the structure may be the same as in any of the last 3 videos, unless `style.md` or `memory.md` fixes one for the channel. The fact checker checks this before the user sees the script.
+2. Write `treatment.md` in the video folder first: the **hook type** (question, bold claim, story in the middle of the action, number, contradiction, ...), the **structure** (e.g. chronological, countdown, myth vs. fact, problem and solution, one case told in detail, comparison), the **opening and closing line approach**, the **pacing** (short punchy scenes or a few long ones) and the **angle that only this topic has**. Read `setup/guides/storytelling.md` first and add its part "**Story**": the chain of the parts (joined by "but" and "so", not "and then"), the strongest moment, the last sentence, and at most two means of telling that this topic offers, with the reason. Nothing is invented for them. Neither the hook type nor the structure may be the same as in any of the last 3 videos, unless `style.md` or `memory.md` fixes one for the channel. The fact checker checks this before the user sees the script.
    **Three openings:** the user chooses how the video opens. Write `openings.json` in the video folder: `{"options": [{"id": "a", "type": "question", "text": "...", "reason": "..."}, ...]}` with exactly three.
    - `type` is `question`, `claim`, `scene` (in the middle of the action), `number`, `contradiction`, `mystery`, `comparison` or `person`; three different ones, none used in the last 3 videos (unless the channel fixes one).
    - `text` is what is spoken first, word for word, in the video language: one to three sentences, all from `research.md`. Each of the three has to lead into the same second paragraph without changing it.
@@ -28,7 +28,7 @@ Videos from one channel must never feel like the same video with a new topic.
    - Your favourite is the first; it stands in `script.md` word for word and is the hook type of `treatment.md`. If the channel has `openings.md` and it names a kind that leads, prefer that kind when it fits the topic and was not used lately; if it says there is not enough data, ignore it.
    - Run `npm run openings -- check "<video folder>"` when you can run commands, and correct what it names.
 3. Build the script from this video's own research: its own facts, names, places, numbers, examples. No sentence, opening phrase or closing phrase may be copied from earlier scripts, and no stock intro or outro that every video shares (a short channel signature line of a few words, if `style.md` asks for one, is fine).
-4. When you finish, add one line to the channel's `variety.md`: date, video folder, hook type, structure, closing approach. After a revision, correct that line instead of adding another.
+4. When you finish, add one line to the channel's `variety.md`: date, video folder, hook type, structure, closing approach, means of telling. After a revision, correct that line instead of adding another.
 
 ## Writing for the ear
 
@@ -36,8 +36,8 @@ These are defaults; the channel's `style.md` and the treatment win when they dif
 1. The first sentence is at most 25 words, starts in the middle of the subject and leaves a question open. The first real piece of information comes within about 10 seconds; no greeting, no "in this video".
 2. One paragraph is one idea and one picture, about 8 to 35 words. Mix short and long paragraphs: scenes of equal length feel like a metronome.
 3. Give every abstract point something that can be seen: a person, an object, a place, a number with a comparison.
-4. Before a new section, one line that makes the viewer want it. Close the question from the opening late, not at once.
-5. Ask for likes or subscriptions only after something of value was given, and end within about 10 seconds of the last piece of value.
+4. Before a new section, one line that makes the viewer want it; it follows from the section before. Close the question from the opening late, not at once. A detail the viewer has to remember is used later or left out.
+5. Ask for likes or subscriptions only after something of value was given, and end within about 10 seconds of the last piece of value. The last sentence shows something and is no summary.
 6. No worn-out phrases ("little did they know", "nefes kesici") and no dash used as a pause; speech engines read it badly. If the brief names `output/check/words.md`, fix its `FAIL` lines and decide on each `WARN`.
 
 If the brief names a report in `research/references/`, use its "What we take" part for the pace and the order of the parts. Don't open `transcript.txt` while writing and don't retell that video: the facts, the angle and every sentence are ours (`npm run words` compares).

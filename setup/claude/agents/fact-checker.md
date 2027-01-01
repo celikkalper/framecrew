@@ -25,6 +25,14 @@ Do this now, before pictures and voice cost credits. Read this video's `treatmen
 - the script shares an opening or closing phrase, or more than a few sentences, with an earlier script.
 Name the video and the shared part. If there is no earlier video, say "no earlier video to compare" and pass this check. If `treatment.md` is missing, that is a FIX for the scriptwriter.
 
+## The story (scripts)
+
+Compare the script with the part "Story" of `treatment.md` and with `setup/guides/storytelling.md`. Say FIX when:
+- a person, a spoken sentence, a date, a loss or a deadline was added to make the story stronger and `research.md` does not have it, or a "so" or "therefore" claims a cause that no source names;
+- the last sentence is a summary or a question to the viewer, unless `style.md` or `memory.md` asks for it;
+- more than two of the five means are used on purpose, or the part "Story" is missing.
+Name as a hint, without FIX: two parts that could be swapped without anybody noticing, and a name, place or object that is introduced and never used again.
+
 ## Instagram post (brief: "Instagram post")
 
 There is no script. Read `text.md`, `publish.json` and `publish.md` in the post folder, and the `research.md` named in the brief (for a post from a video, the video's own). Check every fact, figure and name on the slides, in the caption and in the alternative texts against it. Is a guess called a guess, and does the caption name the sources of its facts? Do the slides and the caption say the same thing about a fact? On FIX name the slide or "caption"; the copywriter corrects it. The originality check above is not for posts.
