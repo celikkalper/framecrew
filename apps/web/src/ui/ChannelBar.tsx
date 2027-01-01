@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type KeyboardEvent, type ReactElement } from 'react';
-import { Archive, BellRing, ChevronDown, Ellipsis, MessageCircle, PanelTop, Plus, Search, Share2, X } from 'lucide-react';
+import { Archive, BellRing, ChevronDown, CircleDashed, Ellipsis, MessageCircle, PanelTop, Plus, Search, Share2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { locale } from '../i18n/lang';
 import { t } from '../i18n/strings';
 import { ChannelError, deleteChannel, loadRemoved, mediaUrl, removeChannel, restoreChannel, type RemovedChannel } from '../live/liveConnection';
-import { socialOf, tabsInNeed, tabsNow, workOf, type Channel, type ChannelTab, type Social } from '../live/liveJobs';
+import { generalTab, socialOf, tabsInNeed, tabsNow, workOf, type Channel, type ChannelTab, type Social } from '../live/liveJobs';
 import { channelColours } from './channelColours';
 import { Actions, Empty, Hint, Notice } from './kit';
 import { logos, PlatformLogo } from './PlatformLogo';
@@ -18,7 +18,7 @@ import { Sideways } from './Sideways';
 function Logo({ channel, name }: { channel: Channel | null; name: string }) {
   const [broken, setBroken] = useState(false);
   if (channel?.logo && !broken) return <img className="size-6 flex-none rounded-sm object-cover" src={mediaUrl(channel.logo)} alt="" onError={() => setBroken(true)} />;
-  return <span className={cn('grid size-6 flex-none place-content-center rounded-sm bg-cell text-xs font-bold', channel && 'bg-channel text-white')} aria-hidden="true">{channel ? name.slice(0, 1).toLocaleUpperCase() : '+'}</span>;
+  return <span className={cn('grid size-6 flex-none place-content-center rounded-sm bg-cell text-xs font-bold', channel && 'bg-channel text-white')} aria-hidden="true">{channel ? name.slice(0, 1).toLocaleUpperCase() : <CircleDashed className="size-3.5" />}</span>;
 }
 
 const nameOf = (tab: ChannelTab) => tab.channel?.name ?? t().generalTab;
@@ -107,7 +107,7 @@ function ChannelPicker({ tabs, current, colours, onSelect, onClose, onRemove, on
   const [more, setMore] = useState<string | null>(null);
   const change = (on: boolean) => { setOpen(on); setWanted(''); setMore(null); };
   const plain = (text: string) => text.toLocaleLowerCase(locale()).normalize('NFKD').replace(/\p{M}/gu, '');
-  const shown = tabsInNeed(tabs).filter((tab) => plain(nameOf(tab)).includes(plain(wanted.trim())));
+  const shown = [...tabs.filter((tab) => !tab.channel), ...tabsInNeed(tabs.filter((tab) => tab.channel))].filter((tab) => plain(nameOf(tab)).includes(plain(wanted.trim())));
   const choose = (key: string, social?: Social) => { change(false); onSelect(key, social); };
   const name = nameOf(current);
   return (
@@ -268,13 +268,13 @@ export function ChannelBar({ tabs, current, social, canRemove, onSelect }: Props
   const select: TabActions['onSelect'] = (key, next) => { setClosed(({ [key]: _open, ...rest }) => rest); onSelect(key, next); };
   const close = (tab: ChannelTab) => {
     setClosed((all) => ({ ...all, [tab.key]: workOf(tab) }));
-    // The one on screen makes room for the next.
-    if (tab.key === current.key) onSelect(tabsInNeed(tabs).find(({ key }) => key !== tab.key)!.key);
+    // After the one on screen no channel is open.
+    if (tab.key === current.key) onSelect(generalTab);
   };
   const manage: Partial<PickerProps> = canRemove ? { onRemove: setRemoving, onRemoved: () => setShowRemoved(true) } : {};
   return (
     <nav aria-label={s.channels} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 p-1">
-      <ChannelPicker tabs={tabs} current={current} colours={colours} onSelect={select} onClose={tabs.length > 1 ? close : undefined} {...manage} />
+      <ChannelPicker tabs={tabs} current={current} colours={colours} onSelect={select} onClose={current.channel && tabs.some((tab) => tab.key === generalTab) ? close : undefined} {...manage} />
       <Places tab={current} selected={social} onSelect={(next) => select(current.key, next)} />
       {now.length > 0 && (
         <div className="flex min-w-60 flex-1 items-center gap-2">

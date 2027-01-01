@@ -85,7 +85,7 @@ export const workOf = (tab: ChannelTab) => tab.jobs.filter((job) => !job.office.
 export const tabsNow = (tabs: ChannelTab[], current: string, closed: Record<string, string>) => tabsInNeed(tabs).filter((tab) => tab.key !== current && (tab.waiting > 0 || (tab.busy && closed[tab.key] !== workOf(tab))));
 export const socialsOf = (channel: Channel | null, jobs: LiveJob[] = []): Social[] => (!channel ? [] : (['youtube', 'instagram', 'tiktok'] as const).filter((social) => channel[social] || jobs.some((job) => socialOf(job) === social)));
 
-/** One tab per channel of the folder; the general tab only when there is something in it or no channel yet. */
+/** First the general tab, for work and chats that belong to no channel, then one tab per channel of the folder. */
 export function channelTabs(state: LiveOffice): ChannelTab[] {
   const tab = (key: string, channel: Channel | null, jobs: LiveJob[], extra = 0): ChannelTab => ({
     key, channel, jobs, waiting: jobs.filter((job) => job.office.approval).length + extra, running: jobs.some((job) => !job.office.jobFinished),
@@ -93,9 +93,7 @@ export function channelTabs(state: LiveOffice): ChannelTab[] {
   });
   const known = new Set(state.channels.map((channel) => channel.slug));
   const loose = state.jobs.filter((job) => !job.info.channel || !known.has(job.info.channel));
-  const tabs = state.channels.map((channel) => tab(channel.slug, channel, state.jobs.filter((job) => job.info.channel === channel.slug)));
-  if (loose.length || state.lobby.approval || !tabs.length) tabs.push(tab(generalTab, null, loose, state.lobby.approval ? 1 : 0));
-  return tabs;
+  return [tab(generalTab, null, loose, state.lobby.approval ? 1 : 0), ...state.channels.map((channel) => tab(channel.slug, channel, state.jobs.filter((job) => job.info.channel === channel.slug)))];
 }
 
 /** Most in need of a look first: waiting for the user, running, newest. */
@@ -106,13 +104,15 @@ const pickJob = (jobs: LiveJob[]) => {
 
 export interface Choice { channel: string | null; job: string | null; social?: Social | null }
 
-/** What is on screen for the user's choice. A chosen job is followed when it gets its channel folder. */
+/**
+ * What is on screen for the user's choice. A chosen job is followed when it gets its channel folder.
+ * Nothing chosen is no channel: a chat begun in FrameCrew Desktop would belong to one the user did not open.
+ */
 export function onScreen(state: LiveOffice, choice: Choice): { tabs: ChannelTab[]; tab: ChannelTab; social: Social; job: LiveJob | null; office: OfficeState } {
   const tabs = channelTabs(state);
   const chosen = state.jobs.find((job) => job.info.id === choice.job) ?? null;
   const tabOf = (job: LiveJob | null) => (job ? tabs.find((item) => item.jobs.includes(job)) : undefined);
-  const tab = tabOf(chosen) ?? tabs.find((item) => item.key === choice.channel)
-    ?? (state.lobby.approval ? tabs.find((item) => item.key === generalTab) : undefined) ?? tabOf(pickJob(state.jobs)) ?? tabs[0]!;
+  const tab = tabOf(chosen) ?? tabs.find((item) => item.key === choice.channel) ?? tabs[0]!;
   // The side the user chose, else the one of the job that is looked at.
   const wanted = chosen ? socialOf(chosen) : choice.channel === tab.key ? choice.social : null;
   const first = pickJob(tab.jobs);

@@ -12,22 +12,26 @@ const nothing = { channel: null, job: null };
 
 describe('channel tabs', () => {
   it('shows every channel of the folder, also without a job', () => {
-    expect(channelTabs(run(place)).map((tab) => tab.key)).toEqual(['bread', 'trains']);
+    expect(channelTabs(run(place)).map((tab) => tab.key)).toEqual([generalTab, 'bread', 'trains']);
     expect(channelTabs(run()).map((tab) => tab.key)).toEqual([generalTab]);
     const { tab, job, office } = onScreen(run(place), { channel: 'trains', job: null });
     expect([tab.key, job, office.jobTitle]).toEqual(['trains', null, null]);
   });
 
-  it('keeps the jobs of two channels apart and opens the one that waits', () => {
+  it('keeps the jobs of two channels apart and opens no channel by itself', () => {
     const state = run(place, { type: 'job', job: info('a', 'bread') }, started('a'), asked('a'), { type: 'job', job: info('b', 'trains') }, started('b'));
-    expect(channelTabs(state).map((tab) => [tab.key, tab.waiting, tab.running])).toEqual([['bread', 1, true], ['trains', 0, true]]);
-    expect(onScreen(state, nothing).job?.info.id).toBe('a');
+    expect(channelTabs(state).map((tab) => [tab.key, tab.waiting, tab.running])).toEqual([[generalTab, 0, false], ['bread', 1, true], ['trains', 0, true]]);
+    const first = onScreen(state, nothing);
+    expect([first.tab.key, first.job, first.office.jobTitle]).toEqual([generalTab, null, null]);
+    expect(tabsNow(first.tabs, first.tab.key, {}).map((tab) => tab.key)).toEqual(['bread', 'trains']);
+    expect(onScreen(state, { channel: 'gone', job: null }).tab.key).toBe(generalTab);
+    expect(onScreen(state, { channel: 'bread', job: null }).job?.info.id).toBe('a');
     expect(onScreen(state, { channel: 'trains', job: null }).office.jobTitle).toBe('b');
   });
 
   it('keeps a closed tab away until it waits for the user or gets another job', () => {
     const state = run(place, { type: 'job', job: info('a', 'bread') }, started('a'));
-    const closed = { bread: workOf(channelTabs(state)[0]!) };
+    const closed = { bread: workOf(channelTabs(state)[1]!) };
     const seen = (live: typeof state, gone: Record<string, string> = closed) => tabsNow(channelTabs(live), 'trains', gone).map((tab) => tab.key);
     expect([seen(state, {}), seen(state)]).toEqual([['bread'], []]);
     expect(seen(applyLive(state, asked('a')))).toEqual(['bread']);
@@ -75,6 +79,6 @@ describe('YouTube and Instagram of one channel', () => {
 
   it('lists the channel that waits first, then the one at work; a closed chat is not at work', () => {
     const state = run({ ...both, channels: ['a', 'b', 'c', 'd'].map(channel) } as LiveMessage, { type: 'job', job: { ...info('1', 'b'), connected: false } }, started('1'), { type: 'job', job: info('2', 'c') }, started('2'), { type: 'job', job: info('3', 'd') }, started('3'), asked('3'));
-    expect(tabsInNeed(channelTabs(state)).map((tab) => [tab.key, tab.busy])).toEqual([['d', true], ['c', true], ['b', false], ['a', false]]);
+    expect(tabsInNeed(channelTabs(state).slice(1)).map((tab) => [tab.key, tab.busy])).toEqual([['d', true], ['c', true], ['b', false], ['a', false]]);
   });
 });

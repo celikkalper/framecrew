@@ -33,7 +33,8 @@ const tr = {
   channels: 'Kanallar',
   scrollLeft: 'Sola kaydır',
   scrollRight: 'Sağa kaydır',
-  generalTab: 'Kanalsız işler',
+  generalTab: 'Kanal seçilmedi',
+  noneChosenHelp: 'Şu an bir kanal açık değil, yeni sohbet de hiçbir kanala bağlanmaz. Bir kanalla çalışmak için onu yukarıdan seç.',
   pickChannel: 'Kanal değiştir',
   findChannel: 'Kanal ara',
   noSuchChannel: 'Bu adda kanal yok.',
@@ -404,7 +405,8 @@ const en: Strings = {
   channels: 'Channels',
   scrollLeft: 'Scroll left',
   scrollRight: 'Scroll right',
-  generalTab: 'No channel yet',
+  generalTab: 'No channel selected',
+  noneChosenHelp: 'No channel is open now, so a new chat belongs to none. To work on a channel, choose it above.',
   pickChannel: 'Change channel',
   findChannel: 'Find a channel',
   noSuchChannel: 'No channel of that name.',
@@ -745,7 +747,7 @@ const en: Strings = {
 /** The other words of an office without YouTube: what it has are profiles, not channels. */
 const profileTr: Strings = {
   ...tr,
-  channels: 'Profiller', generalTab: 'Profilsiz işler', pickChannel: 'Profil değiştir', findChannel: 'Profil ara', noSuchChannel: 'Bu adda profil yok.', openTab: 'Profili aç', sides: 'Bu profilin bölümleri',
+  channels: 'Profiller', generalTab: 'Profil seçilmedi', noneChosenHelp: 'Şu an bir profil açık değil, yeni sohbet de hiçbir profile bağlanmaz. Bir profille çalışmak için onu yukarıdan seç.', pickChannel: 'Profil değiştir', findChannel: 'Profil ara', noSuchChannel: 'Bu adda profil yok.', openTab: 'Profili aç', sides: 'Bu profilin bölümleri',
   newChannelHelp: 'Yenisi için sohbete “Instagram\'ı kur” ya da “TikTok\'u kur” yaz.',
   addYouTube: 'Sohbete “YouTube\'u bağla” yaz ve bu profili söyle.', addInstagram: 'Sohbete “Instagram\'ı kur” yaz ve bu profili söyle.', addTikTok: 'Sohbete “TikTok\'u kur” yaz ve bu profili söyle.',
   removeChannel: 'Profili kaldır', removeHelp: 'Ofisten, takvimden ve istatistikten çıkar. Dosyaları silinmez; “Kaldırılanlar” listesinden geri alabilirsin. Hesabının kendisine dokunulmaz.',
@@ -757,7 +759,7 @@ const profileTr: Strings = {
 };
 const profileEn: Strings = {
   ...en,
-  channels: 'Profiles', generalTab: 'No profile yet', pickChannel: 'Change profile', findChannel: 'Find a profile', noSuchChannel: 'No profile of that name.', openTab: 'Open profile', sides: 'Parts of this profile',
+  channels: 'Profiles', generalTab: 'No profile selected', noneChosenHelp: 'No profile is open now, so a new chat belongs to none. To work on a profile, choose it above.', pickChannel: 'Change profile', findChannel: 'Find a profile', noSuchChannel: 'No profile of that name.', openTab: 'Open profile', sides: 'Parts of this profile',
   newChannelHelp: 'For a new one write “Set up Instagram” or “Set up TikTok” in the chat.',
   addYouTube: 'Write “Connect YouTube” in the chat and name this profile.', addInstagram: 'Write “Set up Instagram” in the chat and name this profile.', addTikTok: 'Write “Set up TikTok” in the chat and name this profile.',
   removeChannel: 'Remove profile', removeHelp: 'It leaves the office, the calendar and the statistics. Its files are kept; you can put it back from “Removed”. The account itself is not touched.',

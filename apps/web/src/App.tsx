@@ -4,7 +4,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { TabsContent } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { applyEvent, createOfficeState } from './domain/officeState';
-import { applyLive, calendarTab, createLiveOffice, lobbyId, onScreen, socialOf, socialsOf, statisticsTab, type Channel, type ChannelTab, type Choice, type LiveJob, type Social } from './live/liveJobs';
+import { applyLive, calendarTab, createLiveOffice, lobbyId, onScreen, socialsOf, statisticsTab, type Channel, type ChannelTab, type Choice, type LiveJob, type Social } from './live/liveJobs';
 import { commandsFor, placesOf, teamsFor, withoutYouTube, type Work } from './live/sides';
 import { WorkChoice, WorkLine } from './ui/WorkChoice';
 import { CalendarView } from './ui/CalendarView';
@@ -37,7 +37,7 @@ import { WorkBar } from './ui/WorkBar';
 import { getLang, setLang, type Lang } from './i18n/lang';
 import { sayProfile, t } from './i18n/strings';
 
-function LiveWelcome({ finished, channel, side, work, canChange, prompts, onOpenPrompts }: { finished: boolean; channel: Channel | null; /** The side that is open: only its commands are shown. */ side: Social; work: Work | null; /** With a YouTube channel in the office the answer no longer changes anything. */ canChange: boolean; prompts: PromptState; onOpenPrompts: () => void }) {
+function LiveWelcome({ finished, channel, side, work, unchosen, canChange, prompts, onOpenPrompts }: { finished: boolean; channel: Channel | null; /** The side that is open: only its commands are shown. */ side: Social; work: Work | null; /** There are channels, and none is open. */ unchosen: boolean; /** With a YouTube channel in the office the answer no longer changes anything. */ canChange: boolean; prompts: PromptState; onOpenPrompts: () => void }) {
   const s = t();
   const [changing, setChanging] = useState(false);
   // A new, empty office asks first what it is for.
@@ -47,6 +47,7 @@ function LiveWelcome({ finished, channel, side, work, canChange, prompts, onOpen
     <Panel>
       <Title>{finished ? s.jobDone : s.liveReady}</Title>
       <Hint>{s.liveHelp}</Hint>
+      {unchosen && <Hint>{s.noneChosenHelp}</Hint>}
       {work && canChange && <WorkLine work={work} onChange={() => setChanging(true)} />}
       {youtube && <PromptSummary state={prompts} onOpen={onOpenPrompts} />}
       <Hint>{s.youCanType}</Hint>
@@ -132,7 +133,7 @@ export function App() {
   const noYouTube = live && withoutYouTube(liveAll.channels, liveAll.work);
   sayProfile(noYouTube);
   /** The places the screen is about now; the teams go by it, and the commands in the chat of FrameCrew Desktop. */
-  const places: Social[] = channelTab.channel ? [social] : liveJob ? [socialOf(liveJob)] : placesOf(live ? liveAll.work : null);
+  const places: Social[] = channelTab.channel ? [social] : placesOf(live ? liveAll.work ?? (noYouTube ? 'social' : null) : null);
   const shownTeams = teamsFor(places, office);
   const placesText = live && overview ? (noYouTube ? 'instagram tiktok' : '') : live ? (channelTab.channel ? [social, ...(channelTab.channel.youtube ? ['videos'] : [])] : places).join(' ') : '';
 
@@ -220,6 +221,16 @@ export function App() {
   };
   /** The button of the open view closes it again; `null` is the office itself. */
   const toggleView = (key: string | null) => choose(key === null || key === choice.channel ? before.current : { channel: key, job: null });
+  /** A new channel's job begins without one; when it gets its folder, the screen goes along. */
+  const watched = useRef<string | null>(null);
+  const noneOpen = live && !overview && !channelTab.channel;
+  const shownJob = noneOpen ? liveJob?.info.id ?? null : null;
+  const movedTo = noneOpen ? tabs.find((item) => item.channel && item.jobs.some((job) => job.info.id === watched.current))?.key : undefined;
+  useEffect(() => {
+    if (movedTo) choose({ channel: movedTo, job: watched.current });
+    // The calendar and the statistics only lie over it.
+    if (!overview) watched.current = movedTo ? null : shownJob;
+  }, [shownJob, movedTo, overview]); // eslint-disable-line react-hooks/exhaustive-deps
   const decide = (decision: ApprovalDecision) => {
     const approval = office.approval!;
     if (!live) return runner.decide(approval.id, decision);
@@ -348,7 +359,7 @@ export function App() {
         {/* Without a job it leaves room for the commands below it. */}
         {beside && !selected && media.length > 0 && <Panel><MediaPanel key={liveJob?.info.id ?? channelTab.key} items={media} few={office.jobTitle ? 6 : 3} /></Panel>}
         {(!office.jobTitle || office.jobFinished) && !selected && !quiet && (live
-          ? <LiveWelcome channel={channelTab.channel} side={social} work={liveAll.work ?? (noYouTube ? 'social' : null)} canChange={liveAll.channels.every((item) => !item.youtube)} finished={office.jobFinished} prompts={prompts} onOpenPrompts={openPrompts} />
+          ? <LiveWelcome channel={channelTab.channel} side={social} work={liveAll.work ?? (noYouTube ? 'social' : liveAll.channels.length ? 'both' : null)} unchosen={!channelTab.channel && liveAll.channels.length > 0} canChange={liveAll.channels.every((item) => !item.youtube)} finished={office.jobFinished} prompts={prompts} onOpenPrompts={openPrompts} />
           : <NewJob finished={office.jobFinished} prompts={prompts} onStart={start} onOpenPrompts={openPrompts} />)}
 
         {selected ? (
