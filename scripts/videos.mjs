@@ -137,7 +137,7 @@ async function main([command, ...rest]) {
     const url = flag('url');
     if (url && !/^https:\/\//.test(url)) return fail(msg('Bağlantı https:// ile başlamalı.', 'The link must start with https://.'));
     writeJson(path.join(folder, 'posted.json'), { postedAt: new Date().toISOString(), ...(url ? { url } : {}) });
-    for (const name of ['autopost.json', 'posting.json']) rmSync(path.join(folder, name), { force: true });
+    for (const name of ['autopost.json', 'posting.json', 'draft.json']) rmSync(path.join(folder, name), { force: true });
     console.log(msg('Paylaşıldı olarak kaydedildi.', 'Noted as posted.'));
     return 0;
   }

@@ -1,16 +1,24 @@
-// Reads the numbers of TikTok accounts through TikTok's official interface with the user's own TikTok app. Posts nothing.
+// Reads the numbers of TikTok accounts and sends finished videos to the user's TikTok inbox as drafts, through TikTok's official interface
+// with the user's own TikTok app. It never posts: the user does that in the TikTok app.
 //   npm run tiktok -- connect "<channel folder>"        the user signs in at TikTok in the browser; the first time a page asks for the app's key and secret (never in the chat)
 //   npm run tiktok -- app                               asks for the key and secret again, for another TikTok app
 //   npm run tiktok -- status                            which channels are connected
 //   npm run tiktok -- statistics ["<channel folder>"]   followers, views, likes, comments and shares, for the Statistics tab; only reads
+//   npm run tiktok -- check "<video folder>"            shows what would be sent, sends nothing
+//   npm run tiktok -- send "<video folder>" [--again]   sends it to the inbox now, after the user approved it
+//   npm run tiktok -- queue "<video folder>"            the open office sends it 10 minutes before its time (publishAt)
+//   npm run tiktok -- unqueue "<video folder>"          takes that back
 //   npm run tiktok -- disconnect "<channel folder>"     forgets the connection on this computer
 import { spawn } from 'node:child_process';
 import { existsSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { collectTikTok, collectTikToks, readTikTok } from '../apps/server/src/tiktokStatistics.js';
-import { connectTikTok, listTikTok, readClient, redirectUri, removeClient, removeTikTok, saveClient } from '../apps/server/src/tiktok.js';
+import { connectTikTok, draftsAllowed, draftScope, listTikTok, readClient, redirectUri, removeClient, removeTikTok, saveClient } from '../apps/server/src/tiktok.js';
+import { approveDraft, readDraft, sendDraft, withdrawDraft } from '../apps/server/src/tiktokDrafts.js';
 import { askForSecret } from '../apps/server/src/tokenPage.js';
+import { createPhone } from '../apps/server/src/phone.js';
+import { readPorts } from '../apps/server/src/ports.js';
 import { msg } from './lang.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -27,6 +35,23 @@ const reasons = {
   limit: msg('TikTok\'un sınırı doldu; birazdan yeniden dene.', 'TikTok\'s limit is used up; try again shortly.'),
   offline: msg('TikTok\'a ulaşılamadı. İnternet bağlantısını kontrol et.', 'TikTok could not be reached. Check the internet connection.'),
   refused: msg('TikTok isteği kabul etmedi.', 'TikTok refused the request.'),
+  noDrafts: msg(`Bu bağlantının taslak izni yok. TikTok'ta uygulamana "Content Posting API" ürününü ve ${draftScope} iznini ekle (docs/tiktok-setup.md), sonra yeniden bağla: npm run tiktok -- connect "<kanal klasörü>"`, `This connection may not send drafts. Add the product "Content Posting API" and the scope ${draftScope} to your app at TikTok (docs/tiktok-setup.md), then connect again: npm run tiktok -- connect "<channel folder>"`),
+  pending: msg('TikTok 24 saatte en çok 5 paylaşılmamış taslak tutuyor. Gelen kutundaki taslakları paylaş ya da sil, sonra yeniden dene.', 'TikTok keeps at most 5 drafts from 24 hours that are not posted. Post or delete those in your inbox, then try again.'),
+  banned: msg('TikTok bu hesabın paylaşım yapmasına izin vermiyor.', 'TikTok does not let this account post.'),
+  photos: msg('Resimli gönderi taslak olarak gönderilemiyor; TikTok programlardan yalnızca video alıyor. Bu gönderiyi elle paylaş.', 'A photo post cannot be sent as a draft; TikTok takes only videos this way. Post it by hand.'),
+  noVideo: msg('Bu klasörde bitmiş video yok (output/).', 'There is no finished video in this folder (output/).'),
+  tooLarge: msg('Video 4 GB\'tan büyük; TikTok kabul etmiyor.', 'The video is larger than 4 GB; TikTok does not take it.'),
+  noText: msg('publish.json içinde TikTok açıklaması yok (caption).', 'publish.json has no TikTok caption.'),
+  hashtags: msg('En çok 5 etiket (hashtag) olabilir.', 'At most 5 hashtags are allowed.'),
+  longText: msg('Açıklama 4000 karakterden uzun.', 'The caption is longer than 4000 characters.'),
+  aiLabel: msg('publish.json içinde aiLabel yok: yapay zekâ etiketi gerekiyorsa true, gerekmiyorsa false yaz.', 'publish.json has no aiLabel: write true when the label for AI-made content is needed, otherwise false.'),
+  format: msg('TikTok bu video dosyasını kabul etmedi (biçim ya da kare hızı).', 'TikTok did not accept this video file (format or frame rate).'),
+  duration: msg('Videonun süresi TikTok için uygun değil.', 'The length of the video does not suit TikTok.'),
+  already: msg('Bu video zaten paylaşıldı.', 'This video is already posted.'),
+  inInbox: msg('Bu videonun taslağı zaten TikTok\'ta. Kullanıcı gelen kutusunda bulamıyorsa: send "<video klasörü>" --again', 'A draft of this video is already with TikTok. If the user cannot find it in the inbox: send "<video folder>" --again'),
+  running: msg('Bu video şu anda gönderiliyor ya da önceki deneme yarıda kaldı. Gelen kutusuna bak; 30 dakika sonra yeniden denenebilir.', 'This video is being sent right now, or the earlier try was interrupted. Look in the inbox; it can be tried again after 30 minutes.'),
+  noDate: msg('Yayın zamanı yok. Önce: npm run schedule -- set', 'It has no publish time. First: npm run schedule -- set'),
+  past: msg('Yayın zamanı geçmiş. Yeni bir zaman ver ya da şimdi gönder (send).', 'The publish time has passed. Set a new one or send it now (send).'),
 };
 const explain = (error) => [reasons[error.reason] ?? error.message, error.reason === 'refused' ? error.message : null].filter(Boolean).join(' ');
 const fail = (text) => { console.error(text); process.exitCode = 1; };
@@ -36,6 +61,14 @@ function channelOf(value) {
   if (!value || path.dirname(folder) !== channels || !existsSync(folder)) throw new Error(msg(`Kanal klasörü workspace/channels altında yok: ${value ?? ''}`, `No such channel folder under workspace/channels: ${value ?? ''}`));
   return { folder, slug: path.basename(folder) };
 }
+
+function videoOf(value) {
+  const folder = path.resolve(root, value ?? '');
+  const inside = path.relative(channels, folder).split(path.sep);
+  if (!value || inside[0] === '..' || path.isAbsolute(inside[0]) || inside.length < 2 || !inside.slice(1).includes('tiktok') || !existsSync(folder)) throw new Error(msg(`TikTok videosunun klasörü gerekli (videos/tiktok/... ya da videos/<video>/tiktok/...): ${value ?? ''}`, `This needs the folder of a TikTok video (videos/tiktok/... or videos/<video>/tiktok/...): ${value ?? ''}`));
+  return { folder, slug: inside[0] };
+}
+const nameOf = (account) => (account?.username ? `@${account.username}` : account?.name ?? '?');
 
 function openBrowser(url) {
   const [cmd, args] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '""', url.replace(/&/g, '^&')]] : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
@@ -70,7 +103,8 @@ async function connect() {
   writeFileSync(path.join(folder, 'tiktok.json'), `${JSON.stringify({ username: account.username, name: account.name, connectedAt: new Date().toISOString() }, null, 2)}\n`);
   const label = account.username ? `@${account.username}` : account.name;
   console.log(msg(`Bağlandı: ${slug} → ${label}`, `Connected: ${slug} → ${label}`));
-  if (missing.length) console.log(msg(`Verilmeyen izinler: ${missing.join(', ')}. Bu sayılar görünmez; yeniden bağlanıp hepsini açık bırak.`, `Permissions not given: ${missing.join(', ')}. Those numbers stay empty; connect again and leave all of them on.`));
+  if (missing.includes(draftScope)) console.log(msg('Taslak gönderme izni verilmedi; yalnızca istatistikler çalışır.', 'The permission for drafts was not given; only the statistics work.'));
+  if (missing.some((scope) => scope !== draftScope)) console.log(msg(`Verilmeyen izinler: ${missing.filter((scope) => scope !== draftScope).join(', ')}. Bu sayılar görünmez; yeniden bağlanıp hepsini açık bırak.`, `Permissions not given: ${missing.filter((scope) => scope !== draftScope).join(', ')}. Those numbers stay empty; connect again and leave all of them on.`));
   const other = listTikTok().find((item) => item.slug !== slug && item.account?.id === account.id);
   if (other) console.log(msg(`Dikkat: aynı hesap başka bir klasöre de bağlı: ${other.slug}`, `Note: the same account is also connected to another folder: ${other.slug}`));
 }
@@ -87,7 +121,7 @@ async function run() {
   if (command === 'status') {
     const all = listTikTok();
     if (!all.length) console.log(msg('Hiçbir kanal için TikTok bağlantısı yok.', 'No channel has a TikTok connection yet.'));
-    for (const { slug, account } of all) console.log(`${slug} → ${account?.username ? `@${account.username}` : account?.name ?? '?'}`);
+    for (const { slug, account } of all) console.log(`${slug} → ${nameOf(account)} · ${draftsAllowed(slug) ? msg('istatistik ve taslak', 'statistics and drafts') : msg('yalnızca istatistik', 'statistics only')}`);
     return undefined;
   }
   if (command === 'statistics') {
@@ -102,6 +136,36 @@ async function run() {
     }
     return undefined;
   }
-  return fail(msg('Komutlar: connect, app, status, statistics, disconnect', 'Commands: connect, app, status, statistics, disconnect'));
+  if (!['check', 'send', 'queue', 'unqueue'].includes(command)) return fail(msg('Komutlar: connect, app, status, statistics, check, send, queue, unqueue, disconnect', 'Commands: connect, app, status, statistics, check, send, queue, unqueue, disconnect'));
+  const { folder, slug } = videoOf(target);
+  if (command === 'unqueue') { withdrawDraft(folder); return console.log(msg('Geri alındı; ofis bu videoyu kendisi göndermez.', 'Taken back; the office will not send this by itself.')); }
+  const plan = readDraft(folder);
+  const account = listTikTok().find((item) => item.slug === slug)?.account;
+  const show = () => console.log([
+    `${msg('Video', 'Video')}: ${plan.title}`, `${msg('Hesap', 'Account')}: ${account ? nameOf(account) : msg('bağlı değil', 'not connected')}`,
+    `${msg('Zaman', 'Time')}: ${plan.at ?? '-'}`, `${msg('Yapay zekâ etiketi', 'AI label')}: ${plan.aiLabel ? msg('açılacak', 'to be turned on') : msg('gerekmiyor', 'not needed')}`, '', plan.caption,
+  ].join('\n'));
+  if (command === 'check') show();
+  if (!account) return fail(reasons.notConnected);
+  if (!draftsAllowed(slug)) return fail(reasons.noDrafts);
+  if (command === 'check') return undefined;
+  if (command === 'queue') {
+    await approveDraft(folder);
+    show();
+    const open = await fetch(`http://127.0.0.1:${readPorts(root).server}/jobs`, { signal: AbortSignal.timeout(2000) }).then((response) => response.ok).catch(() => false);
+    return console.log(`\n${msg('Sıraya alındı. Taslak, saatinden 10 dakika önce TikTok gelen kutusuna gider; o sırada bilgisayar ve ofis açık olmalı. Paylaşmayı kullanıcı TikTok uygulamasında yapar.', 'Queued. The draft goes to the TikTok inbox 10 minutes before its time; the computer and the office must be on then. The user posts it in the TikTok app.')}${open ? '' : ` ${msg('Ofis şu anda kapalı: npm run office', 'The office is closed right now: npm run office')}`}`);
+  }
+  const steps = { uploading: msg('Yükleniyor…', 'Uploading…'), processing: msg('TikTok hazırlıyor…', 'TikTok is preparing it…') };
+  const { state } = await sendDraft(folder, { slug, again: process.argv.includes('--again'), say: (step) => console.log(steps[step]) });
+  show();
+  const workspace = path.join(root, 'workspace');
+  const phone = createPhone({ configFile: path.join(workspace, 'office.config.json'), stateFile: path.join(workspace, '.office', 'phone.json') });
+  const told = state === 'inbox' && await phone.tellDraft({ name: slug, title: plan.title, caption: plan.caption, aiLabel: plan.aiLabel });
+  const ends = {
+    inbox: msg('Taslak TikTok gelen kutusunda. Kullanıcı bildirimi açar, açıklamayı yapıştırır ve paylaşır.', 'The draft is in the TikTok inbox. The user opens the message, pastes the caption and posts it.'),
+    processing: msg('Yüklendi; TikTok hâlâ hazırlıyor. Açık ofis durumu izler.', 'Uploaded; TikTok is still preparing it. The open office keeps looking.'),
+    posted: msg('Bu taslak zaten paylaşılmış.', 'This draft is already posted.'),
+  };
+  return console.log(`\n${ends[state]}${told ? ` ${msg('Açıklama telefona gönderildi.', 'The caption was sent to the phone.')}` : ''}`);
 }
 try { await run(); } catch (error) { fail(explain(error)); }

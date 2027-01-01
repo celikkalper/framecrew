@@ -38,7 +38,7 @@ YouTube kanalını senin için kuran ve yöneten bir yapay zekâ ajan ofisi; yen
 | `YouTube'u bağla` | Otomatik yükleme ve kendi video verilerin için kanalını bağlar |
 | `Geri al` | İşi önceki bir aşamaya döndürür |
 | `Kanal planı` | Yayın takvimini gösterir, boş yerleri fikirlerle doldurur |
-| `TikTok'u kur` / `Yeni TikTok gönderisi: <konu>` / `Videodan TikTok` | Aynı ajanlarla TikTok için; paylaşımı sen yaparsın |
+| `TikTok'u kur` / `Yeni TikTok gönderisi: <konu>` / `Videodan TikTok` | Aynı ajanlarla TikTok için; videolar TikTok gelen kutuna taslak olarak gider, paylaşımı sen yaparsın |
 | `Yeni kısa video: <konu>` | YouTube Shorts, Reels ya da TikTok için dikey video |
 | `Videodan kısalar` | Biten uzun videodan 2-5 an seçip Short yapar |
 | `Ofisi güncelle` | `git pull` sonrası değişen ajanları ve ayarları kopyalar |
@@ -139,9 +139,9 @@ Yüklemeler başlık, açıklama, etiket, kapak ve altyazıyla, sen başka seçm
 
 Adım adım kurulum: [docs/instagram-setup.md](docs/instagram-setup.md). Ofis, kendi ücretsiz Meta uygulamanla ve Meta'nın resmî arayüzüyle Reels, carousel, resim ve hikâye paylaşır; her birini yalnızca sen onayladıktan sonra. `Instagram'ı bağla` de; erişim belirteci kendi bilgisayarında açılan sayfaya yapıştırılır ve `~/.channel-office/instagram/` içinde kalır. Meta'nın arayüzünde zamanlama olmadığı için paylaşım saatinde bilgisayar ve ofis açık olmalı. Bağlantı kurmazsan elle paylaşırsın, takvim hatırlatır.
 
-## TikTok istatistikleri (isteğe bağlı)
+## TikTok istatistikleri ve taslakları (isteğe bağlı)
 
-Adım adım kurulum: [docs/tiktok-setup.md](docs/tiktok-setup.md). Ofis, kendi TikTok uygulamanla takipçi, izlenme, beğeni, yorum ve paylaşma sayılarını okur; orada hiçbir şey paylaşmaz. `TikTok'u bağla` de; girişi TikTok'un kendi sayfasında yaparsın, bağlantı `~/.channel-office/tiktok/` içinde kalır. TikTok kişisel kullanım için olan uygulamaları onaylamadığı için bu, uygulamanın deneme alanında (Sandbox) çalışır; TikTok burayı kısıtlayabilir.
+Adım adım kurulum: [docs/tiktok-setup.md](docs/tiktok-setup.md). Ofis, kendi TikTok uygulamanla takipçi, izlenme, beğeni, yorum ve paylaşma sayılarını okur, bitmiş videoları TikTok gelen kutuna taslak olarak gönderir; orada hiçbir şey paylaşmaz. `TikTok'u bağla` de; girişi TikTok'un kendi sayfasında yaparsın, bağlantı `~/.channel-office/tiktok/` içinde kalır. TikTok kişisel kullanım için olan uygulamaları onaylamadığı için bu, uygulamanın deneme alanında (Sandbox) çalışır; TikTok burayı kısıtlayabilir.
 
 ## Her video kendine özgüdür
 

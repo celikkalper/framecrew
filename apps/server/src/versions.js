@@ -58,8 +58,8 @@ export function createVersionStore({
 
   const relativeFolder = (absolute) => path.relative(channelsDir, absolute).split(path.sep).join('/');
 
-  /** What already happened on Instagram cannot be undone by going back, and forgetting it could post it twice. The finished video stays too, and with it the note of its name. */
-  const outside = ['autopost.json', 'posting.json', 'posted.json', RECORD];
+  /** What already happened on Instagram or TikTok cannot be undone by going back, and forgetting it could post it twice. The finished video stays too, and with it the note of its name. */
+  const outside = ['autopost.json', 'posting.json', 'draft.json', 'posted.json', RECORD];
   /** The finished video under its title is a render like output/video.mp4. */
   const isNamedRender = (file) => /\.mp4$/i.test(file) && path.basename(path.dirname(file)) === 'output' && finalVideo(path.resolve(file, '..', '..')) === file;
   /** The Shorts in a long video's folder are videos of their own with their own points: going back in the long video leaves them alone. */

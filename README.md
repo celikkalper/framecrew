@@ -38,7 +38,7 @@ An AI agent office that sets up and runs a YouTube channel for you, new or exist
 | `Connect YouTube` | Connects your channel for automatic upload and your own video stats |
 | `Go back` | Takes the job back to an earlier stage |
 | `Channel plan` | Shows the publishing calendar and fills the free slots with ideas |
-| `Set up TikTok` / `New TikTok post: <topic>` / `TikTok from video` | The same for TikTok, by the same agents; you post by hand |
+| `Set up TikTok` / `New TikTok post: <topic>` / `TikTok from video` | The same for TikTok, by the same agents; videos reach your TikTok inbox as drafts, and you post them |
 | `New short: <topic>` | A vertical video for YouTube Shorts, Reels or TikTok |
 | `Shorts from video` | Picks 2-5 moments from a finished long video and makes Shorts from them |
 | `Update office` | After `git pull`: copies the changed agents and settings |
@@ -141,9 +141,9 @@ Uploads start as **private** unless you choose otherwise, with title, descriptio
 
 Step-by-step setup (English and Turkish): [docs/instagram-setup.md](docs/instagram-setup.md). With your own free Meta app the office posts Reels, carousels, pictures and stories through Meta's official interface, each one only after you approved it. Say `Connect Instagram`; the access token is pasted on a page on your own computer and stays in `~/.channel-office/instagram/`. Meta's interface cannot schedule, so the computer and the office must be on at the time of a post. Without a connection you post by hand and the calendar reminds you.
 
-## TikTok statistics (optional)
+## TikTok statistics and drafts (optional)
 
-Step-by-step setup (English and Turkish): [docs/tiktok-setup.md](docs/tiktok-setup.md). With your own TikTok app the office reads followers, views, likes, comments and shares; it never posts there. Say `Connect TikTok`; you sign in on TikTok's own page, and the connection stays in `~/.channel-office/tiktok/`. TikTok reviews no apps for private use, so this runs in the app's Sandbox, which TikTok may limit.
+Step-by-step setup (English and Turkish): [docs/tiktok-setup.md](docs/tiktok-setup.md). With your own TikTok app the office reads followers, views, likes, comments and shares, and sends finished videos to your TikTok inbox as drafts; it never posts there. Say `Connect TikTok`; you sign in on TikTok's own page, and the connection stays in `~/.channel-office/tiktok/`. TikTok reviews no apps for private use, so this runs in the app's Sandbox, which TikTok may limit.
 
 ## Every video is its own
 

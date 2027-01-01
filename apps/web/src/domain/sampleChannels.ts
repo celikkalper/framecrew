@@ -27,7 +27,7 @@ export function sampleCalendar(now = new Date()): CalendarData {
     video('bread-lab', 'instagram/fridge', L('Ekmeği buzdolabına koyma', 'Keep bread out of the fridge'), 'ready', at(3, 13), { short: true, kind: 'instagram' }),
     video('bread-lab', 'instagram/posts/keep', L('Ekmek nasıl saklanır?', 'How to keep bread'), 'scheduled', at(5, 19), { short: true, kind: 'instagram', format: 'carousel', auto: true }),
     video('bread-lab', 'tiktok/posts/crust', L('Çıtır kabuğun üç sırrı', 'Three secrets of a crisp crust'), 'production', at(6, 19), { short: true, kind: 'tiktok', format: 'carousel' }),
-    video('bread-lab', 'tiktok/fridge', L('Ekmeği buzdolabına koyma', 'Keep bread out of the fridge'), 'ready', at(3, 14), { short: true, kind: 'tiktok' }),
+    video('bread-lab', 'tiktok/fridge', L('Ekmeği buzdolabına koyma', 'Keep bread out of the fridge'), 'inbox', at(3, 14), { short: true, kind: 'tiktok', caption: L('Ekmeği buzdolabına koyma: orada daha çabuk bayatlar.\n\n#ekmek #mutfak', 'Keep bread out of the fridge: it goes stale faster there.\n\n#bread #kitchen'), aiLabel: true }),
     video('night-trains', 'supper', L('Restoran vagonunda bir akşam', 'An evening in the dining car'), 'uploaded', null),
     video('old-maps', 'ink', L('Eski haritalar neden solmadı?', 'Why did old maps not fade?'), 'ready', null),
   ];

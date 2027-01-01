@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import { Check, ChevronLeft, ChevronRight, RefreshCw, CircleHelp, Clock, Lightbulb, Link, Lock, Package, Plus, Smartphone, TriangleAlert, Wrench, X, type LucideIcon } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, RefreshCw, CircleHelp, Clock, Copy, Inbox, Lightbulb, Link, Lock, Package, Plus, Smartphone, TriangleAlert, Wrench, X, type LucideIcon } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -13,13 +13,14 @@ import { Actions, Empty, Hint, Notice, Segmented, Title } from './kit';
 import { PhonePanel, phoneSource } from './PhonePanel';
 import { Sideways } from './Sideways';
 import { channelColours } from './channelColours';
+import { whyNot } from './whyNot';
 import { dayKey, entriesByDay, groupNotices, kindOf, monthDays, moved, weekDays, type CalendarSpan, type DayEntry } from './calendarDays';
 
 /** Every state has its colour and its sign; the channel is told by the round badge, a video that is not a long one by its tag. */
 const states: Record<CalendarStatus | 'free', { icon: LucideIcon; colour: string }> = {
   published: { icon: Check, colour: '#1c8a53' }, unlisted: { icon: Link, colour: '#0c858c' }, scheduled: { icon: Clock, colour: '#2468d0' }, uploaded: { icon: Lock, colour: '#46596a' },
   ready: { icon: Package, colour: '#a86a00' }, production: { icon: Wrench, colour: '#8248cc' }, idea: { icon: Lightbulb, colour: '#6d8086' },
-  unconfirmed: { icon: CircleHelp, colour: '#c2541a' }, notPublic: { icon: TriangleAlert, colour: '#c9301f' }, notPosted: { icon: TriangleAlert, colour: '#c9301f' }, missing: { icon: X, colour: '#c9301f' }, free: { icon: Plus, colour: '#6d8086' },
+  unconfirmed: { icon: CircleHelp, colour: '#c2541a' }, notPublic: { icon: TriangleAlert, colour: '#c9301f' }, notPosted: { icon: TriangleAlert, colour: '#c9301f' }, inbox: { icon: Inbox, colour: '#b3367a' }, missing: { icon: X, colour: '#c9301f' }, free: { icon: Plus, colour: '#6d8086' },
 };
 const stateColour = (name: keyof typeof states) => ({ '--state': states[name].colour }) as CSSProperties;
 
@@ -68,15 +69,14 @@ const clock = (at: string) => format(at, { hour: '2-digit', minute: '2-digit', h
 const moment = (at: string) => format(at, { day: 'numeric', month: 'long', weekday: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const narrowQuery = '(max-width: 759px)';
 
-const whyNot = (reason?: string) => { const { why } = t().calendar; return why[reason as keyof typeof why] ?? why.other; };
-
-function noticeText(notice: CalendarNotice): string {
+function noticeText(notice: CalendarNotice, item?: CalendarItem): string {
   const s = t().calendar;
   const [title, when] = [notice.title ?? '', notice.at ? moment(notice.at) : ''];
   switch (notice.kind) {
     case 'missing': return s.notice.missing(title);
     case 'notPublic': return s.notice.notPublic(title);
-    case 'notPosted': return s.notice.notPosted(title, whyNot(notice.reason));
+    case 'notPosted': return s.notice.notPosted(title, whyNot({ reason: notice.reason, kind: item?.kind }));
+    case 'inbox': return s.notice.inbox(title);
     case 'overdue': return s.notice.overdue(title, when);
     case 'soon': return s.notice.soon(title, when, s.status[notice.status ?? 'idea']);
     case 'clash': return s.notice.clash(title, when, notice.other ?? '');
@@ -240,7 +240,7 @@ export function CalendarView({ youtube = true, version, jobs, source = officeSou
                 <li key={`${notice.kind}-${notice.id}`}>
                   <button type="button" style={colour[notice.channel]} className="w-full rounded-lg border-2 border-channel-ink bg-primary-soft px-3 py-2.5 text-left text-primary-ink" onClick={() => setOpen(itemOf(notice) ?? null)}>
                     <strong className="flex items-center gap-1.5 font-semibold"><TriangleAlert className="size-3.5 flex-none" aria-hidden="true" />{s.urgent[notice.kind as keyof typeof s.urgent]}<em className="ml-auto font-medium not-italic">{nameOf(notice.channel)}</em></strong>
-                    {noticeText(notice)}
+                    {noticeText(notice, itemOf(notice))}
                   </button>
                 </li>
               ))}
@@ -306,6 +306,19 @@ function Mark({ item, connected, onMark }: { item: CalendarItem; connected: bool
   );
 }
 
+/** What is left to do for a draft in the TikTok inbox: TikTok takes no caption from programs, so the user pastes it. */
+function Draft({ item }: { item: CalendarItem }) {
+  const s = t().calendar.draft;
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="mt-1.5 grid gap-2 rounded-lg border p-2.5 text-[13px] leading-snug">
+      <p>{s.how}{item.aiLabel && <strong className="font-semibold"> {s.label}</strong>}</p>
+      {item.caption && <><p className="max-h-40 overflow-y-auto rounded-md bg-cell p-2 wrap-anywhere whitespace-pre-line" aria-label={s.caption}>{item.caption}</p>
+        <div><Button onClick={() => { void navigator.clipboard?.writeText(item.caption!).then(() => setCopied(true)); }}>{copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}<span role="status">{copied ? s.copied : s.copy}</span></Button></div></>}
+    </div>
+  );
+}
+
 function Detail({ item, style, connected, onMark, name, job, onOpen, onClose }: { item: CalendarItem; style: CSSProperties | undefined; connected: boolean; onMark: (status: VideoMark | null, url: string) => Promise<void>; name: string; job: string | null; onOpen: (channel: string, job: string | null) => void; onClose: () => void }) {
   const s = t().calendar;
   return (
@@ -317,8 +330,9 @@ function Detail({ item, style, connected, onMark, name, job, onOpen, onClose }: 
         <p className="flex flex-wrap items-center gap-1.5"><StateIcon name={item.status} />{s.status[item.status]}{item.views !== null ? ` · ${s.views(item.views.toLocaleString(locale()))}` : ''}{item.short ? <><KindTag kind={kindOf(item)} />{item.format && s.format[item.format]}</> : <span className="rounded-[4px] border px-1 text-[10px] leading-4 font-bold">{s.tag.long}</span>}</p>
         <p>{item.at ? moment(item.at) : s.noTime}</p>
         {item.tentative && <Hint className="mt-0">{s.tentative}</Hint>}
-        {item.auto && item.status === 'scheduled' && <Hint className="mt-0">{s.autoPost}</Hint>}
-        {item.status === 'notPosted' && <p className="text-danger">{whyNot(item.reason)}</p>}
+        {item.auto && item.status === 'scheduled' && <Hint className="mt-0">{item.kind === 'tiktok' ? s.autoDraft : s.autoPost}</Hint>}
+        {item.status === 'inbox' && <Draft item={item} />}
+        {item.status === 'notPosted' && <p className="text-danger">{whyNot(item)}</p>}
         {(!item.seen || item.marked || !['published', 'unlisted'].includes(item.status)) && !(item.auto && item.status === 'scheduled') && <Mark item={item} connected={connected} onMark={onMark} />}
         <Actions>
           {item.url && <a className={buttonVariants()} href={item.url} target="_blank" rel="noreferrer">{['instagram', 'tiktok'].includes(kindOf(item)) ? s.openPost : s.openYouTube}</a>}

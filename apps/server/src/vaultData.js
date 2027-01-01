@@ -79,13 +79,13 @@ const texts = {
     title: 'Takvim', head: ['Tarih', 'Saat', 'Kanal', 'Video', 'Tür', 'Durum'], none: 'Henüz tarihi olan bir şey yok.', undated: 'Tarihi olmayanlar', rhythm: 'Yayın günleri', planned: 'planlanan',
     foot: 'Bu notu FrameCrew yazar ve her eşitlemede yeniler; burada yapılan değişiklik takvime geçmez.',
     kind: { long: 'Uzun video', shorts: 'Kısa video', instagram: 'Instagram', tiktok: 'TikTok' }, days: { mon: 'Pzt', tue: 'Sal', wed: 'Çar', thu: 'Per', fri: 'Cum', sat: 'Cmt', sun: 'Paz' },
-    status: { idea: 'Fikir', production: 'Üretimde', ready: 'Hazır, yüklenmedi', uploaded: 'Gizli, tarihi yok', scheduled: 'Zamanlandı', unconfirmed: 'Günü geçti, doğrulanmadı', published: 'Yayında', unlisted: 'Liste dışı', notPublic: 'Yayına çıkmadı', missing: 'YouTube\'da bulunamadı', notPosted: 'Paylaşılamadı' },
+    status: { idea: 'Fikir', production: 'Üretimde', ready: 'Hazır, yüklenmedi', uploaded: 'Gizli, tarihi yok', scheduled: 'Zamanlandı', unconfirmed: 'Günü geçti, doğrulanmadı', published: 'Yayında', unlisted: 'Liste dışı', notPublic: 'Yayına çıkmadı', missing: 'YouTube\'da bulunamadı', notPosted: 'Paylaşılamadı', inbox: 'Taslak TikTok\'ta' },
   },
   en: {
     title: 'Calendar', head: ['Date', 'Time', 'Channel', 'Video', 'Kind', 'State'], none: 'Nothing has a date yet.', undated: 'Without a date', rhythm: 'Publish days', planned: 'planned',
     foot: 'FrameCrew writes this note and renews it with every sync; changes made here do not reach the calendar.',
     kind: { long: 'Long video', shorts: 'Short', instagram: 'Instagram', tiktok: 'TikTok' }, days: { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' },
-    status: { idea: 'Idea', production: 'In production', ready: 'Ready, not uploaded', uploaded: 'Private, no date', scheduled: 'Scheduled', unconfirmed: 'Day has passed, not checked', published: 'Public', unlisted: 'Unlisted', notPublic: 'Did not go public', missing: 'Not found on YouTube', notPosted: 'Did not go out' },
+    status: { idea: 'Idea', production: 'In production', ready: 'Ready, not uploaded', uploaded: 'Private, no date', scheduled: 'Scheduled', unconfirmed: 'Day has passed, not checked', published: 'Public', unlisted: 'Unlisted', notPublic: 'Did not go public', missing: 'Not found on YouTube', notPosted: 'Did not go out', inbox: 'Draft in TikTok' },
   },
 };
 

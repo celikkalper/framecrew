@@ -7,6 +7,7 @@ import { loadCalendar, mediaUrl, type CalendarData, type CalendarItem } from '..
 import type { Channel } from '../live/liveJobs';
 import { logos } from './PlatformLogo';
 import { postGroups } from './posts';
+import { whyNot } from './whyNot';
 import { Hint, Notice, Panel, Title } from './kit';
 
 const load = () => loadCalendar();
@@ -23,9 +24,9 @@ function Post({ item }: { item: CalendarItem }) {
       <span className="min-w-0 flex-1">
         {item.url ? <a className="hover:underline" href={item.url} target="_blank" rel="noreferrer">{title}</a> : title}
         <span className="block text-xs text-muted-foreground">{[item.format && s.format[item.format], item.at && when(item.at)].filter(Boolean).join(' · ')}</span>
-        {bad && <span className="block text-xs text-danger">{s.why[item.reason as keyof typeof s.why] ?? s.why.other}</span>}
+        {bad && <span className="block text-xs text-danger">{whyNot(item)}</span>}
       </span>
-      <em className={cn('flex-none text-xs font-semibold not-italic', bad ? 'text-danger' : item.status === 'published' ? 'text-pass' : ['production', 'scheduled'].includes(item.status) ? 'text-work' : 'text-muted-foreground')}>{status}</em>
+      <em className={cn('flex-none text-xs font-semibold not-italic', bad ? 'text-danger' : item.status === 'published' ? 'text-pass' : ['production', 'scheduled', 'inbox'].includes(item.status) ? 'text-work' : 'text-muted-foreground')}>{status}</em>
     </li>
   );
 }

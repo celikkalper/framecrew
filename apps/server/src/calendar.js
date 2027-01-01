@@ -4,7 +4,8 @@
 //   <channel>/schedule.json             the weekly rhythm (days, time, time zone)
 //   <video>/publish.json, upload.json   the planned publish time and the upload
 //   <video>/youtube-status.json         what YouTube said at the last refresh (youtubeStatus.js)
-//   <post>/autopost.json                 the open office posts it to Instagram at its time (npm run instagram -- queue)
+//   <post>/autopost.json                 the open office posts it to Instagram at its time (npm run instagram -- queue), or sends it to TikTok as a draft (npm run tiktok -- queue)
+//   <video>/draft.json                  a TikTok video that lies in the user's TikTok inbox and waits to be posted there (tiktokDrafts.js)
 //   <video>/posted.json                 an Instagram or TikTok video that was posted (npm run videos -- posted)
 //   <video>/marked.json                 what the user said about a video, until YouTube gives a newer answer: { "status": "scheduled"|"published", "url"?, "markedAt" };
 //                                       an idea without a folder has the same as "mark" in planned.json
@@ -133,7 +134,8 @@ function readVideo(slug, { dir, name, kind, elsewhere, guessed }, now, uploads) 
   const own = readJson(file('upload.json'));
   const mark = readMark(readJson(file('marked.json')));
   const posted = readJson(file('posted.json'));
-  const auto = kind === 'instagram' && !posted ? readJson(file('autopost.json')) : null;
+  const auto = ['instagram', 'tiktok'].includes(kind) && !posted ? readJson(file('autopost.json')) : null;
+  const draft = kind === 'tiktok' && !posted && !auto ? readJson(file('draft.json')) : null;
   const title = titleOf(publish) || (guessed && elsewhere.title) || words(path.basename(name));
   const upload = own ?? (elsewhere ? { videoId: elsewhere.videoId, ...linksOf(elsewhere.videoId) } : null);
   const answer = own ? readJson(file('youtube-status.json')) : elsewhere;
@@ -148,10 +150,13 @@ function readVideo(slug, { dir, name, kind, elsewhere, guessed }, now, uploads) 
   const state = videoState({ publish, upload, youtube, posted, mark, rendered: finished || (drawn && format !== null && format !== 'reel'), scripted: existsSync(file('script.md')) || Boolean(post), undrawn: Boolean(post) && !drawn && !finished }, now);
   // Approved for its time: the office posts it, or could not and says why.
   if (auto && !mark && state.at) state.status = auto.problem ? 'notPosted' : 'scheduled';
+  // With TikTok, and not public before the user posts it there.
+  if (draft && !mark) state.status = draft.problem ? 'notPosted' : 'inbox';
   const cover = [publish?.thumbnail, 'covers/cover-1.png', 'output/01.jpg'].find((item) => typeof item === 'string' && !item.includes('..') && existsSync(file(item)));
   return {
     id: `${slug}/${name}`, channel: slug, video: name, title: title.slice(0, 160),
     ...state, ...(guessed ? { guessed: true } : {}), ...(auto && !mark ? { auto: true, ...(auto.problem ? { reason: String(auto.problem).slice(0, 60) } : {}) } : {}),
+    ...(draft && !mark ? { caption: String(draft.caption ?? '').slice(0, 4000), aiLabel: draft.aiLabel === true, ...(draft.problem ? { reason: String(draft.problem).slice(0, 60) } : {}) } : {}),
     kind, ...(format ? { format } : {}), short: kind !== 'long', seen, marked: !posted && markCounts(mark, seen ? youtube : null) ? mark.status : null,
     url: upload?.url ?? posted?.url ?? mark?.url ?? null, studio: upload?.studio ?? null,
     cover: cover ? `${slug}/${videoPath(name)}/${cover}` : null,
@@ -220,6 +225,7 @@ export function attention(channels, items, slots, now) {
   const add = (kind, item, extra = {}) => list.push({ kind, channel: item.channel ?? item.slug, ...(item.title ? { id: item.id, title: item.title } : {}), ...(item.at ? { at: item.at } : {}), ...extra });
   const time = (item) => new Date(item.at).getTime();
   for (const item of items) if (item.status === 'missing' || item.status === 'notPublic' || item.status === 'notPosted') add(item.status, item, item.reason ? { reason: item.reason } : {});
+  for (const item of items) if (item.status === 'inbox') add('inbox', item);
   for (const item of items) {
     if (!item.at || !['idea', 'production', 'ready'].includes(item.status)) continue;
     if (time(item) <= now) add('overdue', item);

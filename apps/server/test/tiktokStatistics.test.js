@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { readEverything } from '../src/instagramStatistics.js';
-import { connectTikTok, listTikTok, openTikTok, saveClient, TikTokError } from '../src/tiktok.js';
+import { connectTikTok, draftsAllowed, listTikTok, openTikTok, saveClient, TikTokError } from '../src/tiktok.js';
 import { collectTikTok, readTikTok } from '../src/tiktokStatistics.js';
 import { askForSecret } from '../src/tokenPage.js';
 
@@ -78,7 +78,8 @@ test('the user signs in at TikTok and the connection is saved without being show
   };
   const port = 34551;
   const { account: found, missing } = await connectTikTok('a', { dir, texts, open, fetchImpl, port });
-  assert.deepEqual([found.id, missing], ['me', ['user.info.profile']]);
+  assert.deepEqual([found.id, missing], ['me', ['user.info.profile', 'video.upload']]);
+  assert.equal(draftsAllowed('a', dir), false);
   assert.equal(sent.code, 'c*1');
   assert.equal(page.searchParams.get('code_challenge'), createHash('sha256').update(sent.code_verifier).digest('hex'));
   assert.ok(!page.href.includes('hush'));

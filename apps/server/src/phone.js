@@ -25,16 +25,18 @@ const text = {
   tr: {
     locale: 'tr-TR',
     left: (n) => (n === 0 ? 'şimdi paylaş' : n % 1440 === 0 ? `yayına ${n / 1440} gün` : n % 60 === 0 ? `yayına ${n / 60} saat` : `yayına ${n} dakika`),
-    state: { idea: 'henüz fikir', production: 'üretimde', ready: 'hazır, yüklenmedi', uploaded: 'gizli', scheduled: 'zamanlandı' },
+    state: { idea: 'henüz fikir', production: 'üretimde', ready: 'hazır, yüklenmedi', uploaded: 'gizli', scheduled: 'zamanlandı', inbox: 'taslağı TikTok gelen kutunda' },
     kind: { shorts: 'Kısa', instagram: 'Instagram', tiktok: 'TikTok' },
     waiting: 'Onayını bekliyor', test: 'Bildirimler çalışıyor', testBody: 'Yayın hatırlatmaları ve onay kartları buraya gelecek.',
+    draft: { ready: 'TikTok taslağın hazır', how: 'TikTok\'ta gelen kutusundaki bildirimi aç, açıklamayı yapıştır ve paylaş.', label: 'Yapay zekâ etiketini açmayı unutma.', long: 'Açıklama buraya sığmadı; takvimden kopyala.', caption: 'Açıklama (kopyala)' },
   },
   en: {
     locale: 'en-GB',
     left: (n) => (n === 0 ? 'post it now' : n % 1440 === 0 ? `out in ${n / 1440} ${n === 1440 ? 'day' : 'days'}` : n % 60 === 0 ? `out in ${n / 60} ${n === 60 ? 'hour' : 'hours'}` : `out in ${n} minutes`),
-    state: { idea: 'still an idea', production: 'in production', ready: 'ready, not uploaded', uploaded: 'private', scheduled: 'scheduled' },
+    state: { idea: 'still an idea', production: 'in production', ready: 'ready, not uploaded', uploaded: 'private', scheduled: 'scheduled', inbox: 'its draft is in your TikTok inbox' },
     kind: { shorts: 'Short', instagram: 'Instagram', tiktok: 'TikTok' },
     waiting: 'Waiting for you', test: 'Notifications work', testBody: 'Publish reminders and approval cards will come here.',
+    draft: { ready: 'your TikTok draft is ready', how: 'Open the message in your TikTok inbox, paste the caption and post it.', label: 'Remember to turn on the label for AI-made content.', long: 'The caption did not fit here; copy it from the calendar.', caption: 'Caption (copy it)' },
   },
 };
 
@@ -58,7 +60,7 @@ export function remindersFor(calendar, { reminders, language, now }) {
   const names = Object.fromEntries(calendar.channels.map((channel) => [channel.slug, channel.name]));
   return calendar.items.filter((item) => item.at && words.state[item.status]).flatMap((item) => {
     // The user posts these by hand, so the phone also rings at the time itself.
-    const byHand = ['instagram', 'tiktok'].includes(item.kind) && !item.auto;
+    const byHand = item.kind === 'tiktok' || (item.kind === 'instagram' && !item.auto);
     return [...reminders, ...(byHand ? [0] : [])].map((minutes) => ({ minutes, sendAt: new Date(item.at).getTime() - minutes * MINUTE }))
       .filter(({ sendAt }) => sendAt > now + 30_000 && sendAt < now + ahead)
       .map(({ minutes, sendAt }) => ({
@@ -144,10 +146,19 @@ export function createPhone({ configFile, stateFile, calendar = () => ({ channel
   }
 
   /** A sentence of the office's own, such as "posted". Quietly nothing when the phone is off. */
-  async function tell(title, message, link) {
+  async function tell(title, message, link, good = Boolean(link)) {
     const topic = code();
     if (!settings() || !topic) return false;
-    try { await send({ topic, title, message, tags: [link ? 'white_check_mark' : 'warning'], priority: 4, ...(link ? { click: link } : {}) }); return true; } catch { return false; }
+    try { await send({ topic, title, message, tags: [good ? 'white_check_mark' : 'warning'], priority: 4, ...(link ? { click: link } : {}) }); return true; } catch { return false; }
+  }
+
+  /** A TikTok draft has arrived. The caption comes as a message of its own, so that it can be copied whole: TikTok takes none from programs. */
+  async function tellDraft({ name, title, caption, aiLabel }) {
+    const words = text[language()].draft;
+    // ntfy turns a longer message into a file.
+    const fits = Buffer.byteLength(caption) < 3900;
+    const told = await tell(`${name}: ${words.ready}`, [title, words.how, ...(aiLabel ? [words.label] : []), ...(fits ? [] : [words.long])].join('\n'), undefined, true);
+    return told && (!fits || tell(words.caption, caption, undefined, true));
   }
 
   /** For the calendar: no code in it. */
@@ -177,5 +188,5 @@ export function createPhone({ configFile, stateFile, calendar = () => ({ channel
     try { await send({ topic, title: `FrameCrew: ${words.test}`, message: words.testBody, tags: ['bell'], priority: 4 }); return { problem: null }; } catch (error) { return { problem: problemOf(error) }; }
   }
 
-  return { sync, askForAnswers, tell, status, details, change, test };
+  return { sync, askForAnswers, tell, tellDraft, status, details, change, test };
 }

@@ -2,6 +2,10 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.50.0
+
+- **TikTok drafts:** after your approval the office sends a finished vertical video to your TikTok inbox as a draft, 10 minutes before its time or at once. You open it in the TikTok app, paste the caption and post it; the office never posts there. The caption comes to your phone and stands in the calendar with a copy button, and the calendar notes by itself when you have posted it. It needs the product "Content Posting API" and the scope `video.upload` in your TikTok app, and connecting once more ([docs/tiktok-setup.md](docs/tiktok-setup.md)). It has been tried against a stand-in only, not with a real TikTok account, and TikTok does not say whether it works in its Sandbox. Photo posts stay by hand.
+
 ## 1.49.0
 
 - **YouTube and social media apart:** a channel that has both gets two clear tabs, "YouTube" and "Social media" (Instagram and TikTok inside it). Each shows only its own jobs, media, commands and teams, and blinks when something there waits for you. A channel with only one place has no tabs.

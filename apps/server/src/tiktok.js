@@ -1,4 +1,5 @@
-// Reading from TikTok through its official Login Kit and Display API, with the user's own TikTok app. Nothing is posted.
+// Reading from TikTok through its official Login Kit and Display API, with the user's own TikTok app.
+// Nothing is ever posted; with the permission for drafts a finished video can be sent to the user's TikTok inbox (tiktokDrafts.js).
 //   ~/.channel-office/tiktok-client.json             the app's client key and secret
 //   ~/.channel-office/tiktok/<channel folder>.json   the tokens and which account they are for; outside the project, never shown
 import { createHash, randomBytes } from 'node:crypto';
@@ -9,7 +10,9 @@ import { connectionSlug, secretsDir } from './youtube.js';
 
 const api = 'https://open.tiktokapis.com/v2';
 /** Only reading: the account, its totals and its public videos. */
-const scopes = ['user.info.basic', 'user.info.profile', 'user.info.stats', 'video.list'];
+const reading = ['user.info.basic', 'user.info.profile', 'user.info.stats', 'video.list'];
+/** Lets the office put a video into the account's inbox as a draft. It cannot post with it. */
+export const draftScope = 'video.upload';
 /** This address has to stand in the TikTok app as it is. */
 export const redirectUri = 'http://127.0.0.1:3455/callback/';
 const readJson = (file) => { try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return null; } };
@@ -38,6 +41,9 @@ export function listTikTok(dir = secretsDir) {
   if (!existsSync(folder)) return [];
   return readdirSync(folder).filter((name) => name.endsWith('.json')).sort().map((name) => ({ slug: name.slice(0, -5), account: readJson(path.join(folder, name))?.account ?? null }));
 }
+const mayDraft = (connection) => String(connection?.scope ?? '').split(',').includes(draftScope);
+/** Did the user also allow drafts for this channel? */
+export const draftsAllowed = (slug, dir = secretsDir) => mayDraft(readConnection(slug, dir));
 
 const send = (url, init, fetchImpl) => fetchImpl(url, { ...init, signal: AbortSignal.timeout(30_000) }).catch((error) => { throw new TikTokError('offline', error.message); });
 
@@ -55,10 +61,22 @@ async function ask(token, place, { fields, body }, fetchImpl) {
   // The token travels in a header, so it is in no address and in no error message.
   const headers = { authorization: `Bearer ${token}`, ...(body ? { 'content-type': 'application/json' } : {}) };
   const response = await send(`${api}/${place}/?${new URLSearchParams({ fields: fields.join(',') })}`, { method: body ? 'POST' : 'GET', headers, ...(body ? { body: JSON.stringify(body) } : {}) }, fetchImpl);
-  const { data, error } = await response.json().catch(() => ({}));
+  return answer(response, await response.json().catch(() => ({})));
+}
+const problems = { access_token_invalid: 'token', scope_not_authorized: 'permission', scope_permission_missed: 'permission', rate_limit_exceeded: 'limit', spam_risk_too_many_pending_share: 'pending', spam_risk_user_banned_from_posting: 'banned' };
+function answer(response, { data, error }) {
   if (response.ok && (!error || error.code === 'ok')) return data ?? {};
-  const reason = { access_token_invalid: 'token', scope_not_authorized: 'permission', scope_permission_missed: 'permission', rate_limit_exceeded: 'limit' }[error?.code] ?? 'refused';
-  throw new TikTokError(reason, error?.message || error?.code || `HTTP ${response.status}`);
+  throw new TikTokError(problems[error?.code] ?? (response.status >= 500 ? 'offline' : 'refused'), error?.message || error?.code || `HTTP ${response.status}`);
+}
+
+/** For drafts. The id of a post is longer than a JavaScript number can hold, so it is taken out of the text as it stands. */
+async function post(token, place, body, fetchImpl) {
+  const response = await send(`${api}/${place}/`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json; charset=UTF-8' }, body: JSON.stringify(body) }, fetchImpl);
+  const text = await response.text().catch(() => '');
+  let parsed;
+  try { parsed = JSON.parse(text); } catch { parsed = {}; }
+  const postId = /"public\w*_available_post_id"\s*:\s*\[\s*"?(\d+)/.exec(text)?.[1];
+  return { ...answer(response, parsed), ...(postId ? { postId } : {}) };
 }
 
 const refreshing = new Map();
@@ -71,7 +89,7 @@ function freshToken(slug, { dir, fetchImpl, now }) {
   if (!refreshing.has(file)) {
     const client = readClient(dir);
     refreshing.set(file, (client ? exchange({ grant_type: 'refresh_token', refresh_token: saved.refreshToken }, client, fetchImpl, now) : Promise.reject(new TikTokError('client')))
-      .then((token) => { writeSecret(file, { ...saved, ...token, refreshToken: token.refreshToken ?? saved.refreshToken }); return token.accessToken; })
+      .then((token) => { writeSecret(file, { ...saved, ...token, refreshToken: token.refreshToken ?? saved.refreshToken, scope: token.scope || saved.scope }); return token.accessToken; })
       .catch((error) => {
         // Another program of the office (a command in the chat) may have been quicker; then its token is the good one.
         const other = readConnection(slug, dir);
@@ -83,16 +101,22 @@ function freshToken(slug, { dir, fetchImpl, now }) {
   return refreshing.get(file);
 }
 
-/** For reading: the account of a channel and a way to ask TikTok about it, without handing out the token. */
+/** The account of a channel and a way to ask TikTok about it, without handing out the token. */
 export function openTikTok(slug, { dir = secretsDir, fetchImpl = fetch, now = Date.now } = {}) {
   const connection = readConnection(slug, dir);
-  return connection && { account: connection.account, ask: async (place, question) => ask(await freshToken(slug, { dir, fetchImpl, now }), place, question, fetchImpl) };
+  const token = () => freshToken(slug, { dir, fetchImpl, now });
+  return connection && {
+    account: connection.account, drafts: mayDraft(connection),
+    ask: async (place, question) => ask(await token(), place, question, fetchImpl),
+    post: async (place, body) => post(await token(), place, body, fetchImpl),
+  };
 }
 
 /** Opens TikTok's consent page in the browser, waits for the answer on this computer and saves the connection. Returns { account, missing }: the permissions the user did not give. */
-export async function connectTikTok(slug, { open, dir = secretsDir, fetchImpl = fetch, now = Date.now, texts, minutes = 10, port = Number(new URL(redirectUri).port) }) {
+export async function connectTikTok(slug, { open, dir = secretsDir, fetchImpl = fetch, now = Date.now, texts, minutes = 10, drafts = true, port = Number(new URL(redirectUri).port) }) {
   const client = readClient(dir);
   if (!client) throw new TikTokError('client');
+  const scopes = drafts ? [...reading, draftScope] : reading;
   const verifier = randomBytes(48).toString('base64url');
   const state = randomBytes(16).toString('hex');
   const code = await new Promise((resolve, reject) => {

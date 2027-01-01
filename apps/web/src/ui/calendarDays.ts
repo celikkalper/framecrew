@@ -36,7 +36,7 @@ export function entriesByDay(data: CalendarData, hidden: ReadonlySet<string>, of
   return days;
 }
 
-const urgency: CalendarNotice['kind'][] = ['notPosted', 'soon', 'overdue', 'notPublic', 'missing'];
+const urgency: CalendarNotice['kind'][] = ['notPosted', 'inbox', 'soon', 'overdue', 'notPublic', 'missing'];
 const order: CalendarNotice['kind'][] = ['reconnect', 'clash', 'unconfirmed', 'emptySlot', 'noRhythm'];
 
 /** Videos that need an action now, one by one and the nearest first; the rest gathered so that a sentence

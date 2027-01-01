@@ -11,6 +11,7 @@ import { syncFlowProjects } from './flowProjects.js';
 import { releaseMedia } from './media.js';
 import { postDue } from './instagram.js';
 import { createPhone } from './phone.js';
+import { early, lookAfterDrafts, sendDue } from './tiktokDrafts.js';
 import { OfficeHub } from './officeHub.js';
 import { openFiles } from './publicFiles.js';
 import { createOfficeServer } from './server.js';
@@ -59,7 +60,7 @@ async function postToInstagram() {
   posting = true;
   try {
     const { channels, items } = readCalendar();
-    const due = items.filter((item) => item.auto && item.status === 'scheduled' && item.video && new Date(item.at).getTime() <= Date.now());
+    const due = items.filter((item) => item.kind === 'instagram' && item.auto && item.status === 'scheduled' && item.video && new Date(item.at).getTime() <= Date.now());
     const tr = readConfig().language === 'tr';
     await postDue(due.map((item) => ({ slug: item.channel, dir: path.join(channelsDir, item.channel, videoPath(item.video)) })), {
       open: openFiles,
@@ -71,6 +72,27 @@ async function postToInstagram() {
       },
     });
   } catch (error) { console.error(`Instagram: ${error.message}`); } finally { posting = false; }
+}
+let drafting = false;
+let askedDrafts = 0;
+/** TikTok: what the user approved goes to their inbox as a draft shortly before its time; they post it in the app. Every ten minutes the office asks which drafts are out. */
+async function draftForTikTok() {
+  if (drafting) return;
+  drafting = true;
+  try {
+    const { channels, items } = readCalendar();
+    const videos = items.filter((item) => item.kind === 'tiktok' && item.video);
+    const place = (item) => ({ slug: item.channel, dir: path.join(channelsDir, item.channel, videoPath(item.video)) });
+    const tr = readConfig().language === 'tr';
+    const tell = async ({ dir, slug, reason, caption, aiLabel }) => {
+      const title = videos.find((item) => place(item).dir === dir)?.title ?? '';
+      const name = channels.find((channel) => channel.slug === slug)?.name ?? slug;
+      if (reason) await phone.tell(tr ? `${name}: TikTok taslağı gönderilemedi` : `${name}: the TikTok draft was not sent`, `${title}\n${tr ? 'Ayrıntı takvimde.' : 'See the calendar.'}`);
+      else await phone.tellDraft({ name, title, caption, aiLabel });
+    };
+    await sendDue(videos.filter((item) => item.auto && item.status === 'scheduled' && new Date(item.at).getTime() - early <= Date.now()).map(place), { tell });
+    if (Date.now() - askedDrafts > 10 * 60_000) { askedDrafts = Date.now(); await lookAfterDrafts(videos.filter((item) => item.status === 'inbox').map(place), { tell }); }
+  } catch (error) { console.error(`TikTok: ${error.message}`); } finally { drafting = false; }
 }
 function syncVault() {
   try {
@@ -120,6 +142,8 @@ server.listen(serverPort, '127.0.0.1', () => {
   setInterval(everyTwoMinutes, 2 * 60_000);
   void postToInstagram();
   setInterval(postToInstagram, 60_000);
+  void draftForTikTok();
+  setInterval(draftForTikTok, 60_000);
   setInterval(askPhone, 30_000);
   setTimeout(tidyDisk, 60_000);
   setInterval(tidyDisk, 24 * 3_600_000);
