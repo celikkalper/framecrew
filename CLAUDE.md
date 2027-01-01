@@ -333,7 +333,7 @@ Stages: `calendar` Calendar / Takvim · `planApproval` Plan approval / Plan onay
 Brings the dates that already stand in `plan.md` into the calendar tab. For all channels, or the one the user names. No job on the screen is needed and nothing on YouTube changes.
 
 1. For each channel read `plan.md` and run `npm run schedule -- calendar "<channel folder>"`. A channel without `schedule.json`: suggest the rhythm you see in its plan and publish times, ask the user, then save it with `npm run schedule -- config`.
-2. Every idea with a real date that is not published yet: `npm run schedule -- plan "<channel folder>" <YYYY-MM-DD> "<title>"` (add `--time`, `--short` or `--platform instagram|tiktok`, and `--video <folder under videos/>` when its video folder exists). Ideas that only say "week 3" have no date: offer the next free slots (`npm run schedule -- next "<channel folder>" 8`) in that order and plan them only when the user agrees. Never guess a date.
+2. Every idea with a real date that is not published yet (one whose day has passed only when the user asks for it: they may have deleted it in the calendar): `npm run schedule -- plan "<channel folder>" <YYYY-MM-DD> "<title>"` (add `--time`, `--short` or `--platform instagram|tiktok`, and `--video <folder under videos/>` when its video folder exists). Ideas that only say "week 3" have no date: offer the next free slots (`npm run schedule -- next "<channel folder>" 8`) in that order and plan them only when the user agrees. Never guess a date.
 3. Run `npm run youtube -- refresh`, then tell the user in a few lines what was added per channel and what has no date.
 
 ### Phone notifications

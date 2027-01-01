@@ -129,6 +129,13 @@ export async function markVideo(id: string, status: VideoMark | null, url: strin
   return response.json();
 }
 
+/** Takes an idea whose day has passed off the calendar. */
+export async function removeIdea(id: string): Promise<CalendarData> {
+  const response = await fetch(`${serverUrl}/calendar/remove`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) });
+  if (!response.ok) throw new Error(`calendar ${response.status}`);
+  return response.json();
+}
+
 /** Asks YouTube how the uploaded videos stand; only reads. */
 export async function refreshCalendar(): Promise<{ results: RefreshResult[]; calendar: CalendarData }> {
   const response = await fetch(`${serverUrl}/calendar/refresh`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });

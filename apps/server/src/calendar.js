@@ -1,5 +1,5 @@
 // The calendar of all channels of this office: every video with its publish time and state, planned ideas, free days and what needs a look.
-// Read from the channel folders each time it is asked for; nothing here changes a file.
+// Read from the channel folders each time it is asked for; only markVideo and removeIdea change a file, when the user says so.
 //   <channel>/planned.json              ideas with a date: [{ "date": "2027-01-02", "title": "...", "time"?: "17:00", "video"?: "<folder under videos/>", "short"?: true, "platform"?: "instagram"|"tiktok" }]
 //   <channel>/schedule.json             the weekly rhythm (days, time, time zone)
 //   <video>/publish.json, upload.json   the planned publish time and the upload
@@ -289,5 +289,30 @@ export function markVideo(root, id, { status = null, url = null } = {}, now = ne
     const file = path.join(dir, videoPath(item.video), 'marked.json');
     if (mark) writeFileSync(file, `${JSON.stringify(mark, null, 2)}\n`); else rmSync(file, { force: true });
   }
+  return true;
+}
+
+/** Still only an idea, and its day is over: nothing was made for it, so the user may take it off the calendar. */
+const expiredIdea = (item, now) => item?.status === 'idea' && Boolean(item.at) && new Date(item.at).getTime() <= now;
+
+/**
+ * The user takes an idea off the calendar whose day has passed: its entry in planned.json goes, a folder that was begun for it stays as it is.
+ * Returns false when there is no such idea or something was already made for it.
+ */
+export function removeIdea(root, id, now = Date.now()) {
+  const item = readCalendar(root, { now }).items.find((entry) => entry.id === id && expiredIdea(entry, now));
+  if (!item) return false;
+  const file = path.join(root, item.channel, 'planned.json');
+  const plan = readJson(file);
+  if (!Array.isArray(plan)) return false;
+  const kindOf = (entry) => (platformFolders.includes(entry.platform) ? entry.platform : entry.short === true ? 'shorts' : 'long');
+  const own = (entry) => {
+    if (typeof entry?.title !== 'string') return false;
+    if (!item.video) return kindOf(entry) === item.kind && `${item.channel}/plan/${entry.date}/${entry.title.trim().slice(0, 160)}` === id;
+    return entry.video ? Boolean(findVideo([{ name: item.video }], entry.video)) : sameTitle(entry.title, item.title) && ['long', item.kind].includes(kindOf(entry));
+  };
+  const kept = plan.filter((entry) => !own(entry));
+  if (kept.length === plan.length) return false;
+  writeFileSync(file, `${JSON.stringify(kept, null, 2)}\n`);
   return true;
 }

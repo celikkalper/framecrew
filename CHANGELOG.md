@@ -2,6 +2,10 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- **Delete ideas whose day has passed:** an idea in the calendar that nothing was made for can be deleted once its day is over. Open it, press "Delete idea" and confirm. Its line in `plan.md` and a folder that was begun for it stay, and the planner does not bring it back by itself.
+
 ## 1.51.0
 
 - **Choose the opening:** every script comes with three openings of different kinds (question, bold claim, striking number...), each with a sentence on why it could work. You pick one on the script card and the office puts it into the script.

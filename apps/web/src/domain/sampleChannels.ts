@@ -38,7 +38,7 @@ export function sampleCalendar(now = new Date()): CalendarData {
       { slug: 'night-trains', name: 'Night Trains', logo: null, connected: true, schedule: rhythm(['sat'], '18:00') },
       { slug: 'old-maps', name: 'Old Maps', logo: null, connected: true, schedule: null },
     ],
-    items: items.map((item) => { const mark = sampleMarks.get(item.id); return mark ? { ...item, status: mark, marked: mark, tentative: false } : { ...item, seen: ['published', 'scheduled'].includes(item.status) }; }), slots: [free], phone: samplePhone,
+    items: items.filter(({ id }) => !sampleRemoved.has(id)).map((item) => { const mark = sampleMarks.get(item.id); return mark ? { ...item, status: mark, marked: mark, tentative: false } : { ...item, seen: ['published', 'scheduled'].includes(item.status) }; }), slots: [free], phone: samplePhone,
     attention: [
       { kind: 'soon', channel: soon.channel, id: soon.id, title: soon.title, at: soon.at!, status: soon.status },
       { kind: 'emptySlot', ...free }, { kind: 'noRhythm', channel: 'old-maps' },
@@ -61,6 +61,7 @@ export function sampleChannels(): Channel[] {
 }
 
 const sampleMarks = new Map<string, VideoMark>();
+const sampleRemoved = new Set<string>();
 let samplePhone: PhoneStatus = { on: false };
 const phoneDetails = (): PhoneDetails => ({ ...samplePhone, code: 'framecrew-demo-only' });
 // Kept in the page: the demo must not ask a server.
@@ -71,4 +72,5 @@ export const sampleSource = {
     test: () => Promise.resolve({ problem: null }),
   },
   mark: (id: string, status: VideoMark | null) => { if (status) sampleMarks.set(id, status); else sampleMarks.delete(id); return Promise.resolve(sampleCalendar()); },
+  remove: (id: string) => { sampleRemoved.add(id); return Promise.resolve(sampleCalendar()); },
   load: () => Promise.resolve(sampleCalendar()), refresh: () => { const calendar = sampleCalendar(); return Promise.resolve({ results: calendar.channels.map(({ slug }) => ({ channel: slug, checked: calendar.items.filter((item) => item.channel === slug && ['published', 'scheduled'].includes(item.status)).length })), calendar }); } };

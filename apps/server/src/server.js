@@ -10,7 +10,7 @@ import { detectPlatform, normalizeHook, translateHook } from './hookTranslator.j
 import { normalizeRenderProgress, noteAlive, quietRenders, renderingIn } from './renderProgress.js';
 import { jobTimings, timingsText } from './timings.js';
 import { agentSettingsFile as defaultAgentSettingsFile, readAgentSettings, updateAgentSettings } from './agentSettings.js';
-import { markVideo, readCalendar } from './calendar.js';
+import { markVideo, readCalendar, removeIdea } from './calendar.js';
 import { collectEverything, readEverything } from './instagramStatistics.js';
 import { refreshAll } from './youtubeStatus.js';
 import { channelsDir, listChannels } from './channels.js';
@@ -176,6 +176,10 @@ export function createOfficeServer(source, { configFile = defaultConfigFile, age
         const { id, status, url: link } = await readJson(request);
         const done = markVideo(channelsRoot, String(id ?? ''), { status: status ?? null, url: typeof link === 'string' ? link.trim() : null });
         return done ? send(response, 200, withPhone(calendarNow()), origin) : send(response, 400, { error: 'This video cannot be marked' }, origin);
+      }
+      if (request.method === 'POST' && url.pathname === '/calendar/remove') {
+        const { id } = await readJson(request);
+        return removeIdea(channelsRoot, String(id ?? '')) ? send(response, 200, withPhone(calendarNow()), origin) : send(response, 400, { error: 'This is no idea whose day has passed' }, origin);
       }
       if (request.method === 'GET' && url.pathname === '/statistics') return send(response, 200, statistics(), origin);
       if (request.method === 'POST' && url.pathname === '/statistics/refresh') {

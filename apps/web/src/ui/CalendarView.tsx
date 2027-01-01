@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import { Check, ChevronLeft, ChevronRight, RefreshCw, CircleHelp, Clock, Copy, Inbox, Lightbulb, Link, Lock, Package, Plus, Smartphone, TriangleAlert, Wrench, X, type LucideIcon } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, RefreshCw, CircleHelp, Clock, Copy, Inbox, Lightbulb, Link, Lock, Package, Plus, Smartphone, Trash2, TriangleAlert, Wrench, X, type LucideIcon } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { locale } from '../i18n/lang';
 import { t } from '../i18n/strings';
-import { loadCalendar, markVideo, mediaUrl, refreshCalendar, type CalendarChannel, type CalendarData, type CalendarItem, type CalendarNotice, type CalendarStatus, type VideoKind, type VideoMark } from '../live/liveConnection';
+import { loadCalendar, markVideo, mediaUrl, refreshCalendar, removeIdea, type CalendarChannel, type CalendarData, type CalendarItem, type CalendarNotice, type CalendarStatus, type VideoKind, type VideoMark } from '../live/liveConnection';
 import type { Channel, LiveJob } from '../live/liveJobs';
 import { Actions, Empty, Hint, Notice, Segmented, Title } from './kit';
 import { PhonePanel, phoneSource } from './PhonePanel';
@@ -84,7 +84,7 @@ function noticeText(notice: CalendarNotice, item?: CalendarItem): string {
   }
 }
 
-const officeSource = { load: loadCalendar, refresh: refreshCalendar, phone: phoneSource, mark: markVideo };
+const officeSource = { load: loadCalendar, refresh: refreshCalendar, phone: phoneSource, mark: markVideo, remove: removeIdea };
 
 /** Every channel's publish dates in one place. It only shows: dates are set by the agents, YouTube is only read. */
 export function CalendarView({ youtube = true, version, jobs, source = officeSource, onOpen }: { /** False in an office for Instagram or TikTok alone. */ youtube?: boolean; version: Channel[]; jobs: LiveJob[]; source?: typeof officeSource; onOpen: (channel: string, job: string | null) => void }) {
@@ -280,7 +280,7 @@ export function CalendarView({ youtube = true, version, jobs, source = officeSou
         )}
         {data.channels.length > 0 && !data.items.some((item) => item.id.startsWith(`${item.channel}/plan/`)) && <Card className={box}><Hint className="mt-0">{s.fillHelp}</Hint></Card>}
       </div>
-      {open && <Detail item={open} style={colour[open.channel]} connected={data.channels.find((channel) => channel.slug === open.channel)?.connected ?? false} onMark={(status, url) => source.mark(open.id, status, url).then((next) => { setData(next); setOpen(null); })} name={nameOf(open.channel)} job={jobs.find((job) => !job.office.jobFinished && open.video && job.info.folder?.endsWith(`${open.channel}/${open.video.startsWith('instagram/posts/') ? '' : 'videos/'}${open.video}`))?.info.id ?? null} onOpen={onOpen} onClose={() => setOpen(null)} />}
+      {open && <Detail item={open} style={colour[open.channel]} connected={data.channels.find((channel) => channel.slug === open.channel)?.connected ?? false} onMark={(status, url) => source.mark(open.id, status, url).then((next) => { setData(next); setOpen(null); })} onRemove={() => source.remove(open.id).then((next) => { setData(next); setOpen(null); })} name={nameOf(open.channel)} job={jobs.find((job) => !job.office.jobFinished && open.video && job.info.folder?.endsWith(`${open.channel}/${open.video.startsWith('instagram/posts/') ? '' : 'videos/'}${open.video}`))?.info.id ?? null} onOpen={onOpen} onClose={() => setOpen(null)} />}
     </main>
   );
 }
@@ -306,6 +306,24 @@ function Mark({ item, connected, onMark }: { item: CalendarItem; connected: bool
   );
 }
 
+/** An idea whose day has passed can go; asked once more, because it does not come back by itself. */
+function RemoveIdea({ item, onRemove }: { item: CalendarItem; onRemove: () => Promise<void> }) {
+  const s = t().calendar.remove;
+  const [state, setState] = useState<'idle' | 'asking' | 'busy' | 'failed'>('idle');
+  if (state === 'idle') return <div className="mt-1.5"><Button variant="destructive" onClick={() => setState('asking')}><Trash2 aria-hidden="true" />{s.button}</Button></div>;
+  return (
+    <div className="mt-1.5 grid gap-2 rounded-lg border p-2.5 text-[13px] leading-snug" role="group" aria-label={s.question}>
+      <strong className="font-semibold">{s.question}</strong>
+      <p className="text-muted-foreground">{item.video ? s.folderStays : s.gone}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="destructive" disabled={state === 'busy'} onClick={() => { setState('busy'); onRemove().catch(() => setState('failed')); }}><Trash2 aria-hidden="true" />{s.yes}</Button>
+        <Button autoFocus disabled={state === 'busy'} onClick={() => setState('idle')}>{s.no}</Button>
+      </div>
+      {state === 'failed' && <Notice error role="alert" className="mt-0">{s.failed}</Notice>}
+    </div>
+  );
+}
+
 /** What is left to do for a draft in the TikTok inbox: TikTok takes no caption from programs, so the user pastes it. */
 function Draft({ item }: { item: CalendarItem }) {
   const s = t().calendar.draft;
@@ -319,7 +337,7 @@ function Draft({ item }: { item: CalendarItem }) {
   );
 }
 
-function Detail({ item, style, connected, onMark, name, job, onOpen, onClose }: { item: CalendarItem; style: CSSProperties | undefined; connected: boolean; onMark: (status: VideoMark | null, url: string) => Promise<void>; name: string; job: string | null; onOpen: (channel: string, job: string | null) => void; onClose: () => void }) {
+function Detail({ item, style, connected, onMark, onRemove, name, job, onOpen, onClose }: { item: CalendarItem; style: CSSProperties | undefined; connected: boolean; onMark: (status: VideoMark | null, url: string) => Promise<void>; onRemove: () => Promise<void>; name: string; job: string | null; onOpen: (channel: string, job: string | null) => void; onClose: () => void }) {
   const s = t().calendar;
   return (
     <Dialog open onOpenChange={(on) => { if (!on) onClose(); }}>
@@ -334,6 +352,7 @@ function Detail({ item, style, connected, onMark, name, job, onOpen, onClose }: 
         {item.status === 'inbox' && <Draft item={item} />}
         {item.status === 'notPosted' && <p className="text-danger">{whyNot(item)}</p>}
         {(!item.seen || item.marked || !['published', 'unlisted'].includes(item.status)) && !(item.auto && item.status === 'scheduled') && <Mark item={item} connected={connected} onMark={onMark} />}
+        {item.status === 'idea' && item.at && new Date(item.at) <= new Date() && <RemoveIdea item={item} onRemove={onRemove} />}
         <Actions>
           {item.url && <a className={buttonVariants()} href={item.url} target="_blank" rel="noreferrer">{['instagram', 'tiktok'].includes(kindOf(item)) ? s.openPost : s.openYouTube}</a>}
           {item.studio && <a className={buttonVariants()} href={item.studio} target="_blank" rel="noreferrer">{s.openStudio}</a>}

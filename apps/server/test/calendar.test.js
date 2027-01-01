@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { markVideo, readCalendar } from '../src/calendar.js';
+import { markVideo, readCalendar, removeIdea } from '../src/calendar.js';
 import { OfficeHub } from '../src/officeHub.js';
 import { createOfficeServer } from '../src/server.js';
 import { refreshChannel } from '../src/youtubeStatus.js';
@@ -314,4 +314,32 @@ test('a channel that was connected on another computer asks to be connected agai
   assert.deepEqual(seen(new Set()), [[false, false], ['a']]);
   assert.deepEqual(seen(new Set(['a'])), [[true, false], []]);
   assert.deepEqual(seen(null), [[true, false], []]);
+});
+
+test('an idea whose day has passed can be deleted, and nothing else', async () => {
+  const plan = [
+    { date: '2026-12-20', title: 'Old idea' }, { date: '2026-12-20', title: 'Old idea', platform: 'tiktok' }, { date: '2026-12-21', title: 'Begun' }, { date: '2026-12-22', title: 'Written' },
+    { date: '2026-12-22', title: 'Said to be out', mark: { status: 'published' } }, { date: '2026-12-30', title: 'Next week' },
+  ];
+  const root = office({ 'a/profile.md': 'x', 'a/planned.json': plan, 'a/videos/begun/notes.txt': 'mine', 'a/videos/written/script.md': 'x' });
+  const titles = () => JSON.parse(readFileSync(path.join(root, 'a/planned.json'), 'utf8')).map(({ title, platform }) => title + (platform ? ` ${platform}` : ''));
+  const before = titles();
+  for (const id of ['a/plan/2026-12-30/Next week', 'a/plan/2026-12-22/Said to be out', 'a/written', 'a/nothing', '../a', '']) assert.equal(removeIdea(root, id, now), false, id);
+  assert.deepEqual(titles(), before);
+  assert.equal(removeIdea(root, 'a/plan/2026-12-20/Old idea', now), true);
+  assert.deepEqual(titles(), ['Old idea tiktok', 'Begun', 'Written', 'Said to be out', 'Next week']);
+  assert.equal(removeIdea(root, 'a/begun', now), true);
+  assert.equal(existsSync(path.join(root, 'a/videos/begun/notes.txt')), true);
+  assert.deepEqual([byId(read(root), 'a/begun').at, titles().includes('Begun')], [null, false]);
+});
+
+test('the screen deletes an idea over the office\'s own address', async () => {
+  const root = office({ 'a/profile.md': 'x', 'a/planned.json': [{ date: '2020-01-02', title: 'Long ago' }, { date: '2099-01-02', title: 'Far away' }] });
+  const server = createOfficeServer(new OfficeHub(), { configFile: path.join(temp(), 'c.json'), channelsRoot: root }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const post = (id) => fetch(`http://127.0.0.1:${server.address().port}/calendar/remove`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id }) });
+  const answer = await post('a/plan/2020-01-02/Long ago');
+  assert.deepEqual([answer.status, (await answer.json()).items.map((item) => item.title)], [200, ['Far away']]);
+  assert.equal((await post('a/plan/2099-01-02/Far away')).status, 400);
+  server.close();
 });
