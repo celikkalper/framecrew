@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 1.48.2
 
 - **Calendar and Statistics close with their own button:** a second click goes back to what was open before, with its side (YouTube, Instagram, TikTok) and job.
 
