@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 1.52.0
 
 - **Delete ideas whose day has passed:** an idea in the calendar that nothing was made for can be deleted once its day is over. Open it, press "Delete idea" and confirm. Its line in `plan.md` and a folder that was begun for it stay, and the planner does not bring it back by itself.
 
