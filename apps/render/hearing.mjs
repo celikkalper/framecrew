@@ -168,3 +168,11 @@ export function piecesOf(level, most = 28) {
   }
   return cuts.map((from, index) => [from * 0.02, (cuts[index + 1] ?? level.length) * 0.02]);
 }
+
+/** Which of these recordings [{ text, size }] are long for their text, compared with the others of the video. A sentence said twice shows here even when the recogniser swallows it. */
+export function longForText(list) {
+  const lengths = list.map(({ text }) => [...text].reduce((sum, letter) => sum + (/\d/.test(letter) ? 5 : /[\p{L}]/u.test(letter) ? 1 : 0), 0) || 1);
+  const pace = list.map(({ size }, index) => size / lengths[index]);
+  const usual = [...pace].sort((a, b) => a - b)[Math.floor((pace.length - 1) / 2)];
+  return list.map(({ size }, index) => list.length >= 4 && pace[index] >= usual * 1.08 && size / usual - lengths[index] >= 20);
+}

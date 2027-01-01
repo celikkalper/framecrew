@@ -1,8 +1,8 @@
 // Listens to the narration of a video on this computer and compares it with the script (whisper.cpp; free, nothing is uploaded):
 //   npm run listen -- "<video folder>" --lang en             every recording; what was heard before and has not changed is not heard again
 //   npm run listen -- "<video folder>" --lang en --scenes 3,7
-//   npm run listen -- status --lang en                       is it set up for this language, and how much would be downloaded
-//   npm run listen -- setup --lang en                        downloads it once (only after the user said yes)
+//   npm run listen -- status                                 is it set up, and how much would be downloaded
+//   npm run listen -- setup                                  downloads it once, for all languages (only after the user said yes)
 // Writes output/check/voice.md and voice.json. Ends with 0 even when something was found, and with 3 when it is not set up: the video goes on without it.
 import { execFile, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -10,15 +10,13 @@ import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rea
 import { constants, cpus, homedir, setPriority, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compareSpeech, endsAbruptly, levels, longestPause, piecesOf } from '../apps/render/hearing.mjs';
+import { compareSpeech, endsAbruptly, levels, longestPause, longForText, piecesOf } from '../apps/render/hearing.mjs';
 import { msg } from './lang.mjs';
 
-// The same folder as the office's Flow tool, so a language is downloaded once for both.
+// The same folder as the office's Flow tool, so it is downloaded once for both.
 const home = () => process.env.FLOW_MCP_HOME ?? path.join(homedir(), '.framecrew-flow');
-const models = {
-  en: { file: 'ggml-base.en.bin', mb: 148, sha256: 'a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002' },
-  other: { file: 'ggml-large-v3-turbo-q5_0.bin', mb: 574, sha256: '394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2' },
-};
+// One language file for every language, English included: one download, one question.
+const model = { file: 'ggml-large-v3-turbo-q5_0.bin', mb: 574, sha256: '394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2' };
 const modelHost = 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main';
 const build = 'b5907';
 const fromMakers = `https://github.com/ggml-org/whisper.cpp/releases/download/${build}`;
@@ -47,23 +45,22 @@ const settings = () => { try { return JSON.parse(readFileSync(fileURLToPath(new 
 
 /** The language code of `--lang`, e.g. "pt" for "pt-BR". */
 export const languageOf = (value = '') => { const code = String(value).trim().toLowerCase().split(/[-_]/)[0]; return /^[a-z]{2,3}$/.test(code) ? code : null; };
-export const modelOf = (lang) => (lang === 'en' ? models.en : models.other);
 
 export function programFile() {
   const name = process.platform === 'win32' ? 'whisper-cli.exe' : 'whisper-cli';
   return process.env.FLOW_MCP_WHISPER ?? findIn(path.join(home(), 'whisper', build), name) ?? onPath(name);
 }
-export function modelFile(lang) {
-  const places = [home() + '/models', path.join(homedir(), '.cache', 'whisper-models'), path.join(homedir(), '.cache', 'whisper.cpp')].map((folder) => path.join(folder, modelOf(lang).file));
+export function modelFile() {
+  const places = [home() + '/models', path.join(homedir(), '.cache', 'whisper-models'), path.join(homedir(), '.cache', 'whisper.cpp')].map((folder) => path.join(folder, model.file));
   return places.find((file) => existsSync(file)) ?? null;
 }
 
-/** What is there and what is missing for a language. */
-export function status(lang, system = `${process.platform}-${process.arch}`) {
+/** What is there and what is missing. */
+export function status(system = `${process.platform}-${process.arch}`) {
   const program = programFile();
-  const model = modelFile(lang);
+  const words = modelFile();
   const offered = programs[system];
-  return { ready: Boolean(program && model), program, model, possible: Boolean(program || offered), megabytes: (program ? 0 : offered?.mb ?? 0) + (model ? 0 : modelOf(lang).mb) };
+  return { ready: Boolean(program && words), program, model: words, possible: Boolean(program || offered), megabytes: (program ? 0 : offered?.mb ?? 0) + (words ? 0 : model.mb) };
 }
 
 async function sha256(file) {
@@ -84,11 +81,11 @@ async function download(url, target, expected) {
   }
 }
 
-export async function setup(lang) {
-  const now = status(lang);
+export async function setup() {
+  const now = status();
   if (!now.possible) throw new Error(notPossible());
   const jobs = [];
-  if (!now.model) { const { file, sha256: sum } = modelOf(lang); jobs.push(download(`${modelHost}/${file}`, path.join(home(), 'models', file), sum)); }
+  if (!now.model) jobs.push(download(`${modelHost}/${model.file}`, path.join(home(), 'models', model.file), model.sha256));
   if (!now.program) jobs.push((async () => {
     const offered = programs[`${process.platform}-${process.arch}`];
     const folder = path.join(home(), 'whisper', build);
@@ -100,7 +97,7 @@ export async function setup(lang) {
     rmSync(archive, { force: true });
   })());
   await Promise.all(jobs);
-  if (!status(lang).ready) throw new Error(msg('Ses tanıma programı kurulduktan sonra bulunamadı.', 'The speech recogniser was not found after it was set up.'));
+  if (!status().ready) throw new Error(msg('Ses tanıma programı kurulduktan sonra bulunamadı.', 'The speech recogniser was not found after it was set up.'));
 }
 const notPossible = () => msg('Bu bilgisayar için hazır bir ses tanıma programı yok. whisper.cpp kuruluysa kullanılır.', 'There is no ready speech recogniser for this computer. whisper.cpp is used when it is installed.');
 
@@ -135,7 +132,7 @@ async function hear(waves, lang, most, work) {
     return { file, owner };
   }));
   const threads = String(Math.max(2, Math.floor(cpus().length / 2)));
-  await run(programFile(), ['-m', modelFile(lang), '-l', lang, '-t', threads, '-oj', '-np', '-nt', '-sns', '-mc', '0', ...pieces.flatMap(({ file }) => ['-f', file])]).catch((error) => {
+  await run(programFile(), ['-m', modelFile(), '-l', lang, '-t', threads, '-oj', '-np', '-nt', '-sns', '-mc', '0', ...pieces.flatMap(({ file }) => ['-f', file])]).catch((error) => {
     const reason = String(error.stderr || error.message).trim().split('\n').at(-1);
     throw new Error(msg(`Ses tanıma çalışmadı: ${reason}`, `The speech recogniser failed: ${reason}`));
   });
@@ -168,6 +165,12 @@ async function hearAll(list, lang) {
         const [first, second] = [heard[index], again[at]].map((text) => compareSpeech(list[index].text, text, { lang }));
         if (serious(second) < serious(first) || (serious(second) === serious(first) && second.length < first.length)) heard[index] = again[at];
       });
+    }
+    // The recogniser tends to write a sentence that is said twice only once. In short pieces each of the two stands alone.
+    const long = list.flatMap((scene, index) => (scene.long && !compareSpeech(scene.text, heard[index], { lang }).some(({ id }) => id === 'repeated') ? [index] : []));
+    if (long.length) {
+      const short = await hear(long.map((index) => waves[index]), lang, 6, work);
+      long.forEach((index, at) => { if (compareSpeech(list[index].text, short[at], { lang }).some(({ id, level }) => id === 'repeated' && level === 'LISTEN')) heard[index] = short[at]; });
     }
     return new Map(list.map(({ file }, index) => [file, { heard: heard[index], cutEnd: endsAbruptly(waves[index].level), pause: longestPause(waves[index].level) }]));
   } finally { rmSync(work, { recursive: true, force: true }); }
@@ -202,8 +205,10 @@ export async function listen(videoDir, lang, only = null) {
   const dir = path.join(videoDir, 'output', 'check');
   const file = path.join(dir, 'voice.json');
   let before = {};
-  try { const old = JSON.parse(readFileSync(file, 'utf8')); if (old.lang === lang && old.model === modelOf(lang).file) before = Object.fromEntries(old.scenes.map((scene) => [scene.audio, scene])); } catch { /* the first time */ }
-  const all = recordings(videoDir).map((scene) => { const { size, mtimeMs } = statSync(scene.file); return { ...scene, audio: path.relative(videoDir, scene.file).replaceAll('\\', '/'), stamp: `${size}-${Math.round(mtimeMs)}` }; });
+  try { const old = JSON.parse(readFileSync(file, 'utf8')); if (old.lang === lang && old.model === model.file) before = Object.fromEntries(old.scenes.map((scene) => [scene.audio, scene])); } catch { /* the first time */ }
+  const all = recordings(videoDir).map((scene) => { const { size, mtimeMs } = statSync(scene.file); return { ...scene, audio: path.relative(videoDir, scene.file).replaceAll('\\', '/'), stamp: `${size}-${Math.round(mtimeMs)}`, size }; });
+  // Files of one kind have the same quality, so their size tells their length.
+  for (const kind of new Set(all.map(({ file: sound }) => path.extname(sound)))) { const same = all.filter(({ file: sound }) => path.extname(sound) === kind); longForText(same).forEach((long, index) => { same[index].long = long; }); }
   const known = (scene) => before[scene.audio]?.stamp === scene.stamp;
   const wanted = all.filter((scene) => !only || only.includes(String(scene.id)));
   const fresh = wanted.filter((scene) => only || !known(scene));
@@ -218,16 +223,16 @@ export async function listen(videoDir, lang, only = null) {
       if (gap?.seconds >= pause) findings.push({ level: 'HINT', id: 'pause', ...gap });
       return [{ id: scene.id, audio: scene.audio, stamp: scene.stamp, heard, cutEnd, pause: gap, findings }];
     });
-    writeFileSync(file, JSON.stringify({ lang, model: modelOf(lang).file, scenes }, null, 1));
+    writeFileSync(file, JSON.stringify({ lang, model: model.file, scenes }, null, 1));
     const text = report(scenes, lang, all.length, withoutFile(videoDir));
     writeFileSync(path.join(dir, 'voice.md'), text);
     return { scenes, text };
   };
-  // Saved after every few recordings: a command that is cut off goes on from there.
-  for (let from = 0; from < fresh.length; from += 5) {
-    for (const [name, result] of await hearAll(fresh.slice(from, from + 5), lang)) results.set(name, result);
+  // Saved after every second recording: a command that is cut off goes on from there.
+  for (let from = 0; from < fresh.length; from += 2) {
+    for (const [name, result] of await hearAll(fresh.slice(from, from + 2), lang)) results.set(name, result);
     save();
-    console.log(msg(`${Math.min(from + 5, fresh.length)}/${fresh.length} kayıt dinlendi.`, `${Math.min(from + 5, fresh.length)} of ${fresh.length} recordings heard.`));
+    console.log(msg(`${Math.min(from + 2, fresh.length)}/${fresh.length} kayıt dinlendi.`, `${Math.min(from + 2, fresh.length)} of ${fresh.length} recordings heard.`));
   }
   return save();
 }
@@ -237,14 +242,14 @@ async function main() {
   const value = (name) => { const at = args.indexOf(name); return at < 0 ? undefined : args[at + 1]; };
   const first = args.find((arg, index) => !arg.startsWith('--') && !['--lang', '--scenes'].includes(args[index - 1]));
   const lang = languageOf(value('--lang'));
-  if (!first || !lang) { console.error('Usage: npm run listen -- "<video folder>" --lang <the channel\'s video language, e.g. en> [--scenes 3,7]   |   status --lang en   |   setup --lang en'); process.exitCode = 1; return; }
+  if (!first || (!lang && !['setup', 'status'].includes(first))) { console.error('Usage: npm run listen -- "<video folder>" --lang <the channel\'s video language, e.g. en> [--scenes 3,7]   |   status   |   setup'); process.exitCode = 1; return; }
   // The user said no when asked.
   if (!['setup', 'status'].includes(first) && settings().voiceCheck === false) { console.log(msg('Ses kontrolü bu ofiste kapalı.', 'The narration check is switched off in this office.')); return; }
-  const now = status(lang);
-  if (first === 'setup') { if (!now.ready) await setup(lang); console.log(msg('Ses kontrolü hazır.', 'The narration check is ready.')); return; }
+  const now = status();
+  if (first === 'setup') { if (!now.ready) await setup(); console.log(msg('Ses kontrolü hazır.', 'The narration check is ready.')); return; }
   if (first === 'status' || !now.ready) {
     console.log(now.ready ? msg('Ses kontrolü hazır.', 'The narration check is ready.')
-      : now.possible ? msg(`Ses kontrolü kurulu değil. Bir kez ${now.megabytes} MB indirilir; ücretsizdir ve ses bu bilgisayardan çıkmaz. Kullanıcı isterse: npm run listen -- setup --lang ${lang}`, `The narration check is not set up. It downloads ${now.megabytes} MB once; it is free and no sound leaves this computer. If the user wants it: npm run listen -- setup --lang ${lang}`)
+      : now.possible ? msg(`Ses kontrolü kurulu değil. Bütün diller için bir kez ${now.megabytes} MB indirilir; ücretsizdir ve ses bu bilgisayardan çıkmaz. Kullanıcı isterse: npm run listen -- setup`, `The narration check is not set up. It downloads ${now.megabytes} MB once, for all languages; it is free and no sound leaves this computer. If the user wants it: npm run listen -- setup`)
         : notPossible());
     if (!now.ready) process.exitCode = 3;
     return;
