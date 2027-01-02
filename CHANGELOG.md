@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 1.57.1
 
 - **Set up with a right click:** the menu of a channel offers the places it does not have yet ("Set up Instagram", "Set up TikTok", "Connect YouTube"), and the menu of "No channel selected" a new channel or profile. The channels in the list now have this menu too. FrameCrew Desktop 0.8.10 opens the chat with the command in its box; you send it yourself.
 
