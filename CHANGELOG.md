@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 1.57.0
 
 - **No channel selected:** the channel list begins with an entry for no channel, and the office opens with it. A chat begun in FrameCrew Desktop then belongs to no channel, for example to set up a new profile. Channels in which something goes on stay in sight beside it, and a new channel's job still opens its channel once that exists.
 
