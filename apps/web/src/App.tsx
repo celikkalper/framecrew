@@ -277,7 +277,7 @@ export function App() {
           </div>
         </header>
         {choosingLook && <LookPicker time={time} onClose={() => setChoosingLook(false)} />}
-        {showChannels && <div className={cn(overview && 'max-lg:hidden')}><ChannelBar tabs={tabs} current={tabs.find((item) => item.key === channelTab.key) ?? channelTab} social={overview ? null : social} canRemove={live} onSelect={(key, next) => choose({ channel: key, job: null, social: next })} /></div>}
+        {showChannels && <div className={cn(overview && 'max-lg:hidden')}><ChannelBar tabs={tabs} current={tabs.find((item) => item.key === channelTab.key) ?? channelTab} social={overview ? null : social} canRemove={live} youtube={!noYouTube} onSelect={(key, next) => choose({ channel: key, job: null, social: next })} /></div>}
       </div>
 
       {showChannels && statisticsOpen ? (

@@ -65,22 +65,40 @@ function Logos({ tab, onOpen }: { tab: ChannelTab; onOpen: (social: Social) => v
 
 interface TabActions { onSelect: (key: string, social?: Social) => void; /** Takes it off the row; its work goes on. */ onClose?: (tab: ChannelTab) => void; onRemove?: (channel: Channel) => void }
 
+type SetUp = 'newChannel' | 'youtube' | 'instagram' | 'tiktok';
+/** What can still be set up: the places a channel lacks, and without a channel a new one. */
+function setUps({ channel }: ChannelTab, youtube: boolean): SetUp[] {
+  if (!channel) return [...(youtube ? ['newChannel' as const] : []), 'instagram', 'tiktok'];
+  return [...(channel.connected ? [] : ['youtube' as const]), ...(channel.instagram ? [] : ['instagram' as const]), ...(channel.tiktok ? [] : ['tiktok' as const])];
+}
+/** Only FrameCrew Desktop that knows `data-command` shows these; it puts the command into the chat's box and sends nothing. */
+const setUpClass = 'hidden in-data-[desktop=commands]:flex';
+const setUpIcon = (id: SetUp) => (id === 'newChannel' ? <Plus aria-hidden="true" /> : <PlatformLogo id={id} />);
+/** FrameCrew Desktop answers only to a real press, so Enter must reach the button itself. */
+const pressed = (event: KeyboardEvent) => { if (event.key === 'Enter' || event.key === ' ') event.stopPropagation(); };
+
 /** What a right click on a channel offers (or a long touch, or the menu key). */
-function TabMenu({ tab, open, onSelect, onClose, onRemove, children }: TabActions & { tab: ChannelTab; /** It is the one on screen. */ open?: boolean; children: ReactElement }) {
+function TabMenu({ tab, open, youtube, onSelect, onClose, onRemove, children }: TabActions & { tab: ChannelTab; /** The office makes YouTube videos. */ youtube: boolean; /** It is the one on screen. */ open?: boolean; children: ReactElement }) {
   const s = t();
   const name = nameOf(tab);
+  const missing = setUps(tab, youtube);
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
       <ContextMenuContent aria-label={s.channelMenu(name)}>
         {!open && <ContextMenuItem onSelect={() => onSelect(tab.key)}><PanelTop aria-hidden="true" />{s.openTab}</ContextMenuItem>}
         {tab.channel && (
-          // FrameCrew Desktop answers only to a real press, so Enter must reach the button itself.
-          <ContextMenuItem asChild className="hidden in-data-desktop:flex" onSelect={() => onSelect(tab.key)} onKeyDownCapture={(event) => { if (event.key === 'Enter' || event.key === ' ') event.stopPropagation(); }}>
+          <ContextMenuItem asChild className="hidden in-data-desktop:flex" onSelect={() => onSelect(tab.key)} onKeyDownCapture={pressed}>
             <button type="button" data-chat={name}><MessageCircle aria-hidden="true" />{s.openChatHere}</button>
           </ContextMenuItem>
         )}
         {tab.socials.map((social) => <ContextMenuItem key={social} onSelect={() => onSelect(tab.key, social)}><PlatformLogo id={social} />{s.openSide(logos[social].name)}</ContextMenuItem>)}
+        {missing.map((id) => (
+          <ContextMenuItem key={id} asChild className={setUpClass} onSelect={() => onSelect(tab.key)} onKeyDownCapture={pressed}>
+            <button type="button" data-chat={tab.channel ? name : ''} data-command={id}>{setUpIcon(id)}{s.setUp[id]}</button>
+          </ContextMenuItem>
+        ))}
+        {!tab.channel && <p className="px-2 py-1 text-xs text-muted-foreground in-data-[desktop=commands]:hidden">{s.newChannelHelp}</p>}
         {onClose && <><ContextMenuSeparator /><ContextMenuItem disabled={tab.waiting > 0} onSelect={() => onClose(tab)}><X aria-hidden="true" /><span>{s.closeTab}<span className="block text-xs font-normal text-muted-foreground">{tab.waiting ? s.closeTabWaits : s.closeTabHelp}</span></span></ContextMenuItem></>}
         {onRemove && tab.channel && <><ContextMenuSeparator /><ContextMenuItem className="text-danger" onSelect={() => onRemove(tab.channel!)}><Archive aria-hidden="true" />{s.removeChannel}…</ContextMenuItem></>}
       </ContextMenuContent>
@@ -90,17 +108,18 @@ function TabMenu({ tab, open, onSelect, onClose, onRemove, children }: TabAction
 
 /** Up and down go from channel to channel; from the search field down into the list. */
 function moveInList(event: KeyboardEvent<HTMLElement>) {
-  if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+  // Keys in the menu of a right click come by here as well.
+  if (!['ArrowDown', 'ArrowUp'].includes(event.key) || !event.currentTarget.contains(event.target as Node)) return;
   const stops = [...event.currentTarget.querySelectorAll<HTMLElement>('input, [data-row]')];
   const at = stops.indexOf(document.activeElement as HTMLElement);
   const next = stops[Math.max(0, at) + (event.key === 'ArrowDown' ? 1 : -1)];
   if (next) { event.preventDefault(); next.focus(); }
 }
 
-interface PickerProps extends TabActions { tabs: ChannelTab[]; current: ChannelTab; colours: Record<string, CSSProperties>; onRemoved?: () => void }
+interface PickerProps extends TabActions { youtube: boolean; tabs: ChannelTab[]; current: ChannelTab; colours: Record<string, CSSProperties>; onRemoved?: () => void }
 
 /** The open channel; a click shows all of them, those that need the user first. */
-function ChannelPicker({ tabs, current, colours, onSelect, onClose, onRemove, onRemoved }: PickerProps) {
+function ChannelPicker({ tabs, current, youtube, colours, onSelect, onClose, onRemove, onRemoved }: PickerProps) {
   const s = t();
   const [open, setOpen] = useState(false);
   const [wanted, setWanted] = useState('');
@@ -112,7 +131,7 @@ function ChannelPicker({ tabs, current, colours, onSelect, onClose, onRemove, on
   const name = nameOf(current);
   return (
     <Popover open={open} onOpenChange={change}>
-      <TabMenu tab={current} open onSelect={onSelect} onClose={onClose} onRemove={onRemove}>
+      <TabMenu tab={current} open youtube={youtube} onSelect={onSelect} onClose={onClose} onRemove={onRemove}>
         <div className={cn(chip, outline(current))} style={colours[current.key]} data-waiting={current.waiting > 0 || undefined}>
         <PopoverTrigger className="flex min-w-0 max-w-72 items-center gap-1.5 rounded-sm py-0.5 pr-2 pl-1 text-left hover:bg-accent" title={s.pickChannel}>
           <Logo key={current.channel?.logo} channel={current.channel} name={name} /><span className="truncate">{name}</span><State tab={current} short /><ChevronDown className="size-4 flex-none" aria-hidden="true" /><span className="sr-only">, {s.pickChannel}</span>
@@ -131,6 +150,7 @@ function ChannelPicker({ tabs, current, colours, onSelect, onClose, onRemove, on
             <ul className="-mx-1 max-h-[min(26rem,55dvh)] overflow-y-auto px-1 [scrollbar-width:thin]">
               {shown.map((tab) => (
                 <li key={tab.key} style={colours[tab.key]}>
+                  <TabMenu tab={tab} open={tab.key === current.key} youtube={youtube} onSelect={choose} onRemove={onRemove && ((channel) => { change(false); onRemove(channel); })}>
                   <div className={cn('flex items-stretch rounded-md hover:bg-accent', tab.key === current.key && 'bg-selected hover:bg-selected')}>
                     <button type="button" data-row aria-current={tab.key === current.key ? 'page' : undefined} className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 text-left text-[13px] font-semibold" onClick={() => choose(tab.key)}>
                       <Logo channel={tab.channel} name={nameOf(tab)} /><span className="min-w-0 flex-1 truncate" title={nameOf(tab)}>{nameOf(tab)}</span><State tab={tab} />
@@ -139,6 +159,7 @@ function ChannelPicker({ tabs, current, colours, onSelect, onClose, onRemove, on
                     {tab.channel && <ChatButton name={nameOf(tab)} className="rounded-md" onClick={() => choose(tab.key)} />}
                     {onRemove && tab.channel && <button type="button" className="grid w-8 flex-none place-content-center rounded-md hover:bg-foreground hover:text-background" aria-label={s.channelMenu(nameOf(tab))} title={s.channelMenu(nameOf(tab))} aria-expanded={more === tab.key} onClick={() => setMore(more === tab.key ? null : tab.key)}><Ellipsis className="size-4" aria-hidden="true" /></button>}
                   </div>
+                  </TabMenu>
                   {onRemove && tab.channel && more === tab.key && <div className="flex justify-end py-1.5"><Button className="text-danger" onClick={() => { change(false); onRemove(tab.channel!); }}><Archive aria-hidden="true" />{s.removeChannel}</Button></div>}
                 </li>
               ))}
@@ -161,7 +182,8 @@ function Places({ tab, selected, onSelect }: { tab: ChannelTab; selected: Social
   const s = t();
   const { channel, socials } = tab;
   if (!channel) return null;
-  const missing = [...(channel.connected ? [] : [['youtube', s.addYouTube] as const]), ...(channel.instagram ? [] : [['instagram', s.addInstagram] as const]), ...(channel.tiktok ? [] : [['tiktok', s.addTikTok] as const])];
+  const help = { youtube: s.addYouTube, instagram: s.addInstagram, tiktok: s.addTikTok };
+  const missing = setUps(tab, true).filter((id) => id !== 'newChannel');
   const posts = socials.filter((social) => social !== 'youtube');
   const both = socials.includes('youtube') && posts.length > 0;
   const waits = (among: Social[]) => tab.jobs.some((job) => job.office.approval && among.includes(socialOf(job)));
@@ -180,7 +202,12 @@ function Places({ tab, selected, onSelect }: { tab: ChannelTab; selected: Social
         <Popover>
           <PopoverTrigger asChild><Button size="icon-sm" variant="ghost" className="bg-card" aria-label={s.addPlace} title={s.addPlace}><Plus aria-hidden="true" /></Button></PopoverTrigger>
           <PopoverContent aria-label={s.addPlace}>
-            <ul className="grid gap-2.5">{missing.map(([id, help]) => <li key={id}><strong className="flex items-center gap-1.5 font-semibold"><PlatformLogo id={id} />{logos[id].name}</strong><span className="text-[13px] text-muted-foreground">{help}</span></li>)}</ul>
+            <ul className="grid gap-2.5">{missing.map((id) => (
+              <li key={id}>
+                <strong className="flex items-center gap-1.5 font-semibold in-data-[desktop=commands]:hidden"><PlatformLogo id={id} />{logos[id].name}</strong><span className="text-[13px] text-muted-foreground in-data-[desktop=commands]:hidden">{help[id]}</span>
+                <Button className={cn(setUpClass, 'w-full justify-start')} data-chat={channel.name} data-command={id}><PlatformLogo id={id} />{s.setUp[id]}</Button>
+              </li>
+            ))}</ul>
           </PopoverContent>
         </Popover>
       )}
@@ -254,10 +281,10 @@ function RemovedDialog({ onClose, onRestored }: { onClose: () => void; onRestore
   );
 }
 
-interface Props { tabs: ChannelTab[]; current: ChannelTab; /** The place on screen; none while the calendar or the statistics are open. */ social: Social | null; canRemove: boolean; onSelect: (channel: string | null, social?: Social) => void }
+interface Props { tabs: ChannelTab[]; current: ChannelTab; /** The place on screen; none while the calendar or the statistics are open. */ social: Social | null; canRemove: boolean; /** The office makes YouTube videos. */ youtube: boolean; onSelect: (channel: string | null, social?: Social) => void }
 
 /** The open channel, where it publishes, and the other channels only while something goes on in them: as wide with fifty channels as with two. */
-export function ChannelBar({ tabs, current, social, canRemove, onSelect }: Props) {
+export function ChannelBar({ tabs, current, social, canRemove, youtube, onSelect }: Props) {
   const s = t();
   const [removing, setRemoving] = useState<Channel | null>(null);
   const [showRemoved, setShowRemoved] = useState(false);
@@ -274,14 +301,14 @@ export function ChannelBar({ tabs, current, social, canRemove, onSelect }: Props
   const manage: Partial<PickerProps> = canRemove ? { onRemove: setRemoving, onRemoved: () => setShowRemoved(true) } : {};
   return (
     <nav aria-label={s.channels} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 p-1">
-      <ChannelPicker tabs={tabs} current={current} colours={colours} onSelect={select} onClose={current.channel && tabs.some((tab) => tab.key === generalTab) ? close : undefined} {...manage} />
+      <ChannelPicker tabs={tabs} current={current} youtube={youtube} colours={colours} onSelect={select} onClose={current.channel && tabs.some((tab) => tab.key === generalTab) ? close : undefined} {...manage} />
       <Places tab={current} selected={social} onSelect={(next) => select(current.key, next)} />
       {now.length > 0 && (
         <div className="flex min-w-60 flex-1 items-center gap-2">
           <span className="flex-none text-xs font-medium">{s.rightNow}</span>
           <div className="min-w-0 flex-1"><Sideways className="gap-1.5 p-1">
             {now.map((tab) => (
-              <TabMenu key={tab.key} tab={tab} onSelect={select} onClose={close} onRemove={manage.onRemove}><div className={cn(chip, outline(tab), 'max-w-80')} style={colours[tab.key]} data-waiting={tab.waiting > 0 || undefined}>
+              <TabMenu key={tab.key} tab={tab} youtube={youtube} onSelect={select} onClose={close} onRemove={manage.onRemove}><div className={cn(chip, outline(tab), 'max-w-80')} style={colours[tab.key]} data-waiting={tab.waiting > 0 || undefined}>
                 <button type="button" className="flex min-w-0 items-center gap-1.5 rounded-sm py-0.5 pr-2 pl-1 text-left hover:bg-accent" onClick={() => select(tab.key)}><Logo channel={tab.channel} name={nameOf(tab)} /><span className="truncate" title={nameOf(tab)}>{nameOf(tab)}</span><State tab={tab} /></button>
                 {tab.channel && <ChatButton name={nameOf(tab)} className="rounded-r-sm border-l border-edge" onClick={() => select(tab.key)} />}
               </div></TabMenu>
