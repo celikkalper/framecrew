@@ -330,6 +330,17 @@ export async function checkVideo(videoDir, { draft = false, targetLoudness = DEF
     }
   }
 
+  // Tables, charts and numbers against the spoken words. What was not measured before is named, not measured here: that takes a browser.
+  if (Array.isArray(plan.scenes)) {
+    try {
+      const { checkSync } = await import('./sync.mjs');
+      for (const { level, scene, at, text } of (await checkSync(videoDir)).findings) {
+        const index = plan.scenes.findIndex((item, place) => String(item.id ?? place + 1) === scene);
+        add(level, 'sync', times[index] ? times[index].start + (at ?? 0) : null, text);
+      }
+    } catch (error) { add('WARN', 'sync', null, msg(`Senkron ölçülemedi: ${error.message}`, `The timing with the speech could not be measured: ${error.message}`)); }
+  }
+
   // Writing in drawn clips
   for (const { index, at, text, shown, needed } of shortWriting(videoDir, plan.scenes ?? [], times)) {
     const id = String(plan.scenes[index].id ?? index + 1);

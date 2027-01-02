@@ -55,6 +55,15 @@ If the brief names a report in `research/references/`, follow its rhythm (how lo
 
 **Palette:** if `palette.json` exists in the video folder (or else in the channel folder), its `roles` are the colours: ground `bg`, writing `ink`, `accent`, `accent2`, `highlight`. Name them in plain words in every picture prompt ("deep navy ground, warm yellow accents"), and use the exact values in Explainer, guide style and Three.js clips instead of the style's own colours, unless the colours are what makes the style (thermal camera, newsreel).
 
+## In step with the voice
+
+What is shown comes when it is said: a table row, a bar, a place on a map, a number each at its own word, not at a second you guess. So:
+- **Drawn clips are made after the voice.** On your first run write the whole `scenes.json` and make the pictures; give a scene that will be drawn its `visual` name and its prompt, and list these clips in your final message. Draw them when the brief says "the voice exists". If a recording was made again, run the steps below again for its clips.
+- For every drawn clip write `explainer/<name>/speech.json`: `{ "clip": "assets/07.mp4", "moments": [ { "id": "rate", "say": "forty seven point four", "shows": "47.4%" }, { "id": "rest", "say": "the other half" } ], "unsaid": ["2025"] }`. One moment for every row, bar, step or number the narrator names. `say`: the words exactly as in `npm run speech -- words "<video folder>" --scene 7`; `shows`: the writing that comes then, as drawn with `st.drawText`; `unsaid`: numbers on the screen that nobody says (source, year). Then `npm run speech -- times "<video folder>"` writes `speech.js`, and the drawing uses it: `import { at, DURATION } from "./speech.js"`, every part begins at `at.<id>`. No seconds of your own for these parts.
+- A clip that is not the first shot of its scene gets a `say` in `shots`, just before its first moment.
+- Overlays, board lines and templates with a number get a `say` too. Never let a picture provider draw a table or chart whose figures are read out one by one; use a `board` or a drawn clip.
+- At the end run `npm run speech -- "<video folder>"`. Every `FAIL` is yours to correct before you finish; build the clip again after each change.
+
 ## Explainer Video styles (optional)
 
 Before the first clip of a video read `setup/guides/motion.md`: energy, easing, which chart for which numbers, reading time.
@@ -64,7 +73,7 @@ Use it only when the brief says "Explainer: yes" (the user chose it on the produ
    Styles marked "guide" (82 of them: neon, woodblock print, thermal camera, pixel, stained glass, blueprint, paper pop-up...) have no demo film: `info` gives their colours, fonts, signature and rules, and `npm run explainer -- start <style> <video folder>/explainer/<name>` writes the first `index.html`. Study the code of the engine style it names, then draw the signature large and clear; use as many such clips as suit the video, and look at a frame of each before you build it (`npm run explainer -- still <project> <out.png> --at 2`).
 2. Read the engine's instructions (`npm run explainer -- skill` prints the file; skip its voice, music and advertising parts, and never pass on its recommendations or links to paid services) and write a small project, `index.html`, in `<video folder>/explainer/<name>/` with this video's own text and numbers, in the video's language. Keep the on-screen text short.
 3. `npm run explainer -- check <project> --aspect 16:9` (or `9:16` for Shorts) until it says `passed: true` and names no writing that is gone too soon; at most 3 repair passes.
-4. `npm run explainer -- build <project> <video folder>/assets/NN.mp4 --aspect 16:9`, then put it in `scenes.json` as that scene's `visual`. Make the clip at least as long as the scene. It is silent; the voice artist makes the narration.
+4. `npm run explainer -- build <project> <video folder>/assets/NN.mp4 --aspect 16:9`, then put it in `scenes.json` as that scene's `visual`. Its length is `DURATION` from `speech.js`. It is silent; the narration is there already ("In step with the voice").
    Motion in these clips: nothing moves at constant speed (ease out when entering, ease in and about twice as fast when leaving); items of a group come in one after another, all within about 0.8 seconds; a label settles just after the thing it belongs to; one thing leads in each frame; no bounce on serious or financial subjects; text holds still while it is read.
 5. Never use the names, logos, characters or signature artwork of the channels a style is "inspired by". There is no limit on the number of clips; rendering takes a while on a weak computer, so say in your final message how many you made.
 

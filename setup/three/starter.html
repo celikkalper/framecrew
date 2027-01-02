@@ -17,6 +17,8 @@ import { ExplainerStage } from "/core/runtime/stage.js";
 import { clamp, createRng, Easing, lerp, noise2D, smoothstep } from "/core/runtime/motion.js";
 import { THREE, createPhysicalWorld, PhysicalMaterials } from "/core/runtime/physical-world.js";
 
+// In a video the times come from the voice: write speech.json, run "npm run speech -- times", then take this line instead of the next one
+// and begin every part, label or number at at.<id> (setup/guides/motion.md):   import { at, DURATION } from "./speech.js";
 const DURATION = 6; // seconds, at least as long as the scene in the video
 const st = new ExplainerStage({ id: "three-scene", title: "Three.js scene", duration: DURATION, fps: 30, bg: "#ece7de" });
 // The 3D world reads the picture size from these two; without them a vertical clip is drawn too wide.

@@ -52,12 +52,6 @@ export async function buildInputProps({ plan, sound, look = null, cuts = null, v
       .filter((effect) => effect?.file)
       .map((effect) => ({ src: stage(effect.file), from: Math.min(durationInFrames - 1, Math.max(0, Math.round((Number(effect.at) || 0) * fps))), volume: level(effect.volume, 0.6) }));
     const treated = treatment.scenes[index];
-    const template = scene.template?.id ? {
-      id: String(scene.template.id), props: scene.template.props ?? {},
-      mode: scene.template.mode === 'overlay' ? 'overlay' : 'replace',
-      from: Math.max(0, Math.round((Number(scene.template.at) || 0) * fps)),
-      ...(Number(scene.template.seconds) > 0 ? { durationInFrames: Math.round(Number(scene.template.seconds) * fps) } : {}),
-    } : undefined;
     // Moments named by a word: from the .srt beside the voice, else guessed from the text.
     const cues = readCues(videoDir, scene.audio);
     spoken.push(cues);
@@ -66,6 +60,12 @@ export async function buildInputProps({ plan, sound, look = null, cuts = null, v
       if (kind === 'missing') find('WARN', 'say', undefined, msg(`Sahne ${id}: "${say}" ${cues ? 'seslendirmede' : 'sahne metninde'} geçmiyor; "at" ya da sahne başı kullanıldı.`, `Scene ${id}: "${say}" is not in the ${cues ? 'voiceover' : 'text of the scene'}; "at" or the start of the scene was used.`));
       else find('INFO', 'say', at, msg(`Sahne ${id}: "${say}" için zaman tahmini (sesin yanında .srt yok).`, `Scene ${id}: the time of "${say}" is estimated (no .srt beside the voice).`));
     } });
+    const template = scene.template?.id ? {
+      id: String(scene.template.id), props: scene.template.props ?? {},
+      mode: scene.template.mode === 'overlay' ? 'overlay' : 'replace',
+      from: Math.max(0, Math.round((clock(scene.template) ?? 0) * fps)),
+      ...(Number(scene.template.seconds) > 0 ? { durationInFrames: Math.round(Number(scene.template.seconds) * fps) } : {}),
+    } : undefined;
     // One picture or several shots share the narration; a clip may play a little slower, never twice and never backwards.
     const sources = shotsOf(scene);
     const clips = await Promise.all(sources.map(async ({ visual }) => (/\.(mp4|mov|webm|m4v)$/i.test(visual) && hasFile(visual) ? durationOf(visual) : 0)));

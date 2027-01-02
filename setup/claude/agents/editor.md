@@ -32,7 +32,7 @@ The render gives every video its own look (scene motion, caption style, colour g
 Ready-made components can be put into a scene when the scene needs one: a chapter title, a counter, a chart, a lower third, a logo reveal. Only when `workspace/packs/` exists (the user added packs) and only where it fits the video; most scenes stay as pictures.
 1. `npm run packs -- find <words>` searches the indexes (packs: `rendercomp`, `rve`, `remocn`, `bits`; in `bits` use `text`, `counter`, `typewriter` and `gradient`, its examples keep words that are fixed inside). `npm run packs -- info <pack>/<id>` shows the props.
 2. `npm run packs -- use <pack>/<id> --install` enables it (it adds missing npm packages, and refuses components that need Next.js).
-3. In `scenes.json` give the scene `"template": { "id": "<pack>/<id>", "props": { ... }, "mode": "replace" | "overlay", "at": <seconds into the scene>, "seconds": <how long> }`. `replace` hides the scene's picture (title cards, charts), `overlay` draws on top (lower thirds, counters). Text in props is in the video's language. Use different components in different videos.
+3. In `scenes.json` give the scene `"template": { "id": "<pack>/<id>", "props": { ... }, "mode": "replace" | "overlay", "say": "<the words at which it comes>", "seconds": <how long> }`. `replace` hides the scene's picture (title cards, charts), `overlay` draws on top (lower thirds, counters). Text in props is in the video's language. Use different components in different videos.
 4. No real logos or brands in props (rule 5).
 
 ## Short vertical videos

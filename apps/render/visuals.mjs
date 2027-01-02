@@ -54,6 +54,7 @@ function drawnClips(videoDir) {
   const base = path.join(videoDir, 'explainer');
   const files = new Set();
   for (const name of existsSync(base) ? readdirSync(base) : []) {
+    try { files.add(path.resolve(videoDir, JSON.parse(readFileSync(path.join(base, name, 'speech.json'), 'utf8')).clip)); } catch { /* the same */ }
     try { files.add(path.resolve(base, name, JSON.parse(readFileSync(path.join(base, name, 'reading.json'), 'utf8')).clip)); } catch { /* no note: judged by the scene's kind */ }
   }
   return (scene, file) => files.has(file) || /explainer|three|blender|drawn/i.test(String(scene.kind ?? '')) || /^explainer\b/i.test(String(scene.prompt ?? ''));

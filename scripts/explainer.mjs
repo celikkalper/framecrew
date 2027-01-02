@@ -97,6 +97,8 @@ await Promise.race([
 ]);
 const st = new ExplainerStage({ id: "${style.id}", title: "${style.title}", duration: 6, fps: 30, bg: COLOR.bg });
 
+// Times come from the voice, not from you: write speech.json, run "npm run speech -- times", then
+//   import { at, DURATION } from "./speech.js";   duration: DURATION, and begin a bar, row or number at at.<id> (setup/guides/motion.md).
 // Everything is a pure function of t: no Math.random(), no Date.now(); createRng(seed) and noise2D() instead.
 // st.W, st.H and st.safe give the frame, st.isPortrait the vertical layout. Visible text goes through st.drawText.
 st.start((t) => {
@@ -161,15 +163,18 @@ const writeStill = (project, output, aspect, at) => withPage(project, aspect, as
   await page.screenshot({ path: output });
 });
 
-/** Every piece of writing of a project with the time it is on screen. */
-const readProject = (project, aspect) => withPage(project, aspect, async (page) => readPieces(await page.evaluate((step) => {
+/** What is written on the screen every fifth of a second. */
+export const readLooks = (project, aspect) => { need(); return withPage(project, aspect, (page) => page.evaluate((step) => {
   const looks = [];
   for (let index = 0; index * step < window.DUR; index += 1) {
     const { width, height, texts } = window.__EXPLAINER_READCHECK__(index * step);
     looks.push({ width, height, texts });
   }
   return looks;
-}, STEP)));
+}, STEP)); };
+
+/** Every piece of writing of a project with the time it is on screen. */
+const readProject = async (project, aspect) => readPieces(await readLooks(project, aspect));
 
 const printShort = (found, aspect) => {
   for (const { text, from, shown, needed } of found) console.log(msg(

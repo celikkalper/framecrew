@@ -61,7 +61,7 @@ Picture providers misspell words and numbers. Leave writing out of the prompts a
 
 ## Timed by the voice: `say`
 
-Works in overlays, in the lines of a board, in `shots` (from which word that shot is seen) and in `reframe`. The time comes from the `.srt` beside the recording (`audio/07.mp3` and `audio/07.srt`), else it is estimated from the text, and the report says so. Case, punctuation and quotes do not matter; numbers must be written as in the `.srt` ("sixty nine", not "69"). `"nth": 2` takes the second time the words are said. Words that are not found are a `WARN [say]`.
+Works in overlays, in the lines of a board, in `shots` (from which word that shot is seen), in `reframe` and in a scene's `template`. Every line of a board whose figure is read out needs its own `say`. `npm run speech -- "<video folder>"` checks it. The time comes from the `.srt` beside the recording (`audio/07.mp3` and `audio/07.srt`), else it is estimated from the text, and the report says so. Case, punctuation and quotes do not matter; numbers must be written as in the `.srt` ("sixty nine", not "69"). `"nth": 2` takes the second time the words are said. Words that are not found are a `WARN [say]`.
 
 ## Closer to the same picture: `reframe`
 

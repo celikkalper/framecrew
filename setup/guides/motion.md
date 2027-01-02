@@ -34,7 +34,14 @@ Don't make this clip: a dark navy ground, a blue or purple glow, a small diagram
 - A group enters one after another, 0.05 to 0.12 s apart, all within 0.8 s.
 - Heavy things start late and stop slowly; light things may swing a little past their place.
 - Something big happens at most once in a clip. Before it, half a second of quiet.
-- Put the change on the word that names it, not on the start of the sentence.
+- Put the change on the word that names it, not on the start of the sentence. The time of the word comes from the voice:
+
+```js
+import { at, DURATION } from "./speech.js"; // written by: npm run speech -- times "<video folder>"
+const bar = Easing.easeOutCubic(clamp((t - at.rate) / 0.5)); // begins on "forty seven point four"
+```
+
+  What to write in `speech.json`: "In step with the voice" in the visual director's instructions. The frame, axes and title may stand before; the values come one by one. Between two words that lie far apart, keep the last value working (a slow fill, a light on the row) instead of showing the next one early.
 
 ## Showing numbers
 
