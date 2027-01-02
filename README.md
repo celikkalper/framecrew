@@ -14,6 +14,7 @@ An AI agent office that sets up and runs a YouTube channel for you, new or exist
 - **You approve every step that matters.** Ideas, scripts, the finished video and anything that spends credits come to the Founder's Room on the office screen.
 - **Bring your own tools.** Voice with ai33 or ElevenLabs, images with Canva, images and clips with Google Flow, Higgsfield or Topview, or drop in your own files.
 - **Restore points at every stage.** If a stage goes wrong, take the job back to where it started, from the screen or the chat.
+- **Voice, words and picture are checked.** The narration is listened to on your computer and compared with the script; tables, charts and numbers come on the screen when they are said, and a draft that is out of step is sent back.
 - **Music, effects and upload.** Background music and sound effects from YouTube's Audio Library, your own files or ElevenLabs; optional automatic upload to your channel with your own Google connection.
 - **Turkish and English.** The screen, the agents' notes and the reports follow the office language; each channel has its own video language.
 
@@ -76,9 +77,11 @@ The first video edit downloads a browser for Remotion once, so it takes longer.
 ## Every day
 
 - Open the office: `npm run office` (or `start-office.cmd`, or ask Claude to "open office").
-- **Channels and jobs:** the button at the top opens the list of all channels in the folder, those that wait for you or are at work first; ⋯ removes a channel without deleting its files, and "Removed" puts it back. YouTube and Instagram have a tab each. Give each chat one job; jobs on different channels run side by side, each with its own approvals. Two jobs on one channel share its plan files, so the agents take care there; two on the same video are stopped with a question. Renders wait for each other.
+- **Channels and jobs:** the button at the top opens the list of all channels in the folder, those that wait for you or are at work first; ⋯ removes a channel without deleting its files, and "Removed" puts it back. A channel with both YouTube and social media has the tabs "YouTube" and "Social media". "No channel selected" is for work that belongs to no channel. Give each chat one job; jobs on different channels run side by side, each with its own approvals. Two jobs on one channel share its plan files, so the agents take care there; two on the same video are stopped with a question. Renders wait for each other.
 - **An office per AI tool:** you can keep one folder for Claude and another for Antigravity. Each office shows its tool next to the name and opens on its own address: if 5173 is taken it picks a free one and prints it.
 - **On a small screen** everything is in one column. The office only answers on the computer it runs on, so a phone cannot open it over the network.
+- **Your own photo on the cover:** put photos of yourself into `photos/me/` and of a product into `photos/products/<name>/` in the channel folder. Face and product are not changed.
+- **Going on with another computer:** close the offices and copy the folder `workspace/channels/<channel>`; its jobs, statistics and calendar are inside. You sign in to the accounts again there.
 - Close it: `npm run office:stop` (or `stop-office.cmd`).
 - Give work in the Claude chat; follow progress and approve on the office screen (usually <http://127.0.0.1:5173>; the command prints the address).
 - Switch the language with the TR / EN buttons on the screen.

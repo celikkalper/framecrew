@@ -14,6 +14,7 @@ YouTube kanalını senin için kuran ve yöneten bir yapay zekâ ajan ofisi; yen
 - **Önemli her adımı sen onaylarsın.** Fikir, senaryo, bitmiş video ve kredi harcayan her şey ofis ekranındaki Kurucu Odası'na gelir.
 - **Araçlarını sen seçersin.** Seslendirme için ai33 ya da ElevenLabs, görsel için Canva, görsel ve klip için Google Flow, Higgsfield ya da Topview; istersen kendi dosyalarını koyarsın.
 - **Her aşamada sürüm noktası.** Bir aşama kötü giderse işi ekrandan ya da sohbetten o aşamanın başına döndürürsün.
+- **Ses, söz ve görüntü denetlenir.** Seslendirme bilgisayarında dinlenip senaryoyla karşılaştırılır; tablo, grafik ve sayılar söylendikleri anda ekrana gelir, kayan taslak geri gönderilir.
 - **Müzik, efekt ve yükleme.** YouTube Ses Kitaplığı'ndan, kendi dosyalarından ya da ElevenLabs'tan arka plan müziği ve efekt; istersen kendi Google bağlantınla kanalına otomatik yükleme.
 - **Türkçe ve İngilizce.** Ekran, ajanların notları ve raporlar ofis diliyle gelir; her kanalın video dili ayrıdır.
 
@@ -76,9 +77,11 @@ Sonra Claude Desktop'ta:
 ## Her gün
 
 - Ofisi aç: `npm run office` (ya da `start-office.cmd`, ya da Claude'a "ofisi aç" de).
-- **Kanallar ve işler:** üstteki düğme klasördeki bütün kanalların listesini açar, seni bekleyenler ve çalışanlar öndedir; ⋯ kanalı dosyalarını silmeden kaldırır, “Kaldırılanlar” geri getirir. YouTube ve Instagram ayrı sekmelerdedir. Her sohbete bir iş ver; farklı kanallardaki işler yan yana yürür, her birinin onayı ayrıdır. Aynı kanaldaki iki iş plan dosyalarını paylaşır, ajanlar buna dikkat eder; aynı videoda iki iş başlarsa ofis durup sorar. Render'lar birbirini bekler.
+- **Kanallar ve işler:** üstteki düğme klasördeki bütün kanalların listesini açar, seni bekleyenler ve çalışanlar öndedir; ⋯ kanalı dosyalarını silmeden kaldırır, “Kaldırılanlar” geri getirir. Hem YouTube'u hem sosyal medyası olan kanalda “YouTube” ve “Sosyal medya” sekmeleri çıkar. “Kanal seçilmedi” hiçbir kanala bağlı olmayan işler içindir. Her sohbete bir iş ver; farklı kanallardaki işler yan yana yürür, her birinin onayı ayrıdır. Aynı kanaldaki iki iş plan dosyalarını paylaşır, ajanlar buna dikkat eder; aynı videoda iki iş başlarsa ofis durup sorar. Render'lar birbirini bekler.
 - **Her yapay zekâ aracına bir ofis:** Claude için bir klasör, Antigravity için başka bir klasör kullanabilirsin. Her ofis adının yanında aracını gösterir ve kendi adresinde açılır: 5173 doluysa boş bir adres seçip yazar.
 - **Küçük ekranda** her şey tek sütundadır. Ofis yalnızca çalıştığı bilgisayardan açılır; telefon ağ üzerinden bağlanamaz.
+- **Kapakta kendi fotoğrafın:** kanal klasöründe `photos/me/` içine kendi fotoğraflarını, `photos/products/<ad>/` içine ürününkileri koy. Yüz ve ürün değiştirilmez.
+- **Başka bilgisayara geçmek:** ofisleri kapat, `workspace/channels/<kanal>` klasörünü kopyala; işleri, istatistikleri ve takvimi içindedir. Hesaplara orada yeniden giriş yaparsın.
 - Kapat: `npm run office:stop` (ya da `stop-office.cmd`).
 - İşi Claude sohbetinden ver; ilerlemeyi <http://127.0.0.1:5173> adresindeki ofis ekranından izle ve onayla.
 - Dili ekrandaki TR / EN düğmeleriyle değiştir.
