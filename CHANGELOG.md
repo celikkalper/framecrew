@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 1.58.0
 
 - **Charts in step with the voice:** tables, charts and numbers now come on the screen when the narrator says them. Drawn clips are made after the voice and take their times from it, a template can wait for a word (`say`), and every draft is measured: what comes more than half a second early or 0.8 seconds late is named with its time. The quality checker sends such a draft back. `npm run speech -- "<video folder>"` shows the table of said and seen times. Videos made before have no named words for their drawn clips; the report says so.
 
